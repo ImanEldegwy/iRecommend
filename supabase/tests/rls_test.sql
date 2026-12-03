@@ -164,9 +164,35 @@ select public.decide_review(id, true) from public.list_pending_reviews() where a
 select pg_temp.check((select overall from public.worker_trade_stats) = 3.00, 'overall counts the review with only overall stars (5 and 1 -> 3)');
 select pg_temp.check((select quality from public.worker_trade_stats) = 5.00, 'blank quality ratings are ignored, not counted as zero');
 
+-- 8. Ask the neighbors
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.questions (id, trade_id, title, body) values
+  ('20000000-0000-0000-0000-000000000001', 7, 'Anyone know a good AC technician?', 'My split unit is leaking water.');
+select pg_temp.expect_error($$insert into public.questions (title, author_id) values ('Posting as my neighbour', '00000000-0000-0000-0000-000000000002')$$, 'cannot ask as someone else');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+insert into public.answers (question_id, body, worker_id) values
+  ('20000000-0000-0000-0000-000000000001', 'Try Ahmed, he fixed mine last month.', '10000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) from public.answers) = 1, 'neighbor sees the answer');
+select pg_temp.expect_error($$update public.questions set title = 'Changed by someone else'$$, 'owners cannot edit questions');
+select pg_temp.expect_error($$select public.set_post_status('question', '20000000-0000-0000-0000-000000000001', true)$$, 'owners cannot hide posts');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.check((select count(*) from public.questions) = 0, 'unverified owner sees no questions');
+select pg_temp.expect_error($$insert into public.questions (title) values ('Can I ask before approval?')$$, 'unverified owner cannot ask');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.set_post_status('question', '20000000-0000-0000-0000-000000000001', true);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select count(*) from public.questions) = 0, 'hidden question disappears for neighbors');
+select pg_temp.check((select count(*) from public.answers) = 0, 'answers to a hidden question disappear too');
+select pg_temp.expect_error($$insert into public.answers (question_id, body) values ('20000000-0000-0000-0000-000000000001', 'Still answering')$$, 'cannot answer a hidden question');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) from public.questions) = 1, 'author still sees their hidden question');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select count(*) from public.audit_log where action = 'hide_post') = 1, 'hiding is logged');
+
 select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');
+select pg_temp.expect_error($$select * from public.questions$$, 'anonymous visitors cannot read questions');
 
 reset role;
 \echo ALL CHECKS PASSED

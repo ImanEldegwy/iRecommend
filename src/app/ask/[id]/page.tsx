@@ -1,0 +1,98 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireVerified } from "@/lib/auth";
+import { getDict, formatDate } from "@/lib/i18n";
+import { getTrades, tradeName } from "@/lib/data";
+import { setPostHidden } from "../actions";
+import { AnswerForm } from "./answer-form";
+
+type Author = { full_name: string; building: string } | null;
+type Question = { id: string; title: string; body: string | null; trade_id: number | null; status: string; created_at: string; author: Author };
+type Answer = { id: string; body: string; status: string; created_at: string; author: Author; worker: { id: string; name: string } | null };
+
+function HideButton({ kind, id, questionId, hidden, label }: { kind: "question" | "answer"; id: string; questionId: string; hidden: boolean; label: string }) {
+  return (
+    <form action={setPostHidden}>
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="question_id" value={questionId} />
+      <input type="hidden" name="hidden" value={hidden ? "0" : "1"} />
+      <button className="text-xs font-semibold text-danger underline">{label}</button>
+    </form>
+  );
+}
+
+export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
+  const [{ supabase, profile }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const isAdmin = profile.role === "admin";
+
+  const [{ data: question }, { data: answerData }, { data: workerData }, trades] = await Promise.all([
+    supabase
+      .from("questions")
+      .select("id, title, body, trade_id, status, created_at, author:profiles(full_name, building)")
+      .eq("id", id)
+      .maybeSingle<Question>(),
+    supabase
+      .from("answers")
+      .select("id, body, status, created_at, author:profiles(full_name, building), worker:workers(id, name)")
+      .eq("question_id", id)
+      .order("created_at", { ascending: true })
+      .returns<Answer[]>(),
+    supabase.from("workers").select("id, name, phone").is("merged_into", null).order("name").limit(500),
+    getTrades(supabase),
+  ]);
+  if (!question) notFound();
+  const answers = answerData ?? [];
+  const tr = question.trade_id ? trades.find((x) => x.id === question.trade_id) : undefined;
+  const who = (a: Author) => (a ? t.ask.by(a.full_name.split(" ")[0], a.building) : "");
+
+  return (
+    <div className="space-y-4">
+      <Link href="/ask" className="text-sm font-semibold text-accent">← {t.ask.title}</Link>
+      <article className="card space-y-2">
+        <h1 className="text-xl font-extrabold" dir="auto">{question.title}</h1>
+        {question.body && <p className="whitespace-pre-line" dir="auto">{question.body}</p>}
+        <p className="text-xs text-muted">
+          {tr && `${tr.icon} ${tradeName(tr, lang)} · `}✓ {who(question.author)} · {formatDate(question.created_at, lang, true)}
+        </p>
+        {question.status === "hidden" && <p className="text-xs font-semibold text-danger">{t.ask.hidden}</p>}
+        {isAdmin && (
+          <HideButton kind="question" id={question.id} questionId={question.id} hidden={question.status === "hidden"}
+            label={question.status === "hidden" ? t.ask.unhide : t.ask.hide} />
+        )}
+      </article>
+
+      <section className="space-y-2">
+        <h2 className="font-bold">💬 {t.ask.answers(answers.filter((a) => a.status === "visible").length)}</h2>
+        {answers.length === 0 && <p className="card text-muted">{t.ask.noAnswers}</p>}
+        {answers.map((a) => (
+          <article key={a.id} className={`card space-y-2 ${a.status === "hidden" ? "opacity-60" : ""}`}>
+            <p className="whitespace-pre-line" dir="auto">{a.body}</p>
+            {a.worker && (
+              <Link href={`/workers/${a.worker.id}`} className="flex items-center gap-2 rounded-xl border border-accent bg-accent-soft px-3 py-2 text-sm font-bold">
+                🧰 {a.worker.name} →
+              </Link>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-muted">✓ {who(a.author)} · {formatDate(a.created_at, lang, true)}</p>
+              {isAdmin && (
+                <HideButton kind="answer" id={a.id} questionId={question.id} hidden={a.status === "hidden"}
+                  label={a.status === "hidden" ? t.ask.unhide : t.ask.hide} />
+              )}
+            </div>
+            {a.status === "hidden" && <p className="text-xs font-semibold text-danger">{t.ask.hidden}</p>}
+          </article>
+        ))}
+      </section>
+
+      {question.status === "visible" && (
+        <AnswerForm
+          questionId={question.id}
+          workers={(workerData ?? []).map((w) => ({ id: w.id, label: w.name }))}
+          t={{ yourAnswer: t.ask.yourAnswer, linkWorker: t.ask.linkWorker, noWorker: t.ask.noWorker, addWorkerHint: t.ask.addWorkerHint, postAnswer: t.ask.postAnswer }}
+        />
+      )}
+    </div>
+  );
+}

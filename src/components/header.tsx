@@ -17,6 +17,9 @@ export async function Header() {
         <nav className="ms-auto flex items-center gap-1 text-sm font-semibold">
           {member && (
             <>
+              <Link href="/ask" className="rounded-lg px-2 py-1.5 hover:bg-background">
+                💬 {t.nav.ask}
+              </Link>
               <Link href="/workers/new" className="rounded-lg px-2 py-1.5 hover:bg-background">
                 ＋ <span className="hidden sm:inline">{t.nav.addWorker}</span>
               </Link>
