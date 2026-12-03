@@ -1,69 +1,152 @@
-import Image from "next/image";
+import Link from "next/link";
+import { requireVerified } from "@/lib/auth";
+import { getDict, formatNumber } from "@/lib/i18n";
+import { getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, type WorkerStats } from "@/lib/data";
+import { latinDigits } from "@/lib/validation";
+import { Stars } from "@/components/stars";
 
-export default function Home() {
+const SORTS = {
+  best: [{ col: "overall", asc: false }, { col: "reviewer_count", asc: false }],
+  most: [{ col: "review_count", asc: false }],
+  recent: [{ col: "last_job_date", asc: false }],
+  cheap: [{ col: "price_level", asc: true }, { col: "overall", asc: false }],
+} as const;
+
+function one(v: string | string[] | undefined) {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+export default async function SearchPage({ searchParams }: PageProps<"/">) {
+  const [{ supabase }, { t, lang }, params] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const trades = await getTrades(supabase);
+
+  const trade = Number(one(params.trade)) || null;
+  const min = Number(one(params.min)) || null;
+  const price = ["budget", "mid", "premium"].includes(one(params.price) ?? "") ? one(params.price)! : null;
+  const sort = (one(params.sort) ?? "best") in SORTS ? ((one(params.sort) ?? "best") as keyof typeof SORTS) : "best";
+  // Keep only letters, digits and spaces so the text can't break the filter syntax.
+  const q = latinDigits(one(params.q) ?? "").replace(/[^\p{L}\p{N} ]/gu, "").trim().slice(0, 50);
+
+  let query = supabase.from("worker_trade_stats").select("*").limit(60);
+  if (trade) query = query.eq("trade_id", trade);
+  if (min) query = query.gte("overall", min).gte("reviewer_count", MIN_REVIEWERS_FOR_STARS);
+  if (price) query = query.eq("price_level", price);
+  if (q) {
+    const phoneDigits = q.replace(/\D/g, "").replace(/^0/, "");
+    query = phoneDigits.length >= 4
+      ? query.or(`worker_name.ilike.%${q}%,worker_phone.ilike.%${phoneDigits}%`)
+      : query.ilike("worker_name", `%${q}%`);
+  }
+  for (const s of SORTS[sort]) query = query.order(s.col, { ascending: s.asc, nullsFirst: false });
+  const { data } = await query;
+  const results = (data ?? []) as WorkerStats[];
+  const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="space-y-4">
+      <h1 className="text-2xl font-extrabold">{t.search.title}</h1>
+
+      {/* Trade shortcuts */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <Link href="/" className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${!trade ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}>
+          {t.search.allTrades}
+        </Link>
+        {trades.map((tr) => (
+          <Link
+            key={tr.id}
+            href={`/?trade=${tr.id}`}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${trade === tr.id ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            {tr.icon} {tradeName(tr, lang)}
+          </Link>
+        ))}
+      </div>
+
+      <form className="card grid grid-cols-2 gap-3 sm:grid-cols-4" action="/">
+        <div className="col-span-2 sm:col-span-4">
+          <label className="label" htmlFor="q">{t.search.text}</label>
+          <input className="field" id="q" name="q" defaultValue={q} type="search" />
         </div>
-      </main>
+        <div>
+          <label className="label" htmlFor="trade">{t.search.trade}</label>
+          <select className="field" id="trade" name="trade" defaultValue={trade ?? ""}>
+            <option value="">{t.search.allTrades}</option>
+            {trades.map((tr) => <option key={tr.id} value={tr.id}>{tradeName(tr, lang)}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="min">{t.search.minRating}</label>
+          <select className="field" id="min" name="min" defaultValue={min ?? ""}>
+            <option value="">{t.search.any}</option>
+            {[3, 3.5, 4, 4.5].map((m) => <option key={m} value={m}>{m}★ {t.search.andUp}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="price">{t.search.price}</label>
+          <select className="field" id="price" name="price" defaultValue={price ?? ""}>
+            <option value="">{t.search.anyPrice}</option>
+            <option value="budget">{t.price.budget}</option>
+            <option value="mid">{t.price.mid}</option>
+            <option value="premium">{t.price.premium}</option>
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="sort">{t.search.sort}</label>
+          <select className="field" id="sort" name="sort" defaultValue={sort}>
+            <option value="best">{t.search.sortBest}</option>
+            <option value="most">{t.search.sortMost}</option>
+            <option value="recent">{t.search.sortRecent}</option>
+            <option value="cheap">{t.search.sortCheap}</option>
+          </select>
+        </div>
+        <button className="btn col-span-2 sm:col-span-4">{t.search.apply}</button>
+      </form>
+
+      {results.length === 0 ? (
+        <div className="card space-y-3 text-center">
+          <p className="text-muted">{t.search.noResults}</p>
+          <Link href="/workers/new" className="btn">{t.search.addOne}</Link>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {results.map((w) => {
+            const tr = tradeById.get(w.trade_id);
+            const rated = w.reviewer_count >= MIN_REVIEWERS_FOR_STARS && w.overall != null;
+            return (
+              <li key={`${w.worker_id}-${w.trade_id}`}>
+                <Link href={`/workers/${w.worker_id}?trade=${w.trade_id}`} className="card block transition hover:border-accent">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-lg font-bold">{w.worker_name}</p>
+                      <p className="text-sm text-muted">{tr?.icon} {tradeName(tr, lang)}</p>
+                    </div>
+                    {w.price_level && (
+                      <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold">{t.price[w.price_level]}</span>
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    {rated ? (
+                      <>
+                        <Stars value={Number(w.overall)} />
+                        <span className="font-bold">{Number(w.overall).toFixed(1)}</span>
+                        <span className="text-muted">· {t.worker.reviewers(w.reviewer_count)}</span>
+                      </>
+                    ) : (
+                      <span className="text-muted">{t.worker.newWorker(w.review_count)}</span>
+                    )}
+                    {w.hire_again_pct != null && w.reviewer_count > 0 && (
+                      <span className="text-muted">· {t.worker.hireAgain(w.hire_again_pct)}</span>
+                    )}
+                    {w.typical_amount_egp != null && (
+                      <span className="text-muted">· {t.worker.typicalAmount(formatNumber(Number(w.typical_amount_egp), lang))}</span>
+                    )}
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
