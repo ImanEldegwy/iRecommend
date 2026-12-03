@@ -1,4 +1,4 @@
--- Run after stub_supabase.sql and the migration. Raises an exception on the first failed check.
+-- Run after stub_supabase.sql and the migrations. Raises an exception on the first failed check.
 \set ON_ERROR_STOP on
 \set QUIET on
 
@@ -91,12 +91,52 @@ insert into public.reviews (worker_id, trade_id, job_date, rating_quality, ratin
 values ('10000000-0000-0000-0000-000000000001', 1, current_date, 1, 1, 1, 1, 1, 'premium', 3000,
   'Came late, left a mess and the leak came back a week later.', false);
 
+-- 3b. New reviews wait for an admin
+select pg_temp.check((select count(*) from public.reviews where status = 'pending') = 1, 'author sees own review as waiting');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) from public.reviews) = 5, 'owner A sees only their own waiting reviews');
+insert into public.review_photos (review_id, path, sha256)
+values ((select id from public.reviews limit 1), '00000000-0000-0000-0000-000000000001/p1.jpg', repeat('a', 64));
+select pg_temp.check(coalesce((select review_count from public.worker_trade_stats), 0) = 0, 'waiting reviews are not in the stats');
+select pg_temp.expect_error($$insert into public.reviews (worker_id, trade_id, job_date, rating_quality, rating_price, rating_punctuality,
+  rating_cleanliness, rating_overall, price_level, description, would_hire_again, status)
+  values ('10000000-0000-0000-0000-000000000001', 1, current_date, 5,5,5,5,5, 'mid',
+  'Trying to skip the approval queue with this review.', true, 'visible')$$, 'owner cannot publish without approval');
+select pg_temp.expect_error($$select public.decide_review((select id from public.reviews limit 1), true)$$, 'owner cannot approve reviews');
+select pg_temp.expect_error($$select * from public.list_pending_reviews()$$, 'owner cannot list waiting reviews');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select count(*) from public.reviews) = 0, 'other owners cannot see waiting reviews');
+select pg_temp.check((select count(*) from public.review_photos) = 0, 'other owners cannot see photos of waiting reviews');
+
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select count(*) from public.list_pending_reviews()) = 6, 'admin lists 6 waiting reviews');
+select pg_temp.check((select amount_egp from public.list_pending_reviews() where author_name = 'Owner B') = 3000, 'admin sees amount while checking');
+select pg_temp.check((select count(*) from public.list_pending_reviews() where cardinality(photo_paths) = 1) = 1, 'admin sees the photos');
+select public.decide_review(id, true) from public.list_pending_reviews();
+select pg_temp.check((select count(*) from public.reviews where status = 'visible') = 6, 'approved reviews are published');
+select pg_temp.expect_error($$select public.decide_review((select id from public.reviews limit 1), false)$$, 'a decided review cannot be decided twice');
+select pg_temp.check((select count(*) from public.audit_log where action = 'approve_review') = 6, 'review approvals are logged');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select count(*) from public.review_photos) = 1, 'photos show once the review is approved');
+
 -- 4. Rating math: each owner counts once
 select pg_temp.check((select overall from public.worker_trade_stats) = 3.00, 'overall = average of owner averages (5 and 1 -> 3)');
 select pg_temp.check((select reviewer_count from public.worker_trade_stats) = 2, 'reviewer count = distinct owners');
 select pg_temp.check((select review_count from public.worker_trade_stats) = 6, 'review count = all reviews');
 select pg_temp.check((select hire_again_pct from public.worker_trade_stats) = 50, 'hire-again share per owner');
 select pg_temp.check((select typical_amount_egp from public.worker_trade_stats) = 3000, 'typical amount = median of 6 amounts');
+
+-- 4b. An author's edit goes back for approval; a rejection carries a note
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+update public.reviews set description = description || ' Update: fixed now.' where author_id = auth.uid();
+select pg_temp.check((select status from public.reviews where author_id = auth.uid()) = 'pending', 'edited review waits for approval again');
+select pg_temp.check((select reviewer_count from public.worker_trade_stats) = 1, 'stats drop the edited review until approved');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.decide_review((select id from public.reviews where author_id = '00000000-0000-0000-0000-000000000002'), false, 'Please remove the phone number');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.check((select moderation_note from public.reviews where author_id = auth.uid()) = 'Please remove the phone number', 'author reads why it was not approved');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) from public.reviews where author_id = '00000000-0000-0000-0000-000000000002') = 0, 'rejected review stays hidden from others');
 
 -- 5. Rejected and pending owners see nothing
 select pg_temp.act_as('00000000-0000-0000-0000-000000000003');

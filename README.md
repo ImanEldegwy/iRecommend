@@ -49,7 +49,7 @@ The tests run against a plain Postgres 16 with small stand-ins for Supabase's `a
 createdb irecommend_test
 psql -d irecommend_test -v ON_ERROR_STOP=1 \
   -f supabase/tests/stub_supabase.sql \
-  -f supabase/migrations/*_init.sql \
+  $(printf -- "-f %s " supabase/migrations/*.sql) \
   -f supabase/tests/rls_test.sql
 ```
 
