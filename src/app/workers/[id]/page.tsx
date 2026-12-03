@@ -56,7 +56,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
   const { data: reviewData } = await supabase
     .from("reviews")
     .select(
-      "id, trade_id, job_date, rating_overall, rating_quality, rating_price, rating_punctuality, rating_cleanliness, price_level, description, would_hire_again, status, created_at, edited_at, author:profiles(full_name, building, status), photos:review_photos(path)",
+      "id, trade_id, job_date, rating_overall, rating_quality, rating_price, rating_punctuality, rating_cleanliness, price_level, description, would_hire_again, status, created_at, edited_at, author:profiles!reviews_author_id_fkey(full_name, building, status), photos:review_photos(path)",
     )
     .eq("worker_id", id)
     .eq("trade_id", selected)
@@ -68,8 +68,15 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
   const photoUrls = await signPhotos(supabase, reviews.flatMap((r) => r.photos.map((p) => p.path)));
   const gallery = reviews.flatMap((r) => r.photos.map((p) => photoUrls.get(p.path)).filter(Boolean)) as string[];
 
+  const posted = sp.posted === "1";
+
   return (
     <div className="space-y-4">
+      {posted && (
+        <p role="status" className="card border-accent bg-accent-soft font-semibold">
+          ✓ {t.review.posted}
+        </p>
+      )}
       <section className="card space-y-3">
         <div>
           <h1 className="text-2xl font-extrabold">{worker.name}</h1>

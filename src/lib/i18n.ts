@@ -110,7 +110,7 @@ const en = {
     yes: "Yes",
     no: "No",
     submit: "Post review",
-    posted: "Thanks! Your review is posted.",
+    posted: "Thanks! Your review was sent. It will appear for neighbors once an admin checks it.",
   },
 
   me: {
@@ -118,6 +118,8 @@ const en = {
     myReviews: "My reviews",
     noReviews: "You haven't written any reviews yet.",
     status: { pending: "Pending", verified: "Verified owner", rejected: "Rejected", former: "Former owner", suspended: "Suspended" },
+    reviewStatus: { pending: "⏳ Waiting for approval", visible: "✓ Published", rejected: "✕ Not approved", hidden: "Hidden", flagged: "Under review" } as Record<string, string>,
+    adminNote: "Admin's note",
   },
 
   admin: {
@@ -130,6 +132,15 @@ const en = {
     reject: "Reject",
     notePlaceholder: "Note (optional)",
     requested: (d: string) => `Requested ${d}`,
+    reviewsTitle: "Reviews waiting for approval",
+    noReviews: "No reviews are waiting.",
+    reviewBy: (name: string, b: string) => `By ${name}, building ${b}`,
+    forWorker: "Worker",
+    amountPaid: (a: string) => `Amount paid: ${a} EGP (never shown with the name)`,
+    edited: "Edited, needs a new check",
+    earlierReviews: (n: number) => `This owner has ${n} reviews of this worker`,
+    publish: "Publish",
+    rejectNotePlaceholder: "Reason, shown to the author (optional)",
   },
 
   errors: {
@@ -253,7 +264,7 @@ const ar: Dict = {
     yes: "نعم",
     no: "لا",
     submit: "انشر التقييم",
-    posted: "شكرًا! تم نشر تقييمك.",
+    posted: "شكرًا! تم إرسال تقييمك، وسيظهر للجيران بعد مراجعة الإدارة.",
   },
 
   me: {
@@ -261,6 +272,8 @@ const ar: Dict = {
     myReviews: "تقييماتي",
     noReviews: "لم تكتب أي تقييمات بعد.",
     status: { pending: "قيد المراجعة", verified: "مالك موثق", rejected: "مرفوض", former: "مالك سابق", suspended: "موقوف" },
+    reviewStatus: { pending: "⏳ في انتظار الموافقة", visible: "✓ منشور", rejected: "✕ لم تتم الموافقة", hidden: "مخفي", flagged: "قيد المراجعة" },
+    adminNote: "ملاحظة الإدارة",
   },
 
   admin: {
@@ -273,6 +286,15 @@ const ar: Dict = {
     reject: "رفض",
     notePlaceholder: "ملاحظة (اختياري)",
     requested: (d: string) => `طلب في ${d}`,
+    reviewsTitle: "تقييمات في انتظار الموافقة",
+    noReviews: "لا توجد تقييمات في الانتظار.",
+    reviewBy: (name: string, b: string) => `بواسطة ${name}، عمارة ${b}`,
+    forWorker: "الصنايعي",
+    amountPaid: (a: string) => `المبلغ المدفوع: ${a} جنيه (لا يظهر مع الاسم)`,
+    edited: "تم تعديله ويحتاج مراجعة جديدة",
+    earlierReviews: (n: number) => `لهذا المالك ${n} تقييمات لهذا الصنايعي`,
+    publish: "نشر",
+    rejectNotePlaceholder: "السبب، يظهر لصاحب التقييم (اختياري)",
   },
 
   errors: {

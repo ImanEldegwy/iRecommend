@@ -12,6 +12,7 @@ type MyReview = {
   job_date: string;
   rating_overall: number;
   status: string;
+  moderation_note: string | null;
   worker: { name: string } | null;
 };
 
@@ -19,7 +20,7 @@ export default async function MePage() {
   const [{ supabase, userId, profile, email }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
   const { data } = await supabase
     .from("reviews")
-    .select("id, worker_id, trade_id, job_date, rating_overall, status, worker:workers(name)")
+    .select("id, worker_id, trade_id, job_date, rating_overall, status, moderation_note, worker:workers(name)")
     .eq("author_id", userId)
     .order("created_at", { ascending: false })
     .returns<MyReview[]>();
@@ -44,6 +45,12 @@ export default async function MePage() {
             <div>
               <p className="font-bold">{r.worker?.name}</p>
               <p className="text-xs text-muted">{formatDate(r.job_date, lang)}</p>
+              <p className={`text-xs font-semibold ${r.status === "visible" ? "text-accent" : r.status === "rejected" ? "text-danger" : "text-muted"}`}>
+                {t.me.reviewStatus[r.status] ?? r.status}
+              </p>
+              {r.status === "rejected" && r.moderation_note && (
+                <p className="text-xs text-muted" dir="auto">{t.me.adminNote}: {r.moderation_note}</p>
+              )}
             </div>
             <Stars value={r.rating_overall} />
           </Link>

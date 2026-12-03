@@ -1,7 +1,35 @@
 import { requireAdmin } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
 import { displayPhone, whatsappLink } from "@/lib/validation";
-import { decideOwner } from "./actions";
+import Link from "next/link";
+import { getTrades, signPhotos, tradeName } from "@/lib/data";
+import { formatNumber } from "@/lib/i18n";
+import { RatingBar, Stars } from "@/components/stars";
+import { decideOwner, decideReview } from "./actions";
+
+type PendingReview = {
+  id: string;
+  worker_id: string;
+  worker_name: string;
+  worker_phone: string;
+  trade_id: number;
+  author_name: string;
+  author_building: string;
+  job_date: string;
+  rating_overall: number;
+  rating_quality: number;
+  rating_price: number;
+  rating_punctuality: number;
+  rating_cleanliness: number;
+  price_level: "budget" | "mid" | "premium";
+  amount_egp: number | null;
+  description: string;
+  would_hire_again: boolean;
+  created_at: string;
+  edited_at: string | null;
+  photo_paths: string[];
+  author_review_count: number;
+};
 
 type Pending = {
   id: string;
@@ -17,8 +45,15 @@ type Pending = {
 
 export default async function AdminPage() {
   const [{ supabase }, { t, lang }] = await Promise.all([requireAdmin(), getDict()]);
-  const { data } = await supabase.rpc("list_pending_owners");
+  const [{ data }, { data: reviewData }, trades] = await Promise.all([
+    supabase.rpc("list_pending_owners"),
+    supabase.rpc("list_pending_reviews"),
+    getTrades(supabase),
+  ]);
   const pending = (data ?? []) as Pending[];
+  const reviews = (reviewData ?? []) as PendingReview[];
+  const photoUrls = await signPhotos(supabase, reviews.flatMap((r) => r.photo_paths));
+  const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
 
   const proofPaths = pending.map((p) => p.proof_path).filter(Boolean) as string[];
   const { data: signed } = proofPaths.length
@@ -28,7 +63,59 @@ export default async function AdminPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold">{t.admin.approvalsTitle}</h1>
+      <h1 className="text-2xl font-extrabold">{t.admin.reviewsTitle}</h1>
+      {reviews.length === 0 && <p className="card text-muted">{t.admin.noReviews}</p>}
+      {reviews.map((r) => (
+        <article key={r.id} className="card space-y-3">
+          <div className="space-y-1">
+            <p className="text-sm text-muted">{t.admin.forWorker}</p>
+            <Link href={`/workers/${r.worker_id}`} className="text-lg font-bold underline">{r.worker_name}</Link>
+            <p className="text-sm text-muted">
+              {tradeById.get(r.trade_id)?.icon} {tradeName(tradeById.get(r.trade_id), lang)} · {formatDate(r.job_date, lang)}
+            </p>
+            <p className="text-sm font-semibold">{t.admin.reviewBy(r.author_name, r.author_building)}</p>
+            {r.author_review_count > 1 && <p className="text-xs text-muted">{t.admin.earlierReviews(r.author_review_count)}</p>}
+            {r.edited_at && <p className="text-xs font-semibold text-danger">✎ {t.admin.edited}</p>}
+          </div>
+          <div className="flex items-center gap-2">
+            <Stars value={r.rating_overall} size="text-xl" />
+            <span className="text-sm text-muted">{t.price[r.price_level]}</span>
+          </div>
+          <div className="space-y-1">
+            <RatingBar label={t.worker.quality} value={r.rating_quality} />
+            <RatingBar label={t.worker.priceFair} value={r.rating_price} />
+            <RatingBar label={t.worker.punctuality} value={r.rating_punctuality} />
+            <RatingBar label={t.worker.cleanliness} value={r.rating_cleanliness} />
+          </div>
+          <p className="whitespace-pre-line" dir="auto">{r.description}</p>
+          {r.photo_paths.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto">
+              {r.photo_paths.map((path) => {
+                const url = photoUrls.get(path);
+                return url ? (
+                  <a key={path} href={url} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={url} alt="" className="h-24 w-24 rounded-lg object-cover" loading="lazy" />
+                  </a>
+                ) : null;
+              })}
+            </div>
+          )}
+          <p className="text-sm">{r.would_hire_again ? `👍 ${t.worker.wouldHireAgain}` : `👎 ${t.worker.wouldNotHireAgain}`}</p>
+          {r.amount_egp != null && <p className="text-xs text-muted">{t.admin.amountPaid(formatNumber(r.amount_egp, lang))}</p>}
+          <p className="text-xs text-muted">{t.admin.requested(formatDate(r.edited_at ?? r.created_at, lang, true))}</p>
+          <form action={decideReview} className="space-y-2">
+            <input type="hidden" name="review_id" value={r.id} />
+            <input className="field" name="note" maxLength={500} placeholder={t.admin.rejectNotePlaceholder} />
+            <div className="grid grid-cols-2 gap-2">
+              <button name="decision" value="approve" className="btn">✓ {t.admin.publish}</button>
+              <button name="decision" value="reject" className="btn-ghost text-danger">✕ {t.admin.reject}</button>
+            </div>
+          </form>
+        </article>
+      ))}
+
+      <h2 className="pt-4 text-2xl font-extrabold">{t.admin.approvalsTitle}</h2>
       {pending.length === 0 && <p className="card text-muted">{t.admin.none}</p>}
       {pending.map((p) => (
         <article key={p.id} className="card space-y-3">
