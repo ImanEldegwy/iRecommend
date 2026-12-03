@@ -6,7 +6,7 @@ import { getTrades, tradeName } from "@/lib/data";
 import { setPostHidden } from "../actions";
 import { AnswerForm } from "./answer-form";
 
-type Author = { full_name: string; building: string } | null;
+type Author = { id: string; full_name: string; building: string } | null;
 type Question = { id: string; title: string; body: string | null; trade_id: number | null; status: string; created_at: string; author: Author };
 type Answer = { id: string; body: string; status: string; created_at: string; author: Author; worker: { id: string; name: string } | null };
 
@@ -23,19 +23,19 @@ function HideButton({ kind, id, questionId, hidden, label }: { kind: "question" 
 }
 
 export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
-  const [{ supabase, profile }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
+  const [{ supabase, profile, userId }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const isAdmin = profile.role === "admin";
 
   const [{ data: question }, { data: answerData }, { data: workerData }, trades] = await Promise.all([
     supabase
       .from("questions")
-      .select("id, title, body, trade_id, status, created_at, author:profiles(full_name, building)")
+      .select("id, title, body, trade_id, status, created_at, author:profiles(id, full_name, building)")
       .eq("id", id)
       .maybeSingle<Question>(),
     supabase
       .from("answers")
-      .select("id, body, status, created_at, author:profiles(full_name, building), worker:workers(id, name)")
+      .select("id, body, status, created_at, author:profiles(id, full_name, building), worker:workers(id, name)")
       .eq("question_id", id)
       .order("created_at", { ascending: true })
       .returns<Answer[]>(),
@@ -43,6 +43,9 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
     getTrades(supabase),
   ]);
   if (!question) notFound();
+  const isAsker = question.author?.id === userId;
+  // Opening the question clears its notifications.
+  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("question_id", id).is("read_at", null);
   const answers = answerData ?? [];
   const tr = question.trade_id ? trades.find((x) => x.id === question.trade_id) : undefined;
   const who = (a: Author) => (a ? t.ask.by(a.full_name.split(" ")[0], a.building) : "");
@@ -75,7 +78,13 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
               </Link>
             )}
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-muted">✓ {who(a.author)} · {formatDate(a.created_at, lang, true)}</p>
+              <p className="text-xs text-muted">
+                ✓ {who(a.author)}
+                {a.author && a.author.id === question.author?.id && (
+                  <span className="ms-1 rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent">{t.ask.asker}</span>
+                )}{" "}
+                · {formatDate(a.created_at, lang, true)}
+              </p>
               {isAdmin && (
                 <HideButton kind="answer" id={a.id} questionId={question.id} hidden={a.status === "hidden"}
                   label={a.status === "hidden" ? t.ask.unhide : t.ask.hide} />
@@ -90,7 +99,14 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
         <AnswerForm
           questionId={question.id}
           workers={(workerData ?? []).map((w) => ({ id: w.id, label: w.name }))}
-          t={{ yourAnswer: t.ask.yourAnswer, linkWorker: t.ask.linkWorker, noWorker: t.ask.noWorker, addWorkerHint: t.ask.addWorkerHint, postAnswer: t.ask.postAnswer }}
+          t={{
+            yourAnswer: isAsker ? t.ask.yourReply : t.ask.yourAnswer,
+            linkWorker: t.ask.linkWorker,
+            noWorker: t.ask.noWorker,
+            addWorkerHint: t.ask.addWorkerHint,
+            postAnswer: isAsker ? t.ask.sendReply : t.ask.postAnswer,
+          }}
+          showWorker={!isAsker}
         />
       )}
     </div>
