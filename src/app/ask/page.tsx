@@ -13,10 +13,9 @@ type QuestionRow = {
   answers: { count: number }[];
 };
 
-export default async function AskPage({ searchParams }: PageProps<"/ask">) {
-  const [{ supabase, profile }, { t, lang }, params] = await Promise.all([requireVerified(), getDict(), searchParams]);
+export default async function AskPage() {
+  const [{ supabase, profile }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
   const trades = await getTrades(supabase);
-  const trade = Number(Array.isArray(params.trade) ? params.trade[0] : params.trade) || null;
 
   let query = supabase
     .from("questions")
@@ -26,7 +25,6 @@ export default async function AskPage({ searchParams }: PageProps<"/ask">) {
   // Hidden questions are only listed for admins; hidden answers are never counted.
   if (profile.role !== "admin") query = query.eq("status", "visible");
   query = query.eq("answers.status", "visible");
-  if (trade) query = query.eq("trade_id", trade);
   const { data } = await query.returns<QuestionRow[]>();
   const questions = data ?? [];
   const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
@@ -39,21 +37,6 @@ export default async function AskPage({ searchParams }: PageProps<"/ask">) {
           <p className="text-sm text-muted">{t.ask.intro}</p>
         </div>
         <Link href="/ask/new" className="btn shrink-0">＋ {t.ask.askButton}</Link>
-      </div>
-
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        <Link href="/ask" className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${!trade ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}>
-          {t.search.allTrades}
-        </Link>
-        {trades.map((tr) => (
-          <Link
-            key={tr.id}
-            href={`/ask?trade=${tr.id}`}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${trade === tr.id ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
-          >
-            {tr.icon} {tradeName(tr, lang)}
-          </Link>
-        ))}
       </div>
 
       {questions.length === 0 && <p className="card text-muted">{t.ask.none}</p>}
