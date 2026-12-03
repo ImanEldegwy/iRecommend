@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import { PhotoPicker } from "@/components/photo-picker";
 import { StarInput } from "@/components/star-input";
@@ -29,7 +30,7 @@ export function ReviewForm({ workerId, userId, trades, defaultTrade, thisMonth, 
   const [state, action, pending] = useActionState(createReview.bind(null, workerId), undefined);
 
   return (
-    <form action={action} className="card space-y-5">
+    <form onSubmit={keepFormOnSubmit(action)} className="card space-y-5">
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label" htmlFor="trade_id">{t.review.trade}</label>
