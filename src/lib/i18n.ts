@@ -110,6 +110,7 @@ const en = {
     yes: "Yes",
     no: "No",
     submit: "Post review",
+    detailsOptional: "Details (optional)",
     posted: "Thanks! Your review was sent. It will appear for neighbors once an admin checks it.",
   },
 
@@ -264,6 +265,7 @@ const ar: Dict = {
     yes: "نعم",
     no: "لا",
     submit: "انشر التقييم",
+    detailsOptional: "تفاصيل (اختياري)",
     posted: "شكرًا! تم إرسال تقييمك، وسيظهر للجيران بعد مراجعة الإدارة.",
   },
 

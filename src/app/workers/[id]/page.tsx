@@ -11,7 +11,7 @@ type ReviewRow = {
   trade_id: number;
   job_date: string;
   rating_overall: number;
-  rating_quality: number;
+  rating_quality: number | null;
   rating_price: number;
   rating_punctuality: number;
   rating_cleanliness: number;
@@ -116,10 +116,10 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               </div>
             </div>
             <div className="space-y-1.5">
-              <RatingBar label={t.worker.quality} value={Number(s.quality)} />
-              <RatingBar label={t.worker.priceFair} value={Number(s.price)} />
-              <RatingBar label={t.worker.punctuality} value={Number(s.punctuality)} />
-              <RatingBar label={t.worker.cleanliness} value={Number(s.cleanliness)} />
+              <RatingBar label={t.worker.quality} value={s.quality == null ? null : Number(s.quality)} />
+              <RatingBar label={t.worker.priceFair} value={s.price == null ? null : Number(s.price)} />
+              <RatingBar label={t.worker.punctuality} value={s.punctuality == null ? null : Number(s.punctuality)} />
+              <RatingBar label={t.worker.cleanliness} value={s.cleanliness == null ? null : Number(s.cleanliness)} />
             </div>
           </>
         ) : (

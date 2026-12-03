@@ -17,10 +17,10 @@ type PendingReview = {
   author_building: string;
   job_date: string;
   rating_overall: number;
-  rating_quality: number;
-  rating_price: number;
-  rating_punctuality: number;
-  rating_cleanliness: number;
+  rating_quality: number | null;
+  rating_price: number | null;
+  rating_punctuality: number | null;
+  rating_cleanliness: number | null;
   price_level: "budget" | "mid" | "premium";
   amount_egp: number | null;
   description: string;

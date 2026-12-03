@@ -154,6 +154,16 @@ select pg_temp.expect_error($$select * from public.list_pending_owners()$$, 'own
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 select pg_temp.check((select count(*) from public.list_pending_owners()) = 1, 'admin lists the one pending owner');
 
+-- 7. Only the overall rating is required; blank details don't drag averages down
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+insert into public.reviews (worker_id, trade_id, job_date, rating_overall, price_level, description, would_hire_again)
+values ('10000000-0000-0000-0000-000000000001', 1, current_date, 1, 'budget', 'Only gave the overall stars, skipped the details.', false);
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.decide_review(id, true) from public.list_pending_reviews() where author_name = 'Owner D';
+select pg_temp.check((select overall from public.worker_trade_stats) = 3.00, 'overall counts the review with only overall stars (5 and 1 -> 3)');
+select pg_temp.check((select quality from public.worker_trade_stats) = 5.00, 'blank quality ratings are ignored, not counted as zero');
+
 select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');

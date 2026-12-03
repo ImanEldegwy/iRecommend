@@ -34,7 +34,7 @@ export async function createReview(workerId: string, _prev: ReviewState, form: F
   const hashes = form.getAll("photo_hash").map(String);
 
   if (!Number.isInteger(tradeId) || !/^\d{4}-\d{2}$/.test(month) || !["budget", "mid", "premium"].includes(priceLevel)
-      || !["yes", "no"].includes(hire) || Object.values(ratings).some((v) => v === null)) {
+      || !["yes", "no"].includes(hire) || ratings.rating_overall === null) {
     return { error: t.errors.required };
   }
   if (description.length < 30) return { error: t.errors.description };

@@ -48,10 +48,11 @@ export function ReviewForm({ workerId, userId, trades, defaultTrade, thisMonth, 
         <p className="label">{t.review.ratings}</p>
         <StarInput name="rating_overall" label={t.review.overall} />
         <div className="space-y-2 border-t border-border pt-2">
-          <StarInput name="rating_quality" label={t.worker.quality} />
-          <StarInput name="rating_price" label={t.worker.priceFair} />
-          <StarInput name="rating_punctuality" label={t.worker.punctuality} />
-          <StarInput name="rating_cleanliness" label={t.worker.cleanliness} />
+          <p className="hint">{t.review.detailsOptional}</p>
+          <StarInput required={false} name="rating_quality" label={t.worker.quality} />
+          <StarInput required={false} name="rating_price" label={t.worker.priceFair} />
+          <StarInput required={false} name="rating_punctuality" label={t.worker.punctuality} />
+          <StarInput required={false} name="rating_cleanliness" label={t.worker.cleanliness} />
         </div>
       </div>
 

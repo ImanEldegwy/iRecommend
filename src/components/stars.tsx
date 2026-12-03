@@ -9,7 +9,8 @@ export function Stars({ value, size = "text-base" }: { value: number; size?: str
   );
 }
 
-export function RatingBar({ label, value }: { label: string; value: number }) {
+export function RatingBar({ label, value }: { label: string; value: number | null | undefined }) {
+  if (value == null || Number.isNaN(value)) return null;
   return (
     <div className="flex items-center gap-2 text-sm">
       <span className="w-28 shrink-0 text-muted">{label}</span>
