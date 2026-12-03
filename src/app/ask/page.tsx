@@ -14,7 +14,7 @@ type QuestionRow = {
 };
 
 export default async function AskPage({ searchParams }: PageProps<"/ask">) {
-  const [{ supabase }, { t, lang }, params] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const [{ supabase, profile }, { t, lang }, params] = await Promise.all([requireVerified(), getDict(), searchParams]);
   const trades = await getTrades(supabase);
   const trade = Number(Array.isArray(params.trade) ? params.trade[0] : params.trade) || null;
 
@@ -23,6 +23,9 @@ export default async function AskPage({ searchParams }: PageProps<"/ask">) {
     .select("id, title, trade_id, status, last_activity_at, author:profiles(full_name, building), answers(count)")
     .order("last_activity_at", { ascending: false })
     .limit(50);
+  // Hidden questions are only listed for admins; hidden answers are never counted.
+  if (profile.role !== "admin") query = query.eq("status", "visible");
+  query = query.eq("answers.status", "visible");
   if (trade) query = query.eq("trade_id", trade);
   const { data } = await query.returns<QuestionRow[]>();
   const questions = data ?? [];

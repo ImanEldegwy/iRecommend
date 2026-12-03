@@ -42,11 +42,12 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
     supabase.from("workers").select("id, name, phone").is("merged_into", null).order("name").limit(500),
     getTrades(supabase),
   ]);
-  if (!question) notFound();
+  // Hidden posts are only shown to admins, not to their authors or anyone else.
+  if (!question || (question.status === "hidden" && !isAdmin)) notFound();
   const isAsker = question.author?.id === userId;
   // Opening the question clears its notifications.
   await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("question_id", id).is("read_at", null);
-  const answers = answerData ?? [];
+  const answers = (answerData ?? []).filter((a) => isAdmin || a.status !== "hidden");
   const tr = question.trade_id ? trades.find((x) => x.id === question.trade_id) : undefined;
   const who = (a: Author) => (a ? t.ask.by(a.full_name.split(" ")[0], a.building) : "");
 
