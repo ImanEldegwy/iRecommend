@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import type { Dict } from "@/lib/i18n";
 import { addWorker } from "./actions";
@@ -12,7 +13,7 @@ export function AddWorkerForm({ t, trades }: { t: Dict["addWorker"]; trades: Tra
   const [state, action, pending] = useActionState(addWorker, undefined);
 
   return (
-    <form action={action} className="card space-y-4">
+    <form onSubmit={keepFormOnSubmit(action)} className="card space-y-4">
       <div>
         <label className="label" htmlFor="name">{t.name}</label>
         <input className="field" id="name" name="name" required minLength={2} />

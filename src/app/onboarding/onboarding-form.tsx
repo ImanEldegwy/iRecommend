@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import type { Dict } from "@/lib/i18n";
 import { submitOnboarding } from "./actions";
@@ -11,7 +12,7 @@ export function OnboardingForm({ t, defaults, submitLabel }: { t: Dict["onboardi
   const [state, action, pending] = useActionState(submitOnboarding, undefined);
 
   return (
-    <form action={action} className="card space-y-4">
+    <form onSubmit={keepFormOnSubmit(action)} className="card space-y-4">
       <div>
         <label className="label" htmlFor="full_name">{t.fullName}</label>
         <input className="field" id="full_name" name="full_name" required defaultValue={defaults.full_name} autoComplete="name" />
