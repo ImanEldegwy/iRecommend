@@ -1,0 +1,54 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireAdmin, requireVerified } from "@/lib/auth";
+import { getDict } from "@/lib/i18n";
+import { text } from "@/lib/validation";
+
+export type AskState = { error?: string; ok?: number } | undefined;
+
+export async function askQuestion(_prev: AskState, form: FormData): Promise<AskState> {
+  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const title = text(form, "title").slice(0, 200);
+  const body = text(form, "body").slice(0, 4000) || null;
+  const tradeId = Number(form.get("trade_id")) || null;
+  if (title.length < 5) return { error: t.ask.errorTitle };
+
+  const { data, error } = await supabase
+    .from("questions")
+    .insert({ author_id: userId, title, body, trade_id: tradeId })
+    .select("id")
+    .single();
+  if (error || !data) return { error: t.errors.generic };
+  revalidatePath("/ask");
+  redirect(`/ask/${data.id}`);
+}
+
+export async function answerQuestion(questionId: string, _prev: AskState, form: FormData): Promise<AskState> {
+  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const body = text(form, "body").slice(0, 4000);
+  const workerId = text(form, "worker_id") || null;
+  if (body.length < 2) return { error: t.ask.errorAnswer };
+  if (workerId && !/^[0-9a-f-]{36}$/.test(workerId)) return { error: t.errors.notAllowed };
+
+  const { error } = await supabase
+    .from("answers")
+    .insert({ question_id: questionId, author_id: userId, body, worker_id: workerId });
+  if (error) return { error: t.errors.generic };
+  revalidatePath(`/ask/${questionId}`);
+  revalidatePath("/ask");
+  return { ok: Date.now() };
+}
+
+export async function setPostHidden(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const kind = text(form, "kind") === "answer" ? "answer" : "question";
+  const id = text(form, "id");
+  const questionId = text(form, "question_id");
+  const hidden = text(form, "hidden") === "1";
+  const { error } = await supabase.rpc("set_post_status", { p_kind: kind, p_id: id, p_hidden: hidden });
+  if (error) throw new Error(error.message);
+  revalidatePath("/ask");
+  revalidatePath(`/ask/${questionId}`);
+}
