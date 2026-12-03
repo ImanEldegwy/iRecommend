@@ -7,6 +7,9 @@ export async function Header() {
   const [{ t, lang }, viewer] = await Promise.all([getDict(), getViewer()]);
   const member = canUseApp(viewer.profile);
   const isAdmin = viewer.profile?.role === "admin";
+  const { count: unread } = member
+    ? await viewer.supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null)
+    : { count: 0 };
 
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-surface/90 backdrop-blur">
@@ -28,6 +31,14 @@ export async function Header() {
                   {t.nav.admin}
                 </Link>
               )}
+              <Link href="/notifications" aria-label={t.notifications.bell(unread ?? 0)} className="relative rounded-lg px-2 py-1.5 hover:bg-background">
+                🔔
+                {!!unread && (
+                  <span className="absolute -top-0.5 end-0 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold leading-4 text-white">
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
+              </Link>
               <Link href="/me" className="rounded-lg px-2 py-1.5 hover:bg-background">
                 {t.nav.me}
               </Link>

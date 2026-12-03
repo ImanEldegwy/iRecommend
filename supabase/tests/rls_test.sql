@@ -189,6 +189,25 @@ select pg_temp.check((select count(*) from public.questions) = 1, 'author still 
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 select pg_temp.check((select count(*) from public.audit_log where action = 'hide_post') = 1, 'hiding is logged');
 
+-- 9. Notifications
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+insert into public.questions (id, title) values ('20000000-0000-0000-0000-000000000002', 'Best nursery near the compound?');
+select pg_temp.check((select count(*) from public.notifications where question_id = '20000000-0000-0000-0000-000000000002') = 0, 'asker is not notified of their own question');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) from public.notifications where question_id = '20000000-0000-0000-0000-000000000002' and kind = 'new_question') = 1, 'neighbors are notified of new questions');
+insert into public.answers (question_id, body) values ('20000000-0000-0000-0000-000000000002', 'Little Stars, near gate 2.');
+select pg_temp.expect_error($$insert into public.notifications (user_id, kind, question_id) values (auth.uid(), 'new_answer', '20000000-0000-0000-0000-000000000002')$$, 'owners cannot create notifications');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.check((select count(*) from public.notifications where question_id = '20000000-0000-0000-0000-000000000002' and kind = 'new_answer') = 1, 'asker is notified of the answer');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+insert into public.answers (question_id, body) values ('20000000-0000-0000-0000-000000000002', 'Also Happy Kids.');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) from public.notifications where question_id = '20000000-0000-0000-0000-000000000002' and kind = 'new_answer') = 1, 'earlier answerer is notified of later answers');
+update public.notifications set read_at = now();
+select pg_temp.check((select count(*) from public.notifications where read_at is null) = 0, 'owner can mark their notifications read');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select count(*) from public.notifications where user_id <> auth.uid()) = 0, 'owners only see their own notifications');
+
 select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');

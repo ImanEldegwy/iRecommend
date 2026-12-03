@@ -7,7 +7,7 @@ import { answerQuestion } from "../actions";
 
 type Labels = { yourAnswer: string; linkWorker: string; noWorker: string; addWorkerHint: string; postAnswer: string };
 
-export function AnswerForm({ questionId, workers, t }: { questionId: string; workers: { id: string; label: string }[]; t: Labels }) {
+export function AnswerForm({ questionId, workers, t, showWorker = true }: { questionId: string; workers: { id: string; label: string }[]; t: Labels; showWorker?: boolean }) {
   const [state, action, pending] = useActionState(answerQuestion.bind(null, questionId), undefined);
   const formRef = useRef<HTMLFormElement>(null);
   // Clear the form only after a successful post; on an error everything stays.
@@ -21,6 +21,7 @@ export function AnswerForm({ questionId, workers, t }: { questionId: string; wor
         <label className="label" htmlFor="body">{t.yourAnswer}</label>
         <textarea className="field min-h-24" id="body" name="body" required minLength={2} maxLength={4000} dir="auto" />
       </div>
+      {showWorker && (
       <div>
         <label className="label" htmlFor="worker_id">{t.linkWorker}</label>
         <select className="field" id="worker_id" name="worker_id" defaultValue="">
@@ -29,6 +30,7 @@ export function AnswerForm({ questionId, workers, t }: { questionId: string; wor
         </select>
         <p className="hint">{t.addWorkerHint}</p>
       </div>
+      )}
       <FormError message={state?.error} />
       <button className="btn w-full" disabled={pending}>{t.postAnswer}</button>
     </form>

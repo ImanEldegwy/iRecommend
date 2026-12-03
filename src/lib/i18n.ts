@@ -139,6 +139,17 @@ const en = {
     hidden: "Hidden by an admin",
     errorTitle: "Please write a question of at least 5 characters.",
     errorAnswer: "Please write an answer.",
+    yourReply: "Reply to your neighbors",
+    sendReply: "Send reply",
+    asker: "Asked this",
+  },
+
+  notifications: {
+    title: "Notifications",
+    none: "Nothing new yet.",
+    newQuestion: (name: string) => `${name} asked the neighbors`,
+    newAnswer: (name: string) => `${name} answered`,
+    bell: (n: number) => (n ? `${n} new notifications` : "Notifications"),
   },
   me: {
     title: "My account",
@@ -320,6 +331,17 @@ const ar: Dict = {
     hidden: "تم الإخفاء بواسطة الإدارة",
     errorTitle: "من فضلك اكتب سؤالاً من 5 أحرف على الأقل.",
     errorAnswer: "من فضلك اكتب إجابة.",
+    yourReply: "رد على جيرانك",
+    sendReply: "أرسل الرد",
+    asker: "صاحب السؤال",
+  },
+
+  notifications: {
+    title: "الإشعارات",
+    none: "لا جديد حتى الآن.",
+    newQuestion: (name: string) => `${name} سأل الجيران`,
+    newAnswer: (name: string) => `${name} أجاب`,
+    bell: (n: number) => (n ? `${n} إشعارات جديدة` : "الإشعارات"),
   },
   me: {
     title: "حسابي",
