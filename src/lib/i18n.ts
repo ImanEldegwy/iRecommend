@@ -10,7 +10,7 @@ const en = {
   signOut: "Sign out",
   language: "Language",
   switchLang: "العربية",
-  nav: { search: "Find workers", addWorker: "Add worker", ask: "Ask", me: "My account", admin: "Admin" },
+  nav: { workers: "Workers", search: "Find workers", addWorker: "Add worker", ask: "Ask", me: "My account", admin: "Admin" },
 
   onboarding: {
     title: "Tell us about your unit",
@@ -202,7 +202,7 @@ const ar: Dict = {
   signOut: "تسجيل الخروج",
   language: "اللغة",
   switchLang: "English",
-  nav: { search: "ابحث عن صنايعي", addWorker: "أضف صنايعي", ask: "اسأل", me: "حسابي", admin: "الإدارة" },
+  nav: { workers: "الصنايعية", search: "ابحث عن صنايعي", addWorker: "أضف صنايعي", ask: "اسأل", me: "حسابي", admin: "الإدارة" },
 
   onboarding: {
     title: "عرّفنا بوحدتك",
