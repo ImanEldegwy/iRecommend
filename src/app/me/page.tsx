@@ -1,0 +1,58 @@
+import Link from "next/link";
+import { requireVerified } from "@/lib/auth";
+import { getDict, formatDate } from "@/lib/i18n";
+import { signOut } from "@/app/actions";
+import { displayPhone } from "@/lib/validation";
+import { Stars } from "@/components/stars";
+
+type MyReview = {
+  id: string;
+  worker_id: string;
+  trade_id: number;
+  job_date: string;
+  rating_overall: number;
+  status: string;
+  worker: { name: string } | null;
+};
+
+export default async function MePage() {
+  const [{ supabase, userId, profile, email }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
+  const { data } = await supabase
+    .from("reviews")
+    .select("id, worker_id, trade_id, job_date, rating_overall, status, worker:workers(name)")
+    .eq("author_id", userId)
+    .order("created_at", { ascending: false })
+    .returns<MyReview[]>();
+  const reviews = data ?? [];
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-extrabold">{t.me.title}</h1>
+      <section className="card space-y-1">
+        <p className="text-lg font-bold">{profile.full_name}</p>
+        <p className="text-sm text-muted">{email}</p>
+        <p className="text-sm text-muted" dir="ltr">{displayPhone(profile.phone)}</p>
+        <p className="text-sm text-muted">{t.admin.unit(profile.building, profile.unit_number)}</p>
+        <p className="pt-1 text-sm font-semibold text-accent">✓ {t.me.status[profile.status]}</p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-bold">{t.me.myReviews}</h2>
+        {reviews.length === 0 && <p className="card text-muted">{t.me.noReviews}</p>}
+        {reviews.map((r) => (
+          <Link key={r.id} href={`/workers/${r.worker_id}?trade=${r.trade_id}`} className="card flex items-center justify-between gap-3">
+            <div>
+              <p className="font-bold">{r.worker?.name}</p>
+              <p className="text-xs text-muted">{formatDate(r.job_date, lang)}</p>
+            </div>
+            <Stars value={r.rating_overall} />
+          </Link>
+        ))}
+      </section>
+
+      <form action={signOut}>
+        <button className="btn-ghost w-full">{t.signOut}</button>
+      </form>
+    </div>
+  );
+}
