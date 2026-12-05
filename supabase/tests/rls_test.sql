@@ -33,6 +33,11 @@ exception when others then
   raise notice 'ok  %  (%)', label, sqlerrm;
 end $$;
 
+-- Invite codes are hidden from members, so tests read them with the owner's rights.
+create or replace function pg_temp.code_of(cname text) returns text language sql security definer as $$
+  select invite_code from public.communities where name = cname;
+$$;
+
 create or replace function pg_temp.check(cond boolean, label text) returns void language plpgsql as $$
 begin
   if not cond then raise exception 'FAIL: %', label; end if;
@@ -319,7 +324,7 @@ select pg_temp.expect_error($$select * from public.list_pending_communities()$$,
 select public.create_community('Nile Towers', 'Cairo', 'Our towers', 'T1', '501');
 select pg_temp.check((select community_status from public.my_communities() where name = 'Nile Towers') = 'pending', 'new community waits for approval');
 select pg_temp.expect_error($$select public.decide_community((select id from public.communities where name = 'Nile Towers'), true)$$, 'requester cannot approve their own community');
-select pg_temp.check((select count(*) from public.community_by_invite((select invite_code from public.communities where name = 'Nile Towers'))) = 0, 'pending community cannot be joined');
+select pg_temp.check((select count(*) from public.community_by_invite(pg_temp.code_of('Nile Towers'))) = 0, 'pending community cannot be joined');
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 select pg_temp.check((select count(*) from public.list_pending_communities()) = 1, 'platform admin lists the waiting community');
 select public.decide_community(id, true) from public.list_pending_communities();
@@ -428,7 +433,7 @@ select public.create_community('Lotus Towers', 'Giza', null, 'L1', '1');
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 select public.decide_community((select id from public.communities where name = 'Lotus Towers'), true);
 select set_config('test.lotus', (select id::text from public.communities where name = 'Lotus Towers'), false);
-select set_config('test.lotus_code', (select invite_code from public.communities where name = 'Lotus Towers'), false);
+select set_config('test.lotus_code', pg_temp.code_of('Lotus Towers'), false);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
 insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Member F', '01111111116', now(), '2026-12');
 select public.join_community(current_setting('test.lotus_code'), 'L2', '5');
@@ -598,6 +603,25 @@ reset role;
 select pg_temp.check((select proof_path from public.memberships where user_id = '00000000-0000-0000-0000-000000000008') is null, 'the proof is forgotten');
 set role authenticated;
 
+-- Batch 3: invite codes are for leaders only
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect_error($$select invite_code from public.communities$$, 'members cannot read invite codes');
+select pg_temp.check((select count(*) from public.communities where name = 'Lotus Towers') = 1, 'members still see their community');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check(public.my_invite_code() is not null, 'leaders get the invite code');
+
+-- Leftover uploads
+reset role;
+insert into storage.objects (bucket_id, name, created_at) values
+  ('listing-photos', '00000000-0000-0000-0000-000000000007/old-unused.jpg', now() - interval '2 days'),
+  ('listing-photos', '00000000-0000-0000-0000-000000000007/new-unused.jpg', now()),
+  ('listing-photos', '00000000-0000-0000-0000-000000000007/in-use.jpg', now() - interval '2 days'),
+  ('listing-photos', '00000000-0000-0000-0000-000000000008/other-person.jpg', now() - interval '2 days');
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into public.listings (title, price_egp, contact_phone, photo_paths) values ('Lamp', 100, '01111111117', array['00000000-0000-0000-0000-000000000007/in-use.jpg']);
+select pg_temp.check((select array_agg(path) from public.my_orphan_files()) = array['00000000-0000-0000-0000-000000000007/old-unused.jpg'], 'only my old unused files are leftovers');
+
 select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');
@@ -605,6 +629,11 @@ select pg_temp.expect_error($$select * from public.questions$$, 'anonymous visit
 select pg_temp.expect_error($$select * from public.listings$$, 'anonymous visitors cannot read listings');
 select pg_temp.expect_error($$select * from public.events$$, 'anonymous visitors cannot read events');
 select pg_temp.expect_error($$select * from public.community_by_invite('palm123')$$, 'anonymous visitors cannot look up invite codes');
+select pg_temp.expect_error($$select id from public.communities$$, 'anonymous visitors cannot list communities');
+select pg_temp.expect_error($$select id from public.trades$$, 'anonymous visitors cannot read trades');
+select pg_temp.expect_error($$select id from public.topics$$, 'anonymous visitors cannot read topics');
+select pg_temp.expect_error($$select * from public.my_orphan_files()$$, 'anonymous visitors cannot call privileged functions');
+select pg_temp.expect_error($$select public.is_admin()$$, 'not even small helpers');
 
 reset role;
 \echo ALL CHECKS PASSED

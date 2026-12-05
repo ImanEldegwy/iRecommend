@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireVerified } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { latinDigits, normalizeEgyptMobile, text } from "@/lib/validation";
+import { removeMyOrphanFiles } from "@/lib/storage-cleanup";
 
 export type ListingState = { error?: string } | undefined;
 
@@ -42,6 +43,7 @@ export async function createListing(_prev: ListingState, form: FormData): Promis
   if (error || !data) return { error: t.errors.generic };
   revalidatePath("/market");
   revalidatePath("/");
+  await removeMyOrphanFiles(supabase);
   redirect(`/market/${data.id}`);
 }
 

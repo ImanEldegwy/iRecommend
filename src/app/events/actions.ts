@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireVerified } from "@/lib/auth";
 import { communityLocalToIso, getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptMobile, text } from "@/lib/validation";
+import { removeMyOrphanFiles } from "@/lib/storage-cleanup";
 
 export type EventState = { error?: string } | undefined;
 
@@ -67,6 +68,7 @@ export async function createEvent(_prev: EventState, form: FormData): Promise<Ev
   if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error || !data) return { error: t.errors.generic };
   refresh();
+  await removeMyOrphanFiles(supabase);
   redirect(`/events/${data.id}`);
 }
 

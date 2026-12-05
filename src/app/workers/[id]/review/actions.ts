@@ -6,6 +6,7 @@ import { requireVerified } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { MAX_PHOTOS } from "@/lib/data";
 import { latinDigits, text } from "@/lib/validation";
+import { removeMyOrphanFiles } from "@/lib/storage-cleanup";
 
 export type ReviewState = { error?: string } | undefined;
 
@@ -74,5 +75,6 @@ export async function createReview(workerId: string, _prev: ReviewState, form: F
   await supabase.from("worker_trades").upsert({ worker_id: workerId, trade_id: tradeId }, { ignoreDuplicates: true });
 
   revalidatePath(`/workers/${workerId}`);
+  await removeMyOrphanFiles(supabase);
   redirect(`/workers/${workerId}?trade=${tradeId}&posted=1`);
 }
