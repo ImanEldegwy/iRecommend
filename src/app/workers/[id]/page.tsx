@@ -21,7 +21,8 @@ type ReviewRow = {
   status: string;
   created_at: string;
   edited_at: string | null;
-  author: { full_name: string; building: string; status: string } | null;
+  author: { full_name: string } | null;
+  member: { building: string; status: string } | null;
   photos: { path: string }[];
 };
 
@@ -56,7 +57,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
   const { data: reviewData } = await supabase
     .from("reviews")
     .select(
-      "id, trade_id, job_date, rating_overall, rating_quality, rating_price, rating_punctuality, rating_cleanliness, price_level, description, would_hire_again, status, created_at, edited_at, author:profiles!reviews_author_id_fkey(full_name, building, status), photos:review_photos(path)",
+      "id, trade_id, job_date, rating_overall, rating_quality, rating_price, rating_punctuality, rating_cleanliness, price_level, description, would_hire_again, status, created_at, edited_at, author:profiles!reviews_author_id_fkey(full_name), member:memberships(building, status), photos:review_photos(path)",
     )
     .eq("worker_id", id)
     .eq("trade_id", selected)
@@ -184,7 +185,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
               <span className="font-semibold text-accent">
                 ✓ {r.author?.full_name.split(" ")[0]} ·{" "}
-                {r.author?.status === "former" ? t.worker.formerOwner : t.worker.verifiedOwner(r.author?.building ?? "")}
+                {r.member?.status === "former" ? t.worker.formerOwner : t.worker.verifiedOwner(r.member?.building ?? "")}
               </span>
               <span>{r.would_hire_again ? `👍 ${t.worker.wouldHireAgain}` : `👎 ${t.worker.wouldNotHireAgain}`}</span>
             </div>

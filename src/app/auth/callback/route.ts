@@ -9,7 +9,14 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}/`);
+    if (!error) {
+      // An invite link the person opened before signing in.
+      const next = decodeURIComponent(request.cookies.get("next")?.value ?? "");
+      const target = /^\/join\/[a-z0-9]+$/.test(next) ? next : "/";
+      const response = NextResponse.redirect(`${origin}${target}`);
+      response.cookies.delete("next");
+      return response;
+    }
   }
   return NextResponse.redirect(`${origin}/login?error=auth`);
 }

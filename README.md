@@ -1,10 +1,12 @@
 # iRecommend
 
-A private web app where verified owners in our compound find finishing workers (plumbers, carpenters, electricians and more) and share honest reviews with photos. It works on phones and desktops, in Arabic and English.
+A private community app for compounds and neighborhoods. Verified neighbors recommend finishing workers (plumbers, carpenters, electricians and more) with honest reviews and photos, and ask each other for recommendations. It works on phones and desktops, in Arabic and English.
+
+- **Communities are separate.** Anyone can ask to start a community; a platform admin approves it and the person who asked becomes its leader. Each community's members, workers, reviews and questions are only visible inside that community. One person can belong to several communities and switch between them.
 
 The full product spec and trust scheme live in the project's spec doc. In short:
 
-- **Only verified owners get in.** Owners sign in with Google, enter their mobile number, building and unit, and one compound admin approves them. Each unit can have at most 2 verified accounts.
+- **Only verified neighbors get in.** People sign in with Google, open their community's invite link, enter their mobile number, building and unit, and one community leader approves them. Each unit can have at most 2 verified accounts per community.
 - **Reviews describe real jobs.** Every review has a trade, a job month, at least one photo, four sub-ratings plus an overall score, a price level, and an optional amount paid. Owners can post as many reviews as they have jobs.
 - **Fair scores.** A worker's score averages each owner's average, so one owner can't dominate. Stars appear only after 3 different owners have reviewed a worker for a trade, and jobs older than 2 years count half.
 - **Privacy.** Neighbors see each other's first name and building, never phone or unit number. The amount paid is only used for the worker's typical price, never shown next to a reviewer.
@@ -60,14 +62,14 @@ The last line printed should be `ALL CHECKS PASSED`.
 1. **Create a Supabase project** at [supabase.com](https://supabase.com) (pick the region closest to Egypt, for example Frankfurt). Run the migration with `npx supabase link` then `npx supabase db push`.
 2. **Turn on Google sign-in** in Supabase under Authentication > Sign In / Providers > Google, using an OAuth client from Google Cloud whose redirect URI is `https://YOUR-PROJECT.supabase.co/auth/v1/callback`. Add your site's `/auth/callback` URL under Authentication > URL Configuration.
 3. **Deploy to Vercel** by importing this GitHub repo and setting `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-4. **Make the first admin.** Sign in once, fill in your unit details, then run this in the Supabase SQL editor with your email:
+4. **Make the first platform admin.** Platform admins approve new communities. Sign in once, start a community (which also creates your profile), then run this in the Supabase SQL editor with your email:
 
    ```sql
-   update public.profiles set role = 'admin', status = 'verified'
+   update public.profiles set role = 'admin'
    where id = (select id from auth.users where email = 'you@example.com');
    ```
 
-   Further admins can be promoted the same way.
+   Then approve your own community from the My communities page. Community leaders approve their own members and can make other members leaders.
 
 ## Costs
 

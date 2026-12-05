@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { canUseApp, getViewer } from "@/lib/auth";
+import { canUseApp, getViewer, isLeader } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { setLanguage } from "@/app/actions";
 import { TabLink, TopNavLink } from "@/components/nav-link";
 
 export async function Header() {
   const [{ t, lang }, viewer] = await Promise.all([getDict(), getViewer()]);
-  const member = canUseApp(viewer.profile);
-  const isAdmin = viewer.profile?.role === "admin";
+  const member = canUseApp(viewer.community);
+  const isAdmin = isLeader(viewer.community);
   const { count: unread } = member
     ? await viewer.supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null)
     : { count: 0 };
@@ -27,9 +27,19 @@ export async function Header() {
           <Link href="/" className="text-lg font-extrabold text-accent">
             {t.appName}
           </Link>
+          {member && viewer.community && (
+            <Link
+              href="/communities"
+              title={t.communities.switch}
+              className="max-w-32 truncate rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent sm:max-w-48"
+              dir="auto"
+            >
+              {viewer.community.name} ▾
+            </Link>
+          )}
 
           {member && (
-            <nav aria-label={t.appName} className="ms-4 hidden items-center gap-1 text-sm font-semibold sm:flex">
+            <nav aria-label={t.appName} className="ms-2 hidden items-center gap-1 text-sm font-semibold sm:flex">
               {sections.map((s) => (
                 <TopNavLink key={s.href} {...s} />
               ))}
