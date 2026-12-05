@@ -1,0 +1,82 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireAdmin, requireVerified } from "@/lib/auth";
+import { getDict } from "@/lib/i18n";
+import { latinDigits, normalizeEgyptMobile, text } from "@/lib/validation";
+
+export type ListingState = { error?: string } | undefined;
+
+const MAX_PHOTOS = 5;
+const CONDITIONS = ["new", "like_new", "used"];
+
+export async function createListing(_prev: ListingState, form: FormData): Promise<ListingState> {
+  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const title = text(form, "title").slice(0, 120);
+  const description = text(form, "description").slice(0, 2000) || null;
+  const rawPrice = latinDigits(text(form, "price")).replace(/[,\s]/g, "");
+  const condition = CONDITIONS.includes(text(form, "condition")) ? text(form, "condition") : null;
+  const phone = normalizeEgyptMobile(text(form, "phone"));
+  const photos = form.getAll("photo_path").map(String).slice(0, MAX_PHOTOS);
+
+  if (title.length < 3) return { error: t.market.errorTitle };
+  if (rawPrice && !/^\d{1,8}$/.test(rawPrice)) return { error: t.market.errorPrice };
+  if (!phone) return { error: t.market.errorPhone };
+  if (photos.some((p) => !p.startsWith(`${userId}/`))) return { error: t.errors.notAllowed };
+
+  const { data, error } = await supabase
+    .from("listings")
+    .insert({
+      seller_id: userId,
+      title,
+      description,
+      price_egp: rawPrice ? Number(rawPrice) : null,
+      condition,
+      contact_phone: phone,
+      photo_paths: photos,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { error: t.errors.generic };
+  revalidatePath("/market");
+  revalidatePath("/");
+  redirect(`/market/${data.id}`);
+}
+
+const SELLER_STATUSES = ["available", "reserved", "sold"];
+
+export async function setListingStatus(form: FormData) {
+  const { supabase } = await requireVerified();
+  const id = text(form, "id");
+  const status = text(form, "status");
+  if (!SELLER_STATUSES.includes(status)) throw new Error("Unknown status");
+  const { error } = await supabase.from("listings").update({ status }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/market");
+  revalidatePath(`/market/${id}`);
+  revalidatePath("/");
+}
+
+export async function deleteListing(form: FormData) {
+  const { supabase } = await requireVerified();
+  const id = text(form, "id");
+  const { data } = await supabase.from("listings").select("photo_paths").eq("id", id).maybeSingle<{ photo_paths: string[] }>();
+  const { error } = await supabase.from("listings").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  if (data?.photo_paths.length) await supabase.storage.from("listing-photos").remove(data.photo_paths);
+  revalidatePath("/market");
+  revalidatePath("/");
+  redirect("/market");
+}
+
+export async function setListingHidden(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = text(form, "id");
+  const hidden = text(form, "hidden") === "1";
+  const { error } = await supabase.from("listings").update({ status: hidden ? "hidden" : "available" }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/market");
+  revalidatePath(`/market/${id}`);
+  revalidatePath("/");
+}

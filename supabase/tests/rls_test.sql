@@ -230,6 +230,37 @@ select pg_temp.check((select count(*) from public.notifications where read_at is
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 select pg_temp.check((select count(*) from public.notifications where user_id <> auth.uid()) = 0, 'owners only see their own notifications');
 
+-- 9b. Marketplace
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.listings (id, title, price_egp, condition, contact_phone, photo_paths) values
+  ('30000000-0000-0000-0000-000000000001', 'Baby stroller', 1500, 'like_new', '01001234567',
+   array['00000000-0000-0000-0000-000000000001/a.jpg']);
+select pg_temp.expect_error($$insert into public.listings (title, contact_phone, seller_id) values ('Not mine', '01001234567', '00000000-0000-0000-0000-000000000004')$$, 'cannot list as someone else');
+select pg_temp.expect_error($$insert into public.listings (title, contact_phone, photo_paths) values ('Stolen photo', '01001234567', array['00000000-0000-0000-0000-000000000004/b.jpg'])$$, 'cannot use another person''s photos');
+select pg_temp.expect_error($$insert into public.listings (title, contact_phone, status) values ('Pre-hidden', '01001234567', 'hidden')$$, 'new listings start available');
+update public.listings set status = 'reserved', price_egp = 1200 where id = '30000000-0000-0000-0000-000000000001';
+select pg_temp.check((select status from public.listings where id = '30000000-0000-0000-0000-000000000001') = 'reserved', 'seller marks their listing reserved');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select count(*) from public.listings) = 1, 'neighbor sees the listing');
+update public.listings set price_egp = 1 where id = '30000000-0000-0000-0000-000000000001';
+select pg_temp.check((select price_egp from public.listings where id = '30000000-0000-0000-0000-000000000001') = 1200, 'neighbor cannot change someone else''s listing');
+delete from public.listings where id = '30000000-0000-0000-0000-000000000001';
+select pg_temp.check((select count(*) from public.listings) = 1, 'neighbor cannot delete someone else''s listing');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.check((select count(*) from public.listings) = 0, 'unverified owner sees no listings');
+select pg_temp.expect_error($$insert into public.listings (title, contact_phone) values ('Before approval', '01001234567')$$, 'unverified owner cannot sell');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+update public.listings set status = 'hidden' where id = '30000000-0000-0000-0000-000000000001';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select count(*) from public.listings) = 0, 'hidden listing disappears for neighbors');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) from public.listings) = 0, 'hidden listing is not shown to its seller either');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+update public.listings set status = 'available' where id = '30000000-0000-0000-0000-000000000001';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect_error($$update public.listings set status = 'hidden' where id = '30000000-0000-0000-0000-000000000001'$$, 'sellers cannot hide listings themselves');
+select pg_temp.expect_error($$update public.listings set seller_id = '00000000-0000-0000-0000-000000000004' where id = '30000000-0000-0000-0000-000000000001'$$, 'seller cannot be changed');
+
 -- 10. Communities are separate tenants
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 select pg_temp.expect_error($$select * from public.list_pending_communities()$$, 'members cannot list communities waiting for approval');
@@ -273,6 +304,7 @@ select pg_temp.check(public.my_invite_code() = current_setting('test.nile_code')
 select public.decide_owner('00000000-0000-0000-0000-000000000001', true);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select pg_temp.check((select count(*) from public.questions) = 1, 'approved member sees the second community''s question');
+select pg_temp.check((select count(*) from public.listings) = 0, 'the first community''s listings stay in the first community');
 select pg_temp.check((select count(*) from public.my_communities()) = 2, 'member belongs to two communities');
 select pg_temp.expect_error($$select public.my_invite_code()$$, 'members cannot read the invite code');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
@@ -283,6 +315,7 @@ select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');
 select pg_temp.expect_error($$select * from public.questions$$, 'anonymous visitors cannot read questions');
+select pg_temp.expect_error($$select * from public.listings$$, 'anonymous visitors cannot read listings');
 select pg_temp.expect_error($$select * from public.community_by_invite('palm123')$$, 'anonymous visitors cannot look up invite codes');
 
 reset role;
