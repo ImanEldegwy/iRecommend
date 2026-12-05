@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
-import { getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, type WorkerStats } from "@/lib/data";
+import { getTrades, LISTING_FIELDS, MIN_REVIEWERS_FOR_STARS, signPhotos, tradeName, type Listing, type WorkerStats } from "@/lib/data";
+import { ListingCard } from "./market/listing-card";
 import { Stars } from "@/components/stars";
 
 type QuestionRow = {
@@ -17,7 +18,7 @@ type QuestionRow = {
 export default async function HomePage() {
   const [{ supabase, community, isLeader }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
 
-  const [{ data: details }, { data: questionData }, { data: workerData }, trades, pending] = await Promise.all([
+  const [{ data: details }, { data: questionData }, { data: workerData }, { data: listingData }, trades, pending] = await Promise.all([
     supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
     supabase
       .from("questions")
@@ -34,6 +35,13 @@ export default async function HomePage() {
       .order("reviewer_count", { ascending: false })
       .order("worker_created_at", { ascending: false })
       .limit(4),
+    supabase
+      .from("listings")
+      .select(LISTING_FIELDS)
+      .in("status", ["available", "reserved"])
+      .order("created_at", { ascending: false })
+      .limit(4)
+      .returns<Listing[]>(),
     getTrades(supabase),
     isLeader
       ? Promise.all([supabase.rpc("list_pending_owners"), supabase.rpc("list_pending_reviews")]).then(
@@ -44,9 +52,12 @@ export default async function HomePage() {
   const questions = questionData ?? [];
   const workers = (workerData ?? []) as WorkerStats[];
   const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
+  const listings = listingData ?? [];
+  const listingPhotos = await signPhotos(supabase, listings.flatMap((l) => l.photo_paths.slice(0, 1)), "listing-photos");
 
   const actions = [
     { href: "/ask/new", icon: "💬", label: t.home.ask, hint: t.home.askHint },
+    { href: "/market/new", icon: "🛍️", label: t.home.sell, hint: t.home.sellHint },
     { href: "/workers", icon: "🛠️", label: t.home.find, hint: t.home.findHint },
     { href: "/workers/new", icon: "➕", label: t.home.add, hint: t.home.addHint },
   ];
@@ -68,9 +79,9 @@ export default async function HomePage() {
 
       <section className="space-y-2">
         <h2 className="font-bold">{t.home.actions}</h2>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {actions.map((a) => (
-            <Link key={a.href} href={a.href} className="card flex items-center gap-3 transition hover:border-accent sm:flex-col sm:items-start">
+            <Link key={a.href} href={a.href} className="card flex flex-col items-start gap-2 transition hover:border-accent">
               <span aria-hidden className="text-2xl">{a.icon}</span>
               <span>
                 <span className="block font-bold">{a.label}</span>
@@ -102,6 +113,21 @@ export default async function HomePage() {
               </li>
             );
           })}
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-bold">🛍️ {t.home.latestListings}</h2>
+          <Link href="/market" className="text-sm font-semibold text-accent">{t.home.seeAll}</Link>
+        </div>
+        {listings.length === 0 && <p className="card text-sm text-muted">{t.home.noListings}</p>}
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {listings.map((l) => (
+            <li key={l.id}>
+              <ListingCard listing={l} photo={listingPhotos.get(l.photo_paths[0] ?? "")} t={t} lang={lang} />
+            </li>
+          ))}
         </ul>
       </section>
 

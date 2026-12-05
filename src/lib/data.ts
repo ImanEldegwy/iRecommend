@@ -45,8 +45,26 @@ export function tradeName(trade: Trade | undefined, lang: Lang) {
 }
 
 /** Signed URLs for private review photos, valid for one hour. */
-export async function signPhotos(supabase: SupabaseClient, paths: string[]) {
+export async function signPhotos(supabase: SupabaseClient, paths: string[], bucket = "review-photos") {
   if (paths.length === 0) return new Map<string, string>();
-  const { data } = await supabase.storage.from("review-photos").createSignedUrls(paths, 3600);
-  return new Map((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path ?? "", d.signedUrl]));
+  const { data } = await supabase.storage.from(bucket).createSignedUrls(paths, 3600);
+  return new Map((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path ?? "", d.signedUrl as string] as const));
 }
+
+export type Listing = {
+  id: string;
+  title: string;
+  description: string | null;
+  price_egp: number | null;
+  condition: string | null;
+  contact_phone: string;
+  photo_paths: string[];
+  status: string;
+  created_at: string;
+  seller_id: string;
+  seller: { full_name: string } | null;
+  member: { building: string } | null;
+};
+
+export const LISTING_FIELDS =
+  "id, title, description, price_egp, condition, contact_phone, photo_paths, status, created_at, seller_id, seller:profiles(full_name), member:memberships(building)";

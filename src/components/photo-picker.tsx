@@ -30,9 +30,11 @@ export function PhotoPicker({
   userId,
   max,
   labels,
+  bucket = "review-photos",
 }: {
   userId: string;
   max: number;
+  bucket?: "review-photos" | "listing-photos";
   labels: { add: string; uploading: string; error: string };
 }) {
   const [photos, setPhotos] = useState<Uploaded[]>([]);
@@ -52,7 +54,7 @@ export function PhotoPicker({
         const hash = await sha256(blob);
         const path = `${userId}/${crypto.randomUUID()}.jpg`;
         const { error: upErr } = await supabase.storage
-          .from("review-photos")
+          .from(bucket)
           .upload(path, blob, { contentType: "image/jpeg" });
         if (upErr) throw upErr;
         setPhotos((prev) => [...prev, { path, sha256: hash, preview: URL.createObjectURL(blob) }]);

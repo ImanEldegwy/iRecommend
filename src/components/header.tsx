@@ -16,6 +16,7 @@ export async function Header() {
   const sections = [
     { href: "/", icon: "🏠", label: t.nav.home },
     { href: "/ask", icon: "💬", label: t.nav.ask },
+    { href: "/market", icon: "🛍️", label: t.nav.market },
     { href: "/workers", icon: "🛠️", label: t.nav.workers },
     ...(isAdmin ? [{ href: "/admin", icon: "🛡️", label: t.nav.admin }] : []),
   ];
