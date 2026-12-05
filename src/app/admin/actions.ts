@@ -28,3 +28,20 @@ export async function decideReview(form: FormData) {
   revalidatePath("/");
   if (review) revalidatePath(`/workers/${review.worker_id}`);
 }
+
+export async function updateCommunity(form: FormData) {
+  const { supabase, community } = await requireAdmin();
+  const name = text(form, "name");
+  if (name.length < 2) return;
+  await supabase
+    .from("communities")
+    .update({ name, city: text(form, "city") || null, description: text(form, "description") || null })
+    .eq("id", community.id);
+  revalidatePath("/", "layout");
+}
+
+export async function newInviteLink() {
+  const { supabase } = await requireAdmin();
+  await supabase.rpc("new_invite_code");
+  revalidatePath("/admin");
+}

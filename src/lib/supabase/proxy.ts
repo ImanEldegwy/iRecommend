@@ -34,6 +34,8 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
+    // Keep an invite link so the person lands back on it after signing in.
+    if (/^\/join\/[A-Za-z0-9]+$/.test(path)) url.searchParams.set("next", path.toLowerCase());
     return NextResponse.redirect(url);
   }
 
