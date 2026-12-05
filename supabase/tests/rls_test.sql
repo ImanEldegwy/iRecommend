@@ -337,6 +337,19 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 select public.set_member_role('00000000-0000-0000-0000-000000000001', true);
 select pg_temp.expect_error($$select public.set_member_role('00000000-0000-0000-0000-000000000001', false); select public.set_member_role('00000000-0000-0000-0000-000000000004', false)$$, 'the last leader cannot step down');
 
+-- 10b. Community themes
+select pg_temp.check((select theme from public.open_community()) = 'classic', 'communities start with the classic theme');
+update public.communities set theme = 'sage' where id = public.current_community();
+select pg_temp.check((select theme from public.open_community()) = 'sage', 'leader changes the community theme');
+select pg_temp.expect_error($$update public.communities set theme = 'neon' where id = public.current_community()$$, 'unknown themes are refused');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+update public.communities set theme = 'crimson';
+select pg_temp.check((select theme from public.communities where id = 'c0000000-0000-0000-0000-000000000001') = 'classic', 'members cannot change the theme');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+update public.communities set theme = 'crimson' where name = 'Nile Towers';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select theme from public.open_community()) = 'sage', 'leaders cannot change another community''s theme');
+
 select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');

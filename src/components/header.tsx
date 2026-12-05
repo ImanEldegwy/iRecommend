@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { canUseApp, getViewer, isLeader } from "@/lib/auth";
+import { canUseApp, isLeader, type getViewer } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { setLanguage } from "@/app/actions";
 import { TabLink, TopNavLink } from "@/components/nav-link";
 
-export async function Header() {
-  const [{ t, lang }, viewer] = await Promise.all([getDict(), getViewer()]);
+/** Gets the viewer from the layout, which also needs it for the community theme. */
+export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof getViewer>> }) {
+  const { t, lang } = await getDict();
   const member = canUseApp(viewer.community);
   const isAdmin = isLeader(viewer.community);
   const { count: unread } = member
@@ -33,7 +34,7 @@ export async function Header() {
             <Link
               href="/communities"
               title={t.communities.switch}
-              className="max-w-32 shrink-0 truncate rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent sm:max-w-48"
+              className="min-w-0 max-w-24 shrink truncate rounded-full sm:shrink-0 bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent sm:max-w-48"
               dir="auto"
             >
               {viewer.community.name} ▾
@@ -54,7 +55,7 @@ export async function Header() {
                 <Link
                   href="/notifications"
                   aria-label={t.notifications.bell(unread ?? 0)}
-                  className="relative rounded-lg px-2 py-1.5 hover:bg-background"
+                  className="relative rounded-lg px-1.5 py-1.5 hover:bg-background sm:px-2"
                 >
                   🔔
                   {!!unread && (
@@ -64,11 +65,11 @@ export async function Header() {
                   )}
                 </Link>
                 {isAdmin && (
-                  <Link href="/admin" aria-label={t.nav.admin} title={t.nav.admin} className="rounded-lg px-2 py-1.5 hover:bg-background sm:hidden">
+                  <Link href="/admin" aria-label={t.nav.admin} title={t.nav.admin} className="rounded-lg px-1.5 py-1.5 hover:bg-background sm:px-2 sm:hidden">
                     🛡️
                   </Link>
                 )}
-                <Link href="/me" aria-label={t.nav.me} title={t.nav.me} className="rounded-lg px-2 py-1.5 hover:bg-background">
+                <Link href="/me" aria-label={t.nav.me} title={t.nav.me} className="rounded-lg px-1.5 py-1.5 hover:bg-background sm:px-2">
                   👤
                 </Link>
               </>

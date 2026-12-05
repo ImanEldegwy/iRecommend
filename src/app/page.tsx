@@ -72,7 +72,7 @@ export default async function HomePage() {
   return (
     <div className="space-y-8">
       {/* Welcome banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 to-emerald-500 p-5 text-white shadow-sm sm:p-7">
+      <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-sm sm:p-7">
         <div aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
         <div aria-hidden className="pointer-events-none absolute -bottom-16 end-16 h-32 w-32 rounded-full bg-white/10" />
         <p className="text-sm font-semibold text-white/85">{t.home.hello(firstName)}</p>
@@ -82,7 +82,7 @@ export default async function HomePage() {
           {details?.description || t.home.welcome}
         </p>
         {pending > 0 && (
-          <Link href="/admin" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-teal-800 shadow-sm">
+          <Link href="/admin" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-accent shadow-sm">
             🛡️ {t.home.waiting(pending)}
           </Link>
         )}
@@ -130,7 +130,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      <div className="grid gap-8 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 [&>*]:min-w-0">
         {/* Questions */}
         <section className="space-y-3">
           <SectionHeader title={`💬 ${t.home.latestQuestions}`} href="/ask" more={t.home.seeAll} />
@@ -205,9 +205,9 @@ export default async function HomePage() {
 
 function SectionHeader({ title, href, more }: { title: string; href: string; more: string }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between gap-2">
       <h2 className="text-lg font-extrabold">{title}</h2>
-      <Link href={href} className="rounded-full px-3 py-1 text-sm font-semibold text-accent hover:bg-accent-soft">
+      <Link href={href} className="shrink-0 rounded-full px-3 py-1 text-sm font-semibold text-accent hover:bg-accent-soft">
         {more}
       </Link>
     </div>

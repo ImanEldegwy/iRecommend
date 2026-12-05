@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, THEMES, type Theme } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
 import { displayPhone, whatsappLink } from "@/lib/validation";
 import Link from "next/link";
@@ -7,6 +7,13 @@ import { formatNumber } from "@/lib/i18n";
 import { RatingBar, Stars } from "@/components/stars";
 import { headers } from "next/headers";
 import { decideOwner, decideReview, newInviteLink, updateCommunity } from "./actions";
+
+/** Preview colors for each theme: hero, accent, soft accent, background. */
+const THEME_SWATCHES: Record<Theme, string[]> = {
+  classic: ["#0f766e", "#10b981", "#ccfbf1", "#f7f5f2"],
+  crimson: ["#2c2a26", "#d31148", "#fbe3ea", "#fafafa"],
+  sage: ["#565a5c", "#629976", "#e99002", "#f4f6f5"],
+};
 
 type PendingReview = {
   id: string;
@@ -51,7 +58,7 @@ export default async function AdminPage() {
     supabase.rpc("list_pending_reviews"),
     getTrades(supabase),
     supabase.rpc("my_invite_code"),
-    supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
+    supabase.from("communities").select("name, city, description, theme").eq("id", community.id).maybeSingle(),
   ]);
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
@@ -101,6 +108,29 @@ export default async function AdminPage() {
             <label className="label" htmlFor="c_description">{t.communities.description}</label>
             <textarea className="field" id="c_description" name="description" rows={3} maxLength={1000} defaultValue={details?.description ?? ""} />
           </div>
+          <fieldset>
+            <legend className="label">{t.admin.themeTitle}</legend>
+            <p className="hint mb-2 mt-0">{t.admin.themeHint}</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {THEMES.map((theme) => (
+                <label
+                  key={theme}
+                  className="flex cursor-pointer flex-col gap-2 rounded-xl border border-border p-3 has-[:checked]:border-accent has-[:checked]:ring-2 has-[:checked]:ring-accent/30"
+                >
+                  <span aria-hidden className="flex h-8 overflow-hidden rounded-lg">
+                    {THEME_SWATCHES[theme].map((c) => (
+                      <span key={c} className="flex-1" style={{ background: c }} />
+                    ))}
+                  </span>
+                  <span className="flex items-center gap-2 text-sm font-bold">
+                    <input type="radio" name="theme" value={theme} defaultChecked={(details?.theme ?? "classic") === theme} />
+                    {t.admin.themes[theme].name}
+                  </span>
+                  <span className="text-xs text-muted">{t.admin.themes[theme].note}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <button className="btn">{t.admin.save}</button>
         </form>
       </details>

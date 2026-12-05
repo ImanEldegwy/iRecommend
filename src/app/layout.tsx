@@ -1,10 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Cairo } from "next/font/google";
+import { Cairo, Roboto } from "next/font/google";
 import { Header } from "@/components/header";
 import { getDict } from "@/lib/i18n";
+import { canUseApp, getViewer, type Theme } from "@/lib/auth";
 import "./globals.css";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo" });
+// Used by the "sage" community theme only, so it isn't preloaded.
+const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700", "900"], variable: "--font-roboto", preload: false });
+
+/** Browser bar color on phones, per community theme. */
+const THEME_COLOR: Record<Theme, string> = { classic: "#0f766e", crimson: "#2c2a26", sage: "#629976" };
 
 export const metadata: Metadata = {
   title: "iRecommend",
@@ -14,15 +20,22 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0f766e",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const { lang } = await getDict();
+  const [{ lang }, viewer] = await Promise.all([getDict(), getViewer()]);
+  // Members see their open community's look and feel; everyone else sees the classic one.
+  const theme: Theme = canUseApp(viewer.community) ? (viewer.community?.theme ?? "classic") : "classic";
   return (
-    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={`${cairo.variable} h-full antialiased`}>
+    <html
+      lang={lang}
+      dir={lang === "ar" ? "rtl" : "ltr"}
+      data-theme={theme}
+      className={`${cairo.variable} ${roboto.variable} h-full antialiased`}
+    >
       <body className="flex min-h-full flex-col font-sans">
-        <Header />
+        <meta name="theme-color" content={THEME_COLOR[theme]} />
+        <Header viewer={viewer} />
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-4">{children}</main>
       </body>
     </html>

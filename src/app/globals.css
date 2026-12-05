@@ -10,6 +10,9 @@
   --accent-soft: #ccfbf1;
   --star: #f59e0b;
   --danger: #b91c1c;
+  --hero-from: #0f766e;
+  --hero-to: #10b981;
+  --app-font: var(--font-cairo), system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,6 +26,78 @@
     --accent-soft: #134e4a;
     --star: #fbbf24;
     --danger: #f87171;
+    --hero-from: #115e59;
+    --hero-to: #047857;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Community themes: <html data-theme="..."> is set from the open community.
+   Each theme changes colors, the font and how rounded corners are.
+   --------------------------------------------------------------------------- */
+
+/* Elegant crimson: warm charcoal, crimson accent, Gill Sans, crisp corners. */
+:root[data-theme="crimson"] {
+  --background: #fafafa;
+  --surface: #ffffff;
+  --foreground: #2c2a26;
+  --muted: #6b6967;
+  --border: #e0dfdf;
+  --accent: #d31148;
+  --accent-soft: #fbe3ea;
+  --hero-from: #2c2a26;
+  --hero-to: #8a1734;
+  --app-font: "Gill Sans", "Gill Sans MT", Seravek, var(--font-cairo), system-ui, sans-serif;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.75rem;
+}
+:root[data-theme="crimson"] h1 {
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* School green: sage green with a slate gray, Roboto, small rounded corners. */
+:root[data-theme="sage"] {
+  --background: #f4f6f5;
+  --surface: #ffffff;
+  --foreground: #333333;
+  --muted: #666666;
+  --border: #dddddd;
+  --accent: #4f8a63;
+  --accent-soft: #dcebe1;
+  --star: #e99002;
+  --hero-from: #565a5c;
+  --hero-to: #629976;
+  --app-font: var(--font-roboto), var(--font-cairo), system-ui, sans-serif;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.375rem;
+  --radius-3xl: 0.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="crimson"] {
+    --background: #181716;
+    --surface: #232120;
+    --foreground: #f4f2ef;
+    --muted: #a8a5a1;
+    --border: #3a3734;
+    --accent: #f0457a;
+    --accent-soft: #4a1022;
+    --hero-from: #2c2a26;
+    --hero-to: #7a1430;
+  }
+  :root[data-theme="sage"] {
+    --background: #141716;
+    --surface: #1e2321;
+    --foreground: #eef2ef;
+    --muted: #a3aca7;
+    --border: #34403a;
+    --accent: #7fbf95;
+    --accent-soft: #1f3a2a;
+    --star: #f5a524;
+    --hero-from: #3d4244;
+    --hero-to: #3f6b4f;
   }
 }
 
@@ -36,7 +111,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-star: var(--star);
   --color-danger: var(--danger);
-  --font-sans: var(--font-cairo), system-ui, sans-serif;
+  --font-sans: var(--app-font);
 }
 
 body {
