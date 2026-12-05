@@ -16,7 +16,7 @@ type QuestionRow = {
 
 /** The community's home: what's happening and the main things people come to do. */
 export default async function HomePage() {
-  const [{ supabase, community, isLeader }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase, community, isLeader, profile }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
 
   const [{ data: details }, { data: questionData }, { data: workerData }, { data: listingData }, trades, pending] = await Promise.all([
     supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
@@ -26,7 +26,7 @@ export default async function HomePage() {
       .eq("status", "visible")
       .eq("answers.status", "visible")
       .order("last_activity_at", { ascending: false })
-      .limit(3)
+      .limit(4)
       .returns<QuestionRow[]>(),
     supabase
       .from("worker_trade_stats")
@@ -40,7 +40,7 @@ export default async function HomePage() {
       .select(LISTING_FIELDS)
       .in("status", ["available", "reserved"])
       .order("created_at", { ascending: false })
-      .limit(4)
+      .limit(8)
       .returns<Listing[]>(),
     getTrades(supabase),
     isLeader
@@ -56,112 +56,149 @@ export default async function HomePage() {
   const listingPhotos = await signPhotos(supabase, listings.flatMap((l) => l.photo_paths.slice(0, 1)), "listing-photos");
 
   const actions = [
-    { href: "/ask/new", icon: "💬", label: t.home.ask, hint: t.home.askHint },
-    { href: "/market/new", icon: "🛍️", label: t.home.sell, hint: t.home.sellHint },
-    { href: "/workers", icon: "🛠️", label: t.home.find, hint: t.home.findHint },
-    { href: "/workers/new", icon: "➕", label: t.home.add, hint: t.home.addHint },
+    { href: "/ask/new", icon: "💬", label: t.home.short.ask, tint: "bg-sky-100 dark:bg-sky-950" },
+    { href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "bg-amber-100 dark:bg-amber-950" },
+    { href: "/workers", icon: "🛠️", label: t.home.short.find, tint: "bg-emerald-100 dark:bg-emerald-950" },
+    { href: "/workers/new", icon: "⭐", label: t.home.short.add, tint: "bg-rose-100 dark:bg-rose-950" },
   ];
+  const firstName = profile.full_name.split(" ")[0];
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-1">
-        <h1 className="text-2xl font-extrabold" dir="auto">{details?.name ?? community.name}</h1>
-        {details?.city && <p className="text-sm text-muted" dir="auto">📍 {details.city}</p>}
-        {details?.description && <p className="whitespace-pre-line text-sm" dir="auto">{details.description}</p>}
+    <div className="space-y-8">
+      {/* Welcome banner */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 to-emerald-500 p-5 text-white shadow-sm sm:p-7">
+        <div aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-16 end-16 h-32 w-32 rounded-full bg-white/10" />
+        <p className="text-sm font-semibold text-white/85">{t.home.hello(firstName)}</p>
+        <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl" dir="auto">{details?.name ?? community.name}</h1>
+        {details?.city && <p className="mt-0.5 text-sm text-white/85" dir="auto">📍 {details.city}</p>}
+        <p className="mt-3 line-clamp-3 max-w-xl whitespace-pre-line text-sm text-white/90" dir="auto">
+          {details?.description || t.home.welcome}
+        </p>
+        {pending > 0 && (
+          <Link href="/admin" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-teal-800 shadow-sm">
+            🛡️ {t.home.waiting(pending)}
+          </Link>
+        )}
       </section>
 
-      {pending > 0 && (
-        <Link href="/admin" className="card flex items-center justify-between border-accent bg-accent-soft font-semibold">
-          <span>🛡️ {t.home.waiting(pending)}</span>
-          <span aria-hidden>←</span>
-        </Link>
-      )}
+      {/* Shortcuts */}
+      <nav aria-label={t.home.actions} className="grid grid-cols-4 gap-2 sm:gap-4">
+        {actions.map((a) => (
+          <Link key={a.href} href={a.href} className="group flex flex-col items-center gap-1.5 text-center">
+            <span aria-hidden className={`flex h-14 w-14 items-center justify-center rounded-2xl text-2xl transition group-hover:scale-105 sm:h-16 sm:w-16 ${a.tint}`}>
+              {a.icon}
+            </span>
+            <span className="text-xs font-semibold sm:text-sm">{a.label}</span>
+          </Link>
+        ))}
+      </nav>
 
-      <section className="space-y-2">
-        <h2 className="font-bold">{t.home.actions}</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {actions.map((a) => (
-            <Link key={a.href} href={a.href} className="card flex flex-col items-start gap-2 transition hover:border-accent">
-              <span aria-hidden className="text-2xl">{a.icon}</span>
-              <span>
-                <span className="block font-bold">{a.label}</span>
-                <span className="block text-xs text-muted">{a.hint}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-2">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-bold">💬 {t.home.latestQuestions}</h2>
-          <Link href="/ask" className="text-sm font-semibold text-accent">{t.home.seeAll}</Link>
-        </div>
-        {questions.length === 0 && <p className="card text-sm text-muted">{t.home.noQuestions}</p>}
-        <ul className="space-y-2">
-          {questions.map((q) => {
-            const count = q.answers[0]?.count ?? 0;
-            return (
-              <li key={q.id}>
-                <Link href={`/ask/${q.id}`} className="card block space-y-1 hover:border-accent">
-                  <p className="font-bold" dir="auto">{q.title}</p>
-                  <p className="text-xs text-muted">
-                    {q.topic && `${q.topic.icon} `}{q.author?.full_name.split(" ")[0]} · {formatDate(q.last_activity_at, lang, true)} ·{" "}
-                    <span className={count ? "font-semibold text-accent" : ""}>{t.ask.answers(count)}</span>
-                  </p>
-                </Link>
+      {/* Marketplace */}
+      <section className="space-y-3">
+        <SectionHeader title={`🛍️ ${t.home.latestListings}`} href="/market" more={t.home.seeAll} />
+        {listings.length === 0 ? (
+          <EmptyCard text={t.home.noListings} href="/market/new" action={t.home.sell} />
+        ) : (
+          <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
+            {listings.map((l) => (
+              <li key={l.id} className="w-40 shrink-0 snap-start sm:w-auto">
+                <ListingCard listing={l} photo={listingPhotos.get(l.photo_paths[0] ?? "")} t={t} lang={lang} />
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        )}
       </section>
 
-      <section className="space-y-2">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-bold">🛍️ {t.home.latestListings}</h2>
-          <Link href="/market" className="text-sm font-semibold text-accent">{t.home.seeAll}</Link>
-        </div>
-        {listings.length === 0 && <p className="card text-sm text-muted">{t.home.noListings}</p>}
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {listings.map((l) => (
-            <li key={l.id}>
-              <ListingCard listing={l} photo={listingPhotos.get(l.photo_paths[0] ?? "")} t={t} lang={lang} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="grid gap-8 md:grid-cols-2">
+        {/* Questions */}
+        <section className="space-y-3">
+          <SectionHeader title={`💬 ${t.home.latestQuestions}`} href="/ask" more={t.home.seeAll} />
+          {questions.length === 0 ? (
+            <EmptyCard text={t.home.noQuestions} href="/ask/new" action={t.home.ask} />
+          ) : (
+            <ul className="card divide-y divide-border p-0">
+              {questions.map((q) => {
+                const count = q.answers[0]?.count ?? 0;
+                return (
+                  <li key={q.id}>
+                    <Link href={`/ask/${q.id}`} className="flex items-center gap-3 p-4 transition hover:bg-background">
+                      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background text-lg">
+                        {q.topic?.icon ?? "💬"}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold" dir="auto">{q.title}</span>
+                        <span className="block text-xs text-muted">
+                          {q.author?.full_name.split(" ")[0]} · {formatDate(q.last_activity_at, lang, true)}
+                        </span>
+                      </span>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${count ? "bg-accent-soft text-accent" : "bg-background text-muted"}`}>
+                        {count}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
-      <section className="space-y-2">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-bold">🛠️ {t.home.topWorkers}</h2>
-          <Link href="/workers" className="text-sm font-semibold text-accent">{t.home.seeAll}</Link>
-        </div>
-        {workers.length === 0 && <p className="card text-sm text-muted">{t.home.noWorkers}</p>}
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {workers.map((w) => {
-            const tr = tradeById.get(w.trade_id);
-            const rated = w.reviewer_count >= MIN_REVIEWERS_FOR_STARS && w.overall != null;
-            return (
-              <li key={`${w.worker_id}-${w.trade_id}`}>
-                <Link href={`/workers/${w.worker_id}?trade=${w.trade_id}`} className="card block h-full hover:border-accent">
-                  <p className="truncate font-bold">{w.worker_name}</p>
-                  <p className="text-sm text-muted">{tr?.icon} {tradeName(tr, lang)}</p>
-                  <div className="mt-1 flex items-center gap-2 text-sm">
-                    {rated ? (
-                      <>
-                        <Stars value={Number(w.overall)} />
-                        <span className="font-bold">{Number(w.overall).toFixed(1)}</span>
-                      </>
-                    ) : (
-                      <span className="text-muted">{t.worker.newWorker(w.review_count)}</span>
-                    )}
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+        {/* Workers */}
+        <section className="space-y-3">
+          <SectionHeader title={`🛠️ ${t.home.topWorkers}`} href="/workers" more={t.home.seeAll} />
+          {workers.length === 0 ? (
+            <EmptyCard text={t.home.noWorkers} href="/workers/new" action={t.home.add} />
+          ) : (
+            <ul className="card divide-y divide-border p-0">
+              {workers.map((w) => {
+                const tr = tradeById.get(w.trade_id);
+                const rated = w.reviewer_count >= MIN_REVIEWERS_FOR_STARS && w.overall != null;
+                return (
+                  <li key={`${w.worker_id}-${w.trade_id}`}>
+                    <Link href={`/workers/${w.worker_id}?trade=${w.trade_id}`} className="flex items-center gap-3 p-4 transition hover:bg-background">
+                      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background text-lg">
+                        {tr?.icon ?? "🛠️"}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{w.worker_name}</span>
+                        <span className="block text-xs text-muted">{tradeName(tr, lang)}</span>
+                      </span>
+                      {rated ? (
+                        <span className="flex shrink-0 items-center gap-1 text-sm">
+                          <Stars value={Number(w.overall)} />
+                          <span className="font-bold">{Number(w.overall).toFixed(1)}</span>
+                        </span>
+                      ) : (
+                        <span className="shrink-0 text-xs text-muted">{t.worker.newWorker(w.review_count)}</span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function SectionHeader({ title, href, more }: { title: string; href: string; more: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <h2 className="text-lg font-extrabold">{title}</h2>
+      <Link href={href} className="rounded-full px-3 py-1 text-sm font-semibold text-accent hover:bg-accent-soft">
+        {more}
+      </Link>
+    </div>
+  );
+}
+
+function EmptyCard({ text, href, action }: { text: string; href: string; action: string }) {
+  return (
+    <div className="card flex flex-wrap items-center justify-between gap-3 border-dashed">
+      <p className="text-sm text-muted">{text}</p>
+      <Link href={href} className="btn-ghost px-3 py-1.5 text-sm">＋ {action}</Link>
     </div>
   );
 }

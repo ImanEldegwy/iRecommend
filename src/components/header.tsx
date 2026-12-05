@@ -32,7 +32,7 @@ export async function Header() {
             <Link
               href="/communities"
               title={t.communities.switch}
-              className="max-w-32 truncate rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent sm:max-w-48"
+              className="max-w-32 shrink-0 truncate rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent sm:max-w-48"
               dir="auto"
             >
               {viewer.community.name} ▾
