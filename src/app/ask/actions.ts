@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { text } from "@/lib/validation";
+import { summarizeExistingAnswers, type PastQuestion } from "@/lib/ai";
 
 export type AskState = { error?: string; ok?: number } | undefined;
 
@@ -53,4 +54,47 @@ export async function setPostHidden(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/ask");
   revalidatePath(`/ask/${questionId}`);
+}
+
+export type ExistingAnswers = {
+  summary: string;
+  questions: { id: string; title: string; answers: number }[];
+} | null;
+
+const HISTORY_SIZE = 80;
+
+/** Before someone posts, checks whether neighbors already answered something similar. */
+export async function checkExistingAnswers(form: FormData): Promise<ExistingAnswers> {
+  const [{ supabase }, { lang }] = await Promise.all([requireVerified(), getDict()]);
+  const title = text(form, "title").slice(0, 200);
+  const body = text(form, "body").slice(0, 1000);
+  if (title.length < 5) return null;
+
+  const { data } = await supabase
+    .from("questions")
+    .select("id, title, body, answers(body, status)")
+    .eq("status", "visible")
+    .eq("answers.status", "visible")
+    .order("last_activity_at", { ascending: false })
+    .limit(HISTORY_SIZE)
+    .returns<{ id: string; title: string; body: string | null; answers: { body: string }[] }[]>();
+  const history: PastQuestion[] = (data ?? [])
+    .filter((q) => q.answers.length > 0)
+    .map((q) => ({
+      id: q.id,
+      title: q.title,
+      body: q.body?.slice(0, 500) ?? null,
+      answers: q.answers.slice(0, 6).map((a) => a.body.slice(0, 500)),
+    }));
+
+  const result = await summarizeExistingAnswers(title, body, history, lang);
+  if (!result) return null;
+  const byId = new Map(history.map((q) => [q.id, q]));
+  return {
+    summary: result.summary,
+    questions: result.questionIds.flatMap((id) => {
+      const q = byId.get(id);
+      return q ? [{ id, title: q.title, answers: q.answers.length }] : [];
+    }),
+  };
 }
