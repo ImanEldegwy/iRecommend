@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/" || (pathname.startsWith("/workers") && pathname !== "/workers/new");
+  if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(href + "/");
 }
 

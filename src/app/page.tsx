@@ -1,144 +1,132 @@
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
-import { getDict, formatNumber } from "@/lib/i18n";
+import { getDict, formatDate } from "@/lib/i18n";
 import { getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, type WorkerStats } from "@/lib/data";
-import { latinDigits } from "@/lib/validation";
 import { Stars } from "@/components/stars";
 
-const SORTS = {
-  best: [{ col: "overall", asc: false }, { col: "reviewer_count", asc: false }],
-  most: [{ col: "review_count", asc: false }],
-  recent: [{ col: "last_job_date", asc: false }],
-  cheap: [{ col: "price_level", asc: true }, { col: "overall", asc: false }],
-} as const;
+type QuestionRow = {
+  id: string;
+  title: string;
+  last_activity_at: string;
+  author: { full_name: string } | null;
+  answers: { count: number }[];
+};
 
-function one(v: string | string[] | undefined) {
-  return Array.isArray(v) ? v[0] : v;
-}
+/** The community's home: what's happening and the main things people come to do. */
+export default async function HomePage() {
+  const [{ supabase, community, isLeader }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
 
-export default async function SearchPage({ searchParams }: PageProps<"/">) {
-  const [{ supabase }, { t, lang }, params] = await Promise.all([requireVerified(), getDict(), searchParams]);
-  const trades = await getTrades(supabase);
-
-  const trade = Number(one(params.trade)) || null;
-  const min = Number(one(params.min)) || null;
-  const price = ["budget", "mid", "premium"].includes(one(params.price) ?? "") ? one(params.price)! : null;
-  const sort = (one(params.sort) ?? "best") in SORTS ? ((one(params.sort) ?? "best") as keyof typeof SORTS) : "best";
-  // Keep only letters, digits and spaces so the text can't break the filter syntax.
-  const q = latinDigits(one(params.q) ?? "").replace(/[^\p{L}\p{N} ]/gu, "").trim().slice(0, 50);
-
-  let query = supabase.from("worker_trade_stats").select("*").limit(60);
-  if (trade) query = query.eq("trade_id", trade);
-  if (min) query = query.gte("overall", min).gte("reviewer_count", MIN_REVIEWERS_FOR_STARS);
-  if (price) query = query.eq("price_level", price);
-  if (q) {
-    const phoneDigits = q.replace(/\D/g, "").replace(/^0/, "");
-    query = phoneDigits.length >= 4
-      ? query.or(`worker_name.ilike.%${q}%,worker_phone.ilike.%${phoneDigits}%`)
-      : query.ilike("worker_name", `%${q}%`);
-  }
-  for (const s of SORTS[sort]) query = query.order(s.col, { ascending: s.asc, nullsFirst: false });
-  const { data } = await query;
-  const results = (data ?? []) as WorkerStats[];
+  const [{ data: details }, { data: questionData }, { data: workerData }, trades, pending] = await Promise.all([
+    supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
+    supabase
+      .from("questions")
+      .select("id, title, last_activity_at, author:profiles(full_name), answers(count)")
+      .eq("status", "visible")
+      .eq("answers.status", "visible")
+      .order("last_activity_at", { ascending: false })
+      .limit(3)
+      .returns<QuestionRow[]>(),
+    supabase
+      .from("worker_trade_stats")
+      .select("*")
+      .order("overall", { ascending: false, nullsFirst: false })
+      .order("reviewer_count", { ascending: false })
+      .order("worker_created_at", { ascending: false })
+      .limit(4),
+    getTrades(supabase),
+    isLeader
+      ? Promise.all([supabase.rpc("list_pending_owners"), supabase.rpc("list_pending_reviews")]).then(
+          ([o, r]) => (o.data?.length ?? 0) + (r.data?.length ?? 0),
+        )
+      : Promise.resolve(0),
+  ]);
+  const questions = questionData ?? [];
+  const workers = (workerData ?? []) as WorkerStats[];
   const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
 
+  const actions = [
+    { href: "/ask/new", icon: "💬", label: t.home.ask, hint: t.home.askHint },
+    { href: "/workers", icon: "🛠️", label: t.home.find, hint: t.home.findHint },
+    { href: "/workers/new", icon: "➕", label: t.home.add, hint: t.home.addHint },
+  ];
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold">{t.search.title}</h1>
+    <div className="space-y-6">
+      <section className="space-y-1">
+        <h1 className="text-2xl font-extrabold" dir="auto">{details?.name ?? community.name}</h1>
+        {details?.city && <p className="text-sm text-muted" dir="auto">📍 {details.city}</p>}
+        {details?.description && <p className="whitespace-pre-line text-sm" dir="auto">{details.description}</p>}
+      </section>
 
-      {/* Trade shortcuts */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        <Link href="/" className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${!trade ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}>
-          {t.search.allTrades}
+      {pending > 0 && (
+        <Link href="/admin" className="card flex items-center justify-between border-accent bg-accent-soft font-semibold">
+          <span>🛡️ {t.home.waiting(pending)}</span>
+          <span aria-hidden>←</span>
         </Link>
-        {trades.map((tr) => (
-          <Link
-            key={tr.id}
-            href={`/?trade=${tr.id}`}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${trade === tr.id ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
-          >
-            {tr.icon} {tradeName(tr, lang)}
-          </Link>
-        ))}
-      </div>
+      )}
 
-      <form className="card grid grid-cols-2 gap-3 sm:grid-cols-4" action="/">
-        <div className="col-span-2 sm:col-span-4">
-          <label className="label" htmlFor="q">{t.search.text}</label>
-          <input className="field" id="q" name="q" defaultValue={q} type="search" />
+      <section className="space-y-2">
+        <h2 className="font-bold">{t.home.actions}</h2>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {actions.map((a) => (
+            <Link key={a.href} href={a.href} className="card flex items-center gap-3 transition hover:border-accent sm:flex-col sm:items-start">
+              <span aria-hidden className="text-2xl">{a.icon}</span>
+              <span>
+                <span className="block font-bold">{a.label}</span>
+                <span className="block text-xs text-muted">{a.hint}</span>
+              </span>
+            </Link>
+          ))}
         </div>
-        <div>
-          <label className="label" htmlFor="trade">{t.search.trade}</label>
-          <select className="field" id="trade" name="trade" defaultValue={trade ?? ""}>
-            <option value="">{t.search.allTrades}</option>
-            {trades.map((tr) => <option key={tr.id} value={tr.id}>{tradeName(tr, lang)}</option>)}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="min">{t.search.minRating}</label>
-          <select className="field" id="min" name="min" defaultValue={min ?? ""}>
-            <option value="">{t.search.any}</option>
-            {[3, 3.5, 4, 4.5].map((m) => <option key={m} value={m}>{m}★ {t.search.andUp}</option>)}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="price">{t.search.price}</label>
-          <select className="field" id="price" name="price" defaultValue={price ?? ""}>
-            <option value="">{t.search.anyPrice}</option>
-            <option value="budget">{t.price.budget}</option>
-            <option value="mid">{t.price.mid}</option>
-            <option value="premium">{t.price.premium}</option>
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="sort">{t.search.sort}</label>
-          <select className="field" id="sort" name="sort" defaultValue={sort}>
-            <option value="best">{t.search.sortBest}</option>
-            <option value="most">{t.search.sortMost}</option>
-            <option value="recent">{t.search.sortRecent}</option>
-            <option value="cheap">{t.search.sortCheap}</option>
-          </select>
-        </div>
-        <button className="btn col-span-2 sm:col-span-4">{t.search.apply}</button>
-      </form>
+      </section>
 
-      {results.length === 0 ? (
-        <div className="card space-y-3 text-center">
-          <p className="text-muted">{t.search.noResults}</p>
-          <Link href="/workers/new" className="btn">{t.search.addOne}</Link>
+      <section className="space-y-2">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-bold">💬 {t.home.latestQuestions}</h2>
+          <Link href="/ask" className="text-sm font-semibold text-accent">{t.home.seeAll}</Link>
         </div>
-      ) : (
-        <ul className="space-y-3">
-          {results.map((w) => {
+        {questions.length === 0 && <p className="card text-sm text-muted">{t.home.noQuestions}</p>}
+        <ul className="space-y-2">
+          {questions.map((q) => {
+            const count = q.answers[0]?.count ?? 0;
+            return (
+              <li key={q.id}>
+                <Link href={`/ask/${q.id}`} className="card block space-y-1 hover:border-accent">
+                  <p className="font-bold" dir="auto">{q.title}</p>
+                  <p className="text-xs text-muted">
+                    {q.author?.full_name.split(" ")[0]} · {formatDate(q.last_activity_at, lang, true)} ·{" "}
+                    <span className={count ? "font-semibold text-accent" : ""}>{t.ask.answers(count)}</span>
+                  </p>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-bold">🛠️ {t.home.topWorkers}</h2>
+          <Link href="/workers" className="text-sm font-semibold text-accent">{t.home.seeAll}</Link>
+        </div>
+        {workers.length === 0 && <p className="card text-sm text-muted">{t.home.noWorkers}</p>}
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {workers.map((w) => {
             const tr = tradeById.get(w.trade_id);
             const rated = w.reviewer_count >= MIN_REVIEWERS_FOR_STARS && w.overall != null;
             return (
               <li key={`${w.worker_id}-${w.trade_id}`}>
-                <Link href={`/workers/${w.worker_id}?trade=${w.trade_id}`} className="card block transition hover:border-accent">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-lg font-bold">{w.worker_name}</p>
-                      <p className="text-sm text-muted">{tr?.icon} {tradeName(tr, lang)}</p>
-                    </div>
-                    {w.price_level && (
-                      <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold">{t.price[w.price_level]}</span>
-                    )}
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <Link href={`/workers/${w.worker_id}?trade=${w.trade_id}`} className="card block h-full hover:border-accent">
+                  <p className="truncate font-bold">{w.worker_name}</p>
+                  <p className="text-sm text-muted">{tr?.icon} {tradeName(tr, lang)}</p>
+                  <div className="mt-1 flex items-center gap-2 text-sm">
                     {rated ? (
                       <>
                         <Stars value={Number(w.overall)} />
                         <span className="font-bold">{Number(w.overall).toFixed(1)}</span>
-                        <span className="text-muted">· {t.worker.reviewers(w.reviewer_count)}</span>
                       </>
                     ) : (
                       <span className="text-muted">{t.worker.newWorker(w.review_count)}</span>
-                    )}
-                    {w.hire_again_pct != null && w.reviewer_count > 0 && (
-                      <span className="text-muted">· {t.worker.hireAgain(w.hire_again_pct)}</span>
-                    )}
-                    {w.typical_amount_egp != null && (
-                      <span className="text-muted">· {t.worker.typicalAmount(formatNumber(Number(w.typical_amount_egp), lang))}</span>
                     )}
                   </div>
                 </Link>
@@ -146,7 +134,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/">) {
             );
           })}
         </ul>
-      )}
+      </section>
     </div>
   );
 }

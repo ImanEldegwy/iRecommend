@@ -10,7 +10,7 @@ const en = {
   signOut: "Sign out",
   language: "Language",
   switchLang: "العربية",
-  nav: { workers: "Workers", search: "Find workers", addWorker: "Add worker", ask: "Ask", me: "My account", admin: "Admin" },
+  nav: { home: "Home", workers: "Workers", search: "Find workers", addWorker: "Add worker", ask: "Ask", me: "My account", admin: "Admin" },
 
   onboarding: {
     title: "Tell us about your unit",
@@ -32,6 +32,21 @@ const en = {
     suspendedBody: "Please contact a compound admin.",
   },
 
+  home: {
+    actions: "What do you need?",
+    ask: "Ask the neighbors",
+    askHint: "Doctors, schools, shops, anything",
+    find: "Find a worker",
+    findHint: "Reviewed by neighbors",
+    add: "Recommend a worker",
+    addHint: "Add someone you trust",
+    latestQuestions: "Latest questions",
+    noQuestions: "No questions yet. Be the first to ask.",
+    topWorkers: "Workers neighbors recommend",
+    noWorkers: "No workers yet. Add one you trust.",
+    seeAll: "See all",
+    waiting: (n: number) => `${n} waiting for your approval`,
+  },
   search: {
     title: "Find a worker",
     trade: "Trade",
@@ -247,7 +262,7 @@ const ar: Dict = {
   signOut: "تسجيل الخروج",
   language: "اللغة",
   switchLang: "English",
-  nav: { workers: "الصنايعية", search: "ابحث عن صنايعي", addWorker: "أضف صنايعي", ask: "اسأل", me: "حسابي", admin: "الإدارة" },
+  nav: { home: "الرئيسية", workers: "الصنايعية", search: "ابحث عن صنايعي", addWorker: "أضف صنايعي", ask: "اسأل", me: "حسابي", admin: "الإدارة" },
 
   onboarding: {
     title: "عرّفنا بوحدتك",
@@ -269,6 +284,21 @@ const ar: Dict = {
     suspendedBody: "برجاء التواصل مع أحد مشرفي الكمبوند.",
   },
 
+  home: {
+    actions: "محتاج إيه؟",
+    ask: "اسأل الجيران",
+    askHint: "دكاترة، مدارس، محلات، أي حاجة",
+    find: "ابحث عن صنايعي",
+    findHint: "بتقييمات الجيران",
+    add: "رشّح صنايعي",
+    addHint: "أضف حد بتثق فيه",
+    latestQuestions: "أحدث الأسئلة",
+    noQuestions: "لا توجد أسئلة بعد. كن أول من يسأل.",
+    topWorkers: "صنايعية يرشحهم الجيران",
+    noWorkers: "لا يوجد صنايعية بعد. أضف حد بتثق فيه.",
+    seeAll: "عرض الكل",
+    waiting: (n: number) => `${n} في انتظار موافقتك`,
+  },
   search: {
     title: "ابحث عن صنايعي",
     trade: "الحرفة",
