@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { communityHour, dateParts, getDict, formatDate, type Dict, type Lang } from "@/lib/i18n";
-import { getActiveEvents, getTopics, LISTING_FIELDS, signPhotos, tradeName, type CommunityEvent, type Listing } from "@/lib/data";
-import { ListingCard } from "./market/listing-card";
-import { whenLabel } from "./events/event-card";
+import { getActiveEvents, getEventCounts, getTopics, LISTING_FIELDS, signPhotos, tradeName, type CommunityEvent, type Listing } from "@/lib/data";
+import { ListingCard, priceLabel } from "./market/listing-card";
+import { NewsTicker, type TickerItem } from "@/components/news-ticker";
+import { eventBadges, whenLabel } from "./events/event-card";
 import { coverEmoji, coverGradient } from "@/lib/covers";
 
 type QuestionRow = {
@@ -35,7 +36,7 @@ export default async function HomePage() {
   const [{ supabase, community, isLeader, profile }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
   const weekAgo = daysAgoIso(7);
 
-  const [{ data: details }, { data: questionData }, { data: listingData }, active, topics, members, weekQuestions, pending] = await Promise.all([
+  const [{ data: details }, { data: questionData }, { data: listingData }, active, topics, members, weekQuestions, newMembers, pending] = await Promise.all([
     supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
     supabase
       .from("questions")
@@ -56,6 +57,12 @@ export default async function HomePage() {
     getTopics(supabase),
     supabase.from("memberships").select("user_id", { count: "exact", head: true }).eq("community_id", community.id).eq("status", "verified"),
     supabase.from("questions").select("id", { count: "exact", head: true }).eq("status", "visible").gte("created_at", weekAgo),
+    supabase
+      .from("memberships")
+      .select("user_id", { count: "exact", head: true })
+      .eq("community_id", community.id)
+      .eq("status", "verified")
+      .gte("created_at", weekAgo),
     isLeader
       ? Promise.all([supabase.rpc("list_pending_owners"), supabase.rpc("list_pending_reviews")]).then(
           ([o, r]) => (o.data?.length ?? 0) + (r.data?.length ?? 0),
@@ -67,9 +74,10 @@ export default async function HomePage() {
   const upcoming = active.events.filter((e) => e.status === "visible");
   const campaigns = active.campaigns.filter((e) => e.status === "visible");
   const happening = [...upcoming.slice(0, 6), ...campaigns.slice(0, 3)];
-  const [listingPhotos, eventPhotos] = await Promise.all([
+  const [listingPhotos, eventPhotos, eventCounts] = await Promise.all([
     signPhotos(supabase, listings.flatMap((l) => l.photo_paths.slice(0, 1)), "listing-photos"),
     signPhotos(supabase, happening.flatMap((e) => (e.photo_path ? [e.photo_path] : [])), "event-photos"),
+    getEventCounts(supabase, happening.filter((e) => e.kind === "event").map((e) => e.id)),
   ]);
 
   const actions = [
@@ -86,6 +94,17 @@ export default async function HomePage() {
   ];
   const hour = communityHour();
   const greet = hour < 12 ? t.home.greet.morning : hour < 17 ? t.home.greet.afternoon : t.home.greet.evening;
+  const greetIcon = hour >= 5 && hour < 12 ? "☀️" : hour < 17 && hour >= 12 ? "🌤️" : "🌙";
+  const ticker = tickerItems({
+    t,
+    lang,
+    communityName: details?.name ?? community.name,
+    newMembers: newMembers.count ?? 0,
+    events: upcoming.slice(0, 3).map((e) => ({ e, going: eventCounts.get(e.id)?.people })),
+    campaigns: campaigns.slice(0, 2),
+    listings: listings.slice(0, 3),
+    questions: questions.slice(0, 3),
+  });
   const firstName = profile.full_name.split(" ")[0];
   const num = (n: number) => n.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB");
 
@@ -97,7 +116,9 @@ export default async function HomePage() {
         <div aria-hidden className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-20 start-1/3 h-48 w-48 rounded-full bg-black/10 blur-2xl" />
         <div className="relative">
-          <p className="text-sm font-semibold text-white/85">{greet}, {firstName} 👋</p>
+          <p className="text-sm font-semibold text-white/85">
+            <span aria-hidden>{greetIcon}</span> {greet}, {firstName} <span aria-hidden className="wave">👋</span>
+          </p>
           <h1 className="mt-1 text-3xl font-extrabold leading-tight sm:text-4xl" dir="auto">{details?.name ?? community.name}</h1>
           {details?.city && <p className="mt-0.5 text-sm text-white/85" dir="auto">📍 {details.city}</p>}
           <p className="mt-2 line-clamp-2 max-w-xl whitespace-pre-line text-sm text-white/90" dir="auto">
@@ -127,6 +148,8 @@ export default async function HomePage() {
           )}
         </div>
       </section>
+
+      <NewsTicker items={ticker} label={t.home.ticker} />
 
       {/* Shortcuts */}
       <nav aria-label={t.home.actions} className="grid grid-cols-4 gap-2 sm:gap-4">
@@ -159,7 +182,7 @@ export default async function HomePage() {
           <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
             {happening.map((e) => (
               <li key={e.id} className="w-64 shrink-0 snap-start sm:w-auto">
-                <EventTile event={e} photo={e.photo_path ? eventPhotos.get(e.photo_path) : undefined} t={t} lang={lang} />
+                <EventTile event={e} photo={e.photo_path ? eventPhotos.get(e.photo_path) : undefined} going={eventCounts.get(e.id)?.people} t={t} lang={lang} />
               </li>
             ))}
           </ul>
@@ -232,8 +255,44 @@ export default async function HomePage() {
   );
 }
 
+/** The running news strip: a mix of what's on, what's for sale, what neighbors ask, and who just joined. */
+function tickerItems(p: {
+  t: Dict;
+  lang: Lang;
+  communityName: string;
+  newMembers: number;
+  events: { e: CommunityEvent; going?: number }[];
+  campaigns: CommunityEvent[];
+  listings: Listing[];
+  questions: QuestionRow[];
+}): TickerItem[] {
+  const { t, lang } = p;
+  const lanes: TickerItem[][] = [
+    p.events.map(({ e, going }) => ({
+      icon: "🎪",
+      text: t.home.tickerEvent(e.title, [whenLabel(e, t, lang), going ? t.events.goingCount(going) : ""].filter(Boolean).join(" · ")),
+      href: `/events/${e.id}`,
+    })),
+    p.listings.map((l) => ({ icon: "🛍️", text: t.home.tickerSale(l.title, priceLabel(l.price_egp, t, lang)), href: `/market/${l.id}` })),
+    p.questions.map((q) => ({
+      icon: q.topic?.icon ?? "💬",
+      text: t.home.tickerAsks(q.author?.full_name.split(" ")[0] ?? "", q.title),
+      href: `/ask/${q.id}`,
+    })),
+    p.campaigns.map((e) => ({ icon: "🤝", text: t.home.tickerCampaign(e.title), href: `/events/${e.id}` })),
+  ];
+  const items: TickerItem[] = p.newMembers > 0 ? [{ icon: "👋", text: t.home.tickerNeighbors(p.newMembers) }] : [];
+  // Take one from each lane in turn so the strip doesn't show three listings in a row.
+  for (let i = 0; lanes.some((l) => i < l.length); i++) {
+    for (const lane of lanes) if (lane[i]) items.push(lane[i]);
+  }
+  if (items.length < 2) items.unshift({ icon: "🏡", text: t.home.tickerWelcome(p.communityName) });
+  return items;
+}
+
 /** A picture-first card for the events carousel: cover photo (or a colorful cover), date badge, title, when and where. */
-function EventTile({ event, photo, t, lang }: { event: CommunityEvent; photo?: string; t: Dict; lang: Lang }) {
+function EventTile({ event, photo, going, t, lang }: { event: CommunityEvent; photo?: string; going?: number; t: Dict; lang: Lang }) {
+  const badges = eventBadges(event, going, t, lang);
   const parts = event.kind === "event" && event.starts_at ? dateParts(event.starts_at, lang) : null;
   return (
     <Link href={`/events/${event.id}`} className="card group flex h-full flex-col overflow-hidden p-0 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
@@ -262,6 +321,13 @@ function EventTile({ event, photo, t, lang }: { event: CommunityEvent; photo?: s
         <p className="line-clamp-2 font-bold leading-snug" dir="auto">{event.title}</p>
         <p className="truncate text-xs text-muted">{whenLabel(event, t, lang)}</p>
         {event.location && <p className="truncate text-xs text-muted" dir="auto">📍 {event.location}</p>}
+        {badges.length > 0 && (
+          <div className="flex flex-wrap gap-1 pt-1">
+            {badges.map((b) => (
+              <span key={b} className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">{b}</span>
+            ))}
+          </div>
+        )}
       </div>
     </Link>
   );

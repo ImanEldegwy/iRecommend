@@ -12,11 +12,15 @@ export type EventFormLabels = {
   location: string; locationPlaceholder: string; description: string; howToHelp: string;
   howToHelpPlaceholder: string; phone: string; link: string; post: string;
   photoAdd: string; photoUploading: string; photoError: string;
+  whoTitle: string; kidsQ: string; kidsYes: string; kidsNo: string; capacity: string; capacityHint: string;
+  needsTickets: string; ticketPrice: string; ticketInfo: string; ticketInfoPlaceholder: string;
 };
 
 export function EventForm({ t, userId, phone, defaultKind }: { t: EventFormLabels; userId: string; phone: string; defaultKind: "event" | "campaign" }) {
   const [state, action, pending] = useActionState(createEvent, undefined);
   const [kind, setKind] = useState(defaultKind);
+  const [kids, setKids] = useState(true);
+  const [tickets, setTickets] = useState(false);
   const chip = (active: boolean) =>
     `flex-1 cursor-pointer rounded-xl border px-3 py-2.5 text-center text-sm font-bold ${active ? "border-accent bg-accent-soft text-accent" : "border-border"}`;
   return (
@@ -61,6 +65,43 @@ export function EventForm({ t, userId, phone, defaultKind }: { t: EventFormLabel
         <label className="label" htmlFor="description">{t.description}</label>
         <textarea className="field min-h-24" id="description" name="description" maxLength={3000} dir="auto" />
       </div>
+      {kind === "event" && (
+        <fieldset className="space-y-3 rounded-2xl border border-border p-3">
+          <legend className="px-1 font-bold">{t.whoTitle}</legend>
+          <div>
+            <p className="label">{t.kidsQ}</p>
+            <div className="flex gap-2">
+              {[true, false].map((v) => (
+                <label key={String(v)} className={chip(kids === v)}>
+                  <input type="radio" name="children_allowed" value={v ? "1" : "0"} checked={kids === v} onChange={() => setKids(v)} className="sr-only" />
+                  {v ? t.kidsYes : t.kidsNo}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="label" htmlFor="capacity">{t.capacity}</label>
+            <input className="field" id="capacity" name="capacity" type="number" min={1} max={100000} inputMode="numeric" />
+            <p className="hint">{t.capacityHint}</p>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 font-semibold">
+            <input type="checkbox" name="requires_ticket" value="1" checked={tickets} onChange={(ev) => setTickets(ev.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
+            {t.needsTickets}
+          </label>
+          {tickets && (
+            <div className="space-y-3">
+              <div>
+                <label className="label" htmlFor="ticket_price">{t.ticketPrice}</label>
+                <input className="field" id="ticket_price" name="ticket_price" type="number" min={0} max={1000000} inputMode="numeric" defaultValue={0} />
+              </div>
+              <div>
+                <label className="label" htmlFor="ticket_info">{t.ticketInfo}</label>
+                <textarea className="field min-h-16" id="ticket_info" name="ticket_info" maxLength={500} dir="auto" placeholder={t.ticketInfoPlaceholder} />
+              </div>
+            </div>
+          )}
+        </fieldset>
+      )}
       {kind === "campaign" && (
         <div>
           <label className="label" htmlFor="how_to_help">{t.howToHelp}</label>

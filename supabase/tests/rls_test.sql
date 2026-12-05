@@ -286,6 +286,31 @@ update public.events set status = 'hidden' where id = '40000000-0000-0000-0000-0
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 select pg_temp.check((select count(*) from public.events) = 1, 'hidden campaign disappears for neighbors');
 
+-- 9d. Going or not, and tickets
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.events (id, kind, title, starts_at, children_allowed, requires_ticket, ticket_price_egp, capacity) values
+  ('40000000-0000-0000-0000-000000000003', 'event', 'Jazz night', now() + interval '5 days', false, true, 200, 3);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect_error($$select public.rsvp_event('40000000-0000-0000-0000-000000000003', 'going', 1, 1)$$, 'children cannot come to an adults-only event');
+select pg_temp.check(length(public.rsvp_event('40000000-0000-0000-0000-000000000003', 'going', 2, 0)) = 6, 'booking tickets gives a 6-letter code');
+select pg_temp.check((select people from public.event_counts(array['40000000-0000-0000-0000-000000000003'::uuid])) = 2, 'two people are going');
+select pg_temp.expect_error($$select public.event_guests('40000000-0000-0000-0000-000000000003')$$, 'guests cannot read the guest list');
+select pg_temp.expect_error($$insert into public.event_rsvps (event_id, user_id, community_id, status) values ('40000000-0000-0000-0000-000000000003', auth.uid(), public.current_community(), 'going')$$, 'answers only go through rsvp_event');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.expect_error($$select public.rsvp_event('40000000-0000-0000-0000-000000000003', 'going', 2, 0)$$, 'cannot book more places than are left');
+select public.rsvp_event('40000000-0000-0000-0000-000000000003', 'going', 1, 0);
+select pg_temp.check((select count(*) from public.event_rsvps) = 1, 'each person sees only their own answer');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) from public.event_guests('40000000-0000-0000-0000-000000000003')) = 2, 'the organizer sees the guest list');
+select public.set_ticket_paid('40000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000004', true);
+select pg_temp.check((select paid from public.event_guests('40000000-0000-0000-0000-000000000003') where user_id = '00000000-0000-0000-0000-000000000004'), 'the organizer marks a booking paid');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select public.rsvp_event('40000000-0000-0000-0000-000000000003', 'not_going');
+select pg_temp.check((select people from public.event_counts(array['40000000-0000-0000-0000-000000000003'::uuid])) = 1, 'changing to not going frees the places');
+select pg_temp.expect_error($$select public.rsvp_event('40000000-0000-0000-0000-000000000001', 'going', 1, 0)$$, 'cannot answer a cancelled event');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.expect_error($$select public.rsvp_event('40000000-0000-0000-0000-000000000003', 'going', 1, 0)$$, 'unverified people cannot answer');
+
 -- 10. Communities are separate tenants
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 select pg_temp.expect_error($$select * from public.list_pending_communities()$$, 'members cannot list communities waiting for approval');
