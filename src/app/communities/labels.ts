@@ -23,5 +23,10 @@ export function memberFormLabels(t: Dict, submit: string): MemberFormLabels {
     subject: t.kinds.subject,
     department: t.kinds.department,
     proof: t.kinds.proof,
+    agree: t.privacy.agree,
+    and: t.privacy.and,
+    policy: t.privacy.policy,
+    terms: t.privacy.terms,
+    guardian: t.privacy.guardian,
   };
 }

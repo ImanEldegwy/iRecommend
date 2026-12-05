@@ -24,6 +24,7 @@ export async function askQuestion(_prev: AskState, form: FormData): Promise<AskS
     .single();
   // The database refuses a topic that isn't offered in this kind of community.
   if (error?.message.includes("topic is not available")) return { error: t.ask.errorTopic };
+  if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error || !data) return { error: t.errors.generic };
   revalidatePath("/ask");
   redirect(`/ask/${data.id}`);
@@ -39,6 +40,7 @@ export async function answerQuestion(questionId: string, _prev: AskState, form: 
   const { error } = await supabase
     .from("answers")
     .insert({ question_id: questionId, author_id: userId, body, worker_id: workerId });
+  if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error) return { error: t.errors.generic };
   revalidatePath(`/ask/${questionId}`);
   revalidatePath("/ask");

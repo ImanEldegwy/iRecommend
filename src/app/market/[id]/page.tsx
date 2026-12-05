@@ -7,6 +7,8 @@ import { LISTING_FIELDS, signPhotos, type Listing } from "@/lib/data";
 import { displayPhone, whatsappLink } from "@/lib/validation";
 import { deleteListing, setListingHidden, setListingStatus } from "../actions";
 import { priceLabel } from "../listing-card";
+import { ReportButton } from "@/components/report-button";
+import { reportLabels } from "@/app/report-labels";
 
 export default async function ListingPage({ params }: PageProps<"/market/[id]">) {
   const [{ supabase, userId, isLeader, community }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
@@ -76,6 +78,8 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
           </form>
         </section>
       )}
+
+      {!mine && <ReportButton kind="listing" id={listing.id} path={`/market/${listing.id}`} t={reportLabels(t)} />}
 
       {isLeader && (
         <form action={setListingHidden}>

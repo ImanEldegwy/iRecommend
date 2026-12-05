@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireLogin } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptMobile, text } from "@/lib/validation";
+import { LEGAL_VERSION } from "@/lib/legal";
 
 export type FormState = { error?: string } | undefined;
 
@@ -45,13 +46,23 @@ export async function saveMembership(_prev: FormState, form: FormData): Promise<
   if (!building || (kind !== "school" && !unitNumber) || (memberType === "parent" && !childName)) {
     return { error: t.errors.required };
   }
+  // A child's name is shared only with the guardian's consent (data protection regulations, children under 15).
+  const guardianConsent = text(form, "guardian_consent") === "yes";
+  if (childName && !guardianConsent) return { error: t.privacy.guardianRequired };
 
   if (!profile) {
     const fullName = text(form, "full_name");
     const phone = normalizeEgyptMobile(text(form, "phone"));
     if (!fullName) return { error: t.errors.required };
     if (!phone) return { error: t.errors.phone };
-    const { error } = await supabase.from("profiles").insert({ id: userId, full_name: fullName, phone });
+    if (text(form, "consent") !== "yes") return { error: t.privacy.consentRequired };
+    const { error } = await supabase.from("profiles").insert({
+      id: userId,
+      full_name: fullName,
+      phone,
+      consented_at: new Date().toISOString(),
+      consent_version: LEGAL_VERSION,
+    });
     if (error) return { error: t.errors.generic };
   }
 
@@ -67,6 +78,7 @@ export async function saveMembership(_prev: FormState, form: FormData): Promise<
       p_kind: kind,
       p_member_type: memberType,
       p_child_name: childName || null,
+      p_guardian_consent: guardianConsent,
     });
     if (error) return { error: t.errors.generic };
   } else {
@@ -87,8 +99,9 @@ export async function saveMembership(_prev: FormState, form: FormData): Promise<
       p_proof_path: proofPath,
       p_member_type: memberType,
       p_child_name: childName || null,
+      p_guardian_consent: guardianConsent,
     });
-    if (error) return { error: t.communities.codeNotFound };
+    if (error) return { error: error.message.includes("suspended") ? t.communities.memberSuspended : t.communities.codeNotFound };
   }
 
   revalidatePath("/", "layout");
@@ -104,4 +117,42 @@ export async function decideCommunity(form: FormData) {
   });
   if (error) throw new Error(error.message);
   revalidatePath("/communities");
+}
+
+/** Leave a community (or withdraw a request). The last leader must hand over first. */
+export async function leaveCommunity(form: FormData) {
+  const { supabase } = await requireLogin();
+  const { error } = await supabase.rpc("leave_community", { p_community_id: text(form, "community_id") });
+  if (error) redirect(error.message.includes("leader") ? "/communities?error=last_leader" : "/communities?error=generic");
+  revalidatePath("/", "layout");
+  redirect("/communities");
+}
+
+const MY_BUCKETS = ["review-photos", "proofs", "listing-photos", "event-photos"];
+
+/**
+ * Delete the account and everything in it. Files are removed first through the Storage API
+ * (the database can't delete them), then the account itself, which takes all rows with it.
+ */
+export async function deleteAccount(form: FormData) {
+  const { supabase, userId } = await requireLogin({ skipConsent: true });
+  if (text(form, "confirm") !== "yes") redirect("/communities?error=generic");
+
+  const { data: blocking } = await supabase.rpc("communities_needing_leader");
+  if (blocking && blocking.length > 0) redirect("/communities?error=needs_leader");
+
+  for (const bucket of MY_BUCKETS) {
+    for (;;) {
+      const { data: files } = await supabase.storage.from(bucket).list(userId, { limit: 100 });
+      const paths = (files ?? []).filter((f) => f.id).map((f) => `${userId}/${f.name}`);
+      if (paths.length === 0) break;
+      const { data: removed } = await supabase.storage.from(bucket).remove(paths);
+      if (!removed || removed.length === 0) break;
+    }
+  }
+
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) redirect(error.message.includes("leader") ? "/communities?error=needs_leader" : "/communities?error=generic");
+  await supabase.auth.signOut();
+  redirect("/login?deleted=1");
 }

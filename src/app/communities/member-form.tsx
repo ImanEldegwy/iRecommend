@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
@@ -28,6 +29,11 @@ export type MemberFormLabels = {
   subject: string;
   department: string;
   proof: string;
+  agree: string;
+  and: string;
+  policy: string;
+  terms: string;
+  guardian: string;
 };
 
 /**
@@ -171,6 +177,25 @@ export function MemberForm({
           </div>
         )}
       </fieldset>
+
+      {school && memberType === "parent" && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="guardian_consent" value="yes" required className="mt-1 size-4 shrink-0 accent-accent" />
+          <span>{t.guardian}</span>
+        </label>
+      )}
+
+      {needsProfile && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="consent" value="yes" required className="mt-1 size-4 shrink-0 accent-accent" />
+          <span>
+            {t.agree}{" "}
+            <Link href="/privacy" target="_blank" className="font-semibold text-accent underline">{t.policy}</Link>{" "}
+            {t.and}{" "}
+            <Link href="/terms" target="_blank" className="font-semibold text-accent underline">{t.terms}</Link>
+          </span>
+        </label>
+      )}
 
       <FormError message={state?.error} />
       <button className="btn w-full" disabled={pending}>{t.submit}</button>
