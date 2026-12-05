@@ -14,9 +14,9 @@ export async function Header() {
 
   // The main sections, shown in the top bar on desktop and as bottom tabs on phones.
   const sections = [
-    { href: "/", icon: "🛠️", label: t.nav.workers },
+    { href: "/", icon: "🏠", label: t.nav.home },
     { href: "/ask", icon: "💬", label: t.nav.ask },
-    { href: "/workers/new", icon: "➕", label: t.nav.addWorker },
+    { href: "/workers", icon: "🛠️", label: t.nav.workers },
     ...(isAdmin ? [{ href: "/admin", icon: "🛡️", label: t.nav.admin }] : []),
   ];
 
