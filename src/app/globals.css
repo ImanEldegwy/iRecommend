@@ -52,7 +52,7 @@
   --radius-2xl: 0.5rem;
   --radius-3xl: 0.75rem;
 }
-:root[data-theme="crimson"] h1 {
+:root[data-theme="crimson"]:not([lang="ar"]) h1 {
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
@@ -73,6 +73,12 @@
   --radius-xl: 0.25rem;
   --radius-2xl: 0.375rem;
   --radius-3xl: 0.5rem;
+}
+
+/* Arabic pages use Cairo for everything, in every theme, so Arabic and any Latin words look the same on all pages.
+   (The theme fonts have no Arabic letters, which made pages mix two typefaces.) */
+:root[lang="ar"] {
+  --app-font: var(--font-cairo), system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
