@@ -1,5 +1,5 @@
 /**
- * Lamma's mark: a rounded "L" that turns toward a warm dot, someone joining the circle.
+ * Lamma's mark: three arcs closing into a circle around a warm center, people gathering together.
  * `id` keeps gradient ids unique when the logo shows more than once on a page.
  */
 export function LogoMark({ size = 36, id = "lm", className = "" }: { size?: number; id?: string; className?: string }) {
@@ -12,8 +12,10 @@ export function LogoMark({ size = 36, id = "lm", className = "" }: { size?: numb
         </linearGradient>
       </defs>
       <rect width="40" height="40" rx="10" fill={`url(#${id}-bg)`} />
-      <path d="M14 9.5v14.5a6.5 6.5 0 0 0 6.5 6.5H27" fill="none" stroke="#fff" strokeWidth="4.4" strokeLinecap="round" />
-      <circle cx="25.5" cy="17" r="3.2" fill="#FFD08A" />
+      <path d="M22.54 9.81A10.5 10.5 0 0 1 30.09 22.89" fill="none" stroke="#fff" strokeWidth="4.6" strokeLinecap="round" />
+      <path d="M27.55 27.29A10.5 10.5 0 0 1 12.45 27.29" fill="none" stroke="#fff" strokeWidth="4.6" strokeLinecap="round" />
+      <path d="M9.91 22.89A10.5 10.5 0 0 1 17.46 9.81" fill="none" stroke="#fff" strokeWidth="4.6" strokeLinecap="round" />
+      <circle cx="20" cy="20" r="3.4" fill="#FFD08A" />
     </svg>
   );
 }
