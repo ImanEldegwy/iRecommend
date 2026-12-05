@@ -14,8 +14,8 @@ const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700", "900"]
 const THEME_COLOR: Record<Theme, string> = { classic: "#0f766e", crimson: "#2c2a26", sage: "#629976" };
 
 export const metadata: Metadata = {
-  title: "iRecommend",
-  description: "Trusted finishing workers, reviewed by verified neighbors in our compound.",
+  title: "Lamma · لمّة",
+  description: "Your community app: events, a neighbors marketplace, questions and trusted recommendations.",
 };
 
 export const viewport: Viewport = {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatNumber } from "@/lib/i18n";
-import { getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, type WorkerStats } from "@/lib/data";
+import { CATEGORIES, CATEGORY_ICON, getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, type Category, type WorkerStats } from "@/lib/data";
 import { latinDigits } from "@/lib/validation";
 import { Stars } from "@/components/stars";
 
@@ -21,6 +21,12 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
   const trades = await getTrades(supabase);
 
   const trade = Number(one(params.trade)) || null;
+  const catParam = one(params.cat);
+  // A chosen service implies its category, so the chips stay in sync.
+  const cat: Category | null = trade
+    ? (trades.find((tr) => tr.id === trade)?.category ?? null)
+    : (CATEGORIES as readonly string[]).includes(catParam ?? "") ? (catParam as Category) : null;
+  const shownTrades = cat ? trades.filter((tr) => (tr.category ?? "home") === cat) : trades;
   const min = Number(one(params.min)) || null;
   const price = ["budget", "mid", "premium"].includes(one(params.price) ?? "") ? one(params.price)! : null;
   const sort = (one(params.sort) ?? "best") in SORTS ? ((one(params.sort) ?? "best") as keyof typeof SORTS) : "best";
@@ -29,6 +35,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
 
   let query = supabase.from("worker_trade_stats").select("*").limit(60);
   if (trade) query = query.eq("trade_id", trade);
+  else if (cat) query = query.in("trade_id", shownTrades.map((tr) => tr.id));
   if (min) query = query.gte("overall", min).gte("reviewer_count", MIN_REVIEWERS_FOR_STARS);
   if (price) query = query.eq("price_level", price);
   if (q) {
@@ -44,17 +51,33 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold">{t.search.title}</h1>
-        <Link href="/workers/new" className="btn shrink-0">＋ {t.nav.addWorker}</Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 text-2xl font-extrabold">{t.search.title}</h1>
+        <Link href="/workers/new" className="btn shrink-0 px-3 py-2 text-sm">＋ {t.nav.addWorker}</Link>
       </div>
 
-      {/* Trade shortcuts */}
+      {/* Categories, then the services in the chosen one */}
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {CATEGORIES.map((c) => (
+          <li key={c}>
+            <Link
+              href={cat === c ? "/workers" : `/workers?cat=${c}`}
+              aria-current={cat === c ? "true" : undefined}
+              className={`flex h-full flex-col items-center gap-1 rounded-2xl border p-2 text-center text-xs font-semibold transition ${
+                cat === c ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface hover:border-accent"
+              }`}
+            >
+              <span aria-hidden className="text-2xl">{CATEGORY_ICON[c]}</span>
+              {t.categories[c]}
+            </Link>
+          </li>
+        ))}
+      </ul>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        <Link href="/workers" className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${!trade ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}>
+        <Link href={cat ? `/workers?cat=${cat}` : "/workers"} className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${!trade ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}>
           {t.search.allTrades}
         </Link>
-        {trades.map((tr) => (
+        {shownTrades.map((tr) => (
           <Link
             key={tr.id}
             href={`/workers?trade=${tr.id}`}
@@ -66,6 +89,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
       </div>
 
       <form className="card grid grid-cols-2 gap-3 sm:grid-cols-4" action="/workers">
+        {cat && <input type="hidden" name="cat" value={cat} />}
         <div className="col-span-2 sm:col-span-4">
           <label className="label" htmlFor="q">{t.search.text}</label>
           <input className="field" id="q" name="q" defaultValue={q} type="search" />
@@ -74,7 +98,11 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
           <label className="label" htmlFor="trade">{t.search.trade}</label>
           <select className="field" id="trade" name="trade" defaultValue={trade ?? ""}>
             <option value="">{t.search.allTrades}</option>
-            {trades.map((tr) => <option key={tr.id} value={tr.id}>{tradeName(tr, lang)}</option>)}
+            {CATEGORIES.map((c) => (
+              <optgroup key={c} label={t.categories[c]}>
+                {trades.filter((tr) => (tr.category ?? "home") === c).map((tr) => <option key={tr.id} value={tr.id}>{tradeName(tr, lang)}</option>)}
+              </optgroup>
+            ))}
           </select>
         </div>
         <div>
