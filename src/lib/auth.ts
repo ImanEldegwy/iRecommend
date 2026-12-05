@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import type { CommunityKind } from "@/lib/places";
 
 export type Theme = "classic" | "crimson" | "sage";
 export const THEMES: Theme[] = ["classic", "crimson", "sage"];
@@ -25,6 +26,9 @@ export type Community = {
   unit_number: string;
   status: MemberStatus;
   theme: Theme;
+  kind: CommunityKind;
+  member_type: string | null;
+  child_name: string | null;
 };
 
 /** The signed-in user, their profile (null = hasn't finished sign-up) and their open community. */

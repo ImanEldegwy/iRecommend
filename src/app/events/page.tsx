@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
-import { getActiveEvents, signPhotos } from "@/lib/data";
+import { getActiveEvents, getEventCounts, signPhotos } from "@/lib/data";
 import { EventCard } from "./event-card";
 
 export default async function EventsPage({ searchParams }: PageProps<"/events">) {
@@ -9,7 +9,10 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
   const tab = sp.tab === "campaigns" ? "campaigns" : "events";
   const { events, campaigns } = await getActiveEvents(supabase, isLeader);
   const items = tab === "events" ? events : campaigns;
-  const photos = await signPhotos(supabase, items.flatMap((e) => (e.photo_path ? [e.photo_path] : [])), "event-photos");
+  const [photos, counts] = await Promise.all([
+    signPhotos(supabase, items.flatMap((e) => (e.photo_path ? [e.photo_path] : [])), "event-photos"),
+    getEventCounts(supabase, items.filter((e) => e.kind === "event").map((e) => e.id)),
+  ]);
 
   const tabClass = (active: boolean) =>
     `flex-1 rounded-xl px-3 py-2 text-center text-sm font-bold transition ${active ? "bg-surface text-accent shadow-sm" : "text-muted"}`;
@@ -33,7 +36,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
       <ul className="grid gap-2 sm:grid-cols-2">
         {items.map((e) => (
           <li key={e.id}>
-            <EventCard event={e} photo={e.photo_path ? photos.get(e.photo_path) : undefined} t={t} lang={lang} />
+            <EventCard event={e} photo={e.photo_path ? photos.get(e.photo_path) : undefined} going={counts.get(e.id)?.people} t={t} lang={lang} />
           </li>
         ))}
       </ul>

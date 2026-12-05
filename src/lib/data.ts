@@ -63,11 +63,11 @@ export type Listing = {
   created_at: string;
   seller_id: string;
   seller: { full_name: string } | null;
-  member: { building: string } | null;
+  member: { building: string; member_type: string | null } | null;
 };
 
 export const LISTING_FIELDS =
-  "id, title, description, price_egp, condition, contact_phone, photo_paths, status, created_at, seller_id, seller:profiles(full_name), member:memberships(building)";
+  "id, title, description, price_egp, condition, contact_phone, photo_paths, status, created_at, seller_id, seller:profiles(full_name), member:memberships(building, member_type)";
 
 export type CommunityEvent = {
   id: string;
@@ -85,11 +85,16 @@ export type CommunityEvent = {
   created_at: string;
   author_id: string;
   author: { full_name: string } | null;
-  member: { building: string } | null;
+  member: { building: string; member_type: string | null } | null;
+  children_allowed: boolean;
+  requires_ticket: boolean;
+  ticket_price_egp: number | null;
+  capacity: number | null;
+  ticket_info: string | null;
 };
 
 export const EVENT_FIELDS =
-  "id, kind, title, description, location, starts_at, ends_at, how_to_help, contact_phone, link_url, photo_path, status, created_at, author_id, author:profiles(full_name), member:memberships(building)";
+  "id, kind, title, description, location, starts_at, ends_at, how_to_help, contact_phone, link_url, photo_path, status, created_at, author_id, children_allowed, requires_ticket, ticket_price_egp, capacity, ticket_info, author:profiles!events_author_id_fkey(full_name), member:memberships(building, member_type)";
 
 /** Upcoming events (soonest first) and running campaigns (newest first) in the open community. */
 export async function getActiveEvents(supabase: SupabaseClient, includeHidden: boolean) {
@@ -116,4 +121,13 @@ export async function getActiveEvents(supabase: SupabaseClient, includeHidden: b
       .returns<CommunityEvent[]>(),
   ]);
   return { events: events ?? [], campaigns: campaigns ?? [] };
+}
+
+export type EventCount = { people: number; households: number; not_going: number };
+
+/** How many are going to each event (people, households) and how many said no. */
+export async function getEventCounts(supabase: SupabaseClient, ids: string[]) {
+  if (ids.length === 0) return new Map<string, EventCount>();
+  const { data } = await supabase.rpc("event_counts", { p_event_ids: ids });
+  return new Map(((data ?? []) as (EventCount & { event_id: string })[]).map((r) => [r.event_id, r]));
 }

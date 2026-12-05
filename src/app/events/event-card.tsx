@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CommunityEvent } from "@/lib/data";
-import { dateParts, formatDate, formatDateTime, type Dict, type Lang } from "@/lib/i18n";
+import { dateParts, formatDate, formatDateTime, formatNumber, type Dict, type Lang } from "@/lib/i18n";
 
 /** When an event or campaign happens, in one short line. */
 export function whenLabel(e: CommunityEvent, t: Dict, lang: Lang) {
@@ -10,8 +10,19 @@ export function whenLabel(e: CommunityEvent, t: Dict, lang: Lang) {
   return e.ends_at ? t.events.until(formatDate(e.ends_at, lang, true)) : t.events.ongoing;
 }
 
+/** Short badges for an event: how many are going, tickets, adults only. */
+export function eventBadges(e: CommunityEvent, going: number | undefined, t: Dict, lang: Lang) {
+  if (e.kind !== "event") return [];
+  const out: string[] = [];
+  if (going) out.push(t.events.goingCount(going));
+  if (e.requires_ticket) out.push(e.ticket_price_egp ? t.events.ticketBadge(formatNumber(e.ticket_price_egp, lang)) : t.events.freeTickets);
+  if (!e.children_allowed) out.push(t.events.kidsNo);
+  return out;
+}
+
 /** A compact row for events and campaigns: date tile (or 🤝), title, when and where, optional cover. */
-export function EventCard({ event, photo, t, lang }: { event: CommunityEvent; photo?: string; t: Dict; lang: Lang }) {
+export function EventCard({ event, photo, going, t, lang }: { event: CommunityEvent; photo?: string; going?: number; t: Dict; lang: Lang }) {
+  const badges = eventBadges(event, going, t, lang);
   const parts = event.kind === "event" && event.starts_at ? dateParts(event.starts_at, lang) : null;
   const off = event.status !== "visible";
   return (
@@ -28,6 +39,7 @@ export function EventCard({ event, photo, t, lang }: { event: CommunityEvent; ph
         <span className="block truncate font-bold" dir="auto">{event.title}</span>
         <span className="block truncate text-xs text-muted">{whenLabel(event, t, lang)}</span>
         {event.location && <span className="block truncate text-xs text-muted" dir="auto">📍 {event.location}</span>}
+        {badges.length > 0 && <span className="block truncate text-xs font-semibold text-accent">{badges.join(" · ")}</span>}
         {off && (
           <span className="mt-0.5 inline-block rounded-full bg-danger px-2 text-[11px] font-bold text-white">
             {event.status === "hidden" ? t.events.hidden : t.events.cancelled}

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin, THEMES, type Theme } from "@/lib/auth";
 import { text } from "@/lib/validation";
+import { COMMUNITY_KINDS, type CommunityKind } from "@/lib/places";
 
 export async function decideOwner(form: FormData) {
   const { supabase } = await requireAdmin();
@@ -35,6 +36,7 @@ export async function updateCommunity(form: FormData) {
   const name = text(form, "name");
   if (name.length < 2) return;
   const theme = text(form, "theme") as Theme;
+  const kind = text(form, "kind") as CommunityKind;
   const { error } = await supabase
     .from("communities")
     .update({
@@ -42,6 +44,7 @@ export async function updateCommunity(form: FormData) {
       city: text(form, "city") || null,
       description: text(form, "description") || null,
       ...(THEMES.includes(theme) ? { theme } : {}),
+      ...(COMMUNITY_KINDS.includes(kind) ? { kind } : {}),
     })
     .eq("id", community.id);
   if (error) throw new Error(error.message);

@@ -5,7 +5,7 @@ import { LISTING_FIELDS, signPhotos, type Listing } from "@/lib/data";
 import { ListingCard } from "./listing-card";
 
 export default async function MarketPage({ searchParams }: PageProps<"/market">) {
-  const [{ supabase, isLeader }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const [{ supabase, isLeader, community }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
   const showSold = sp.sold === "1";
 
   let query = supabase.from("listings").select(LISTING_FIELDS).order("created_at", { ascending: false }).limit(60);
@@ -37,7 +37,7 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {listings.map((l) => (
           <li key={l.id}>
-            <ListingCard listing={l} photo={photos.get(l.photo_paths[0] ?? "")} t={t} lang={lang} />
+            <ListingCard listing={l} photo={photos.get(l.photo_paths[0] ?? "")} t={t} lang={lang} kind={community.kind} />
           </li>
         ))}
       </ul>

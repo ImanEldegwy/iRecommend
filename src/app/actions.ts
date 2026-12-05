@@ -22,3 +22,11 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+/** Bigger text for anyone who finds the app hard to read; remembered on this device. */
+export async function setTextSize(formData: FormData) {
+  const size = String(formData.get("size"));
+  const value = size === "lg" || size === "xl" ? size : "md";
+  (await cookies()).set("textsize", value, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/", "layout");
+}

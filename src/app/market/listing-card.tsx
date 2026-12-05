@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { placeLabel } from "@/lib/places";
 import type { Listing } from "@/lib/data";
 import { formatNumber, type Dict, type Lang } from "@/lib/i18n";
 import { coverEmoji, coverGradient } from "@/lib/covers";
@@ -10,7 +11,7 @@ export function priceLabel(price: number | null, t: Dict, lang: Lang) {
 }
 
 /** A listing tile with its first photo, used on the marketplace and the home page. */
-export function ListingCard({ listing, photo, t, lang }: { listing: Listing; photo?: string; t: Dict; lang: Lang }) {
+export function ListingCard({ listing, photo, t, lang, kind }: { listing: Listing; photo?: string; t: Dict; lang: Lang; kind: string }) {
   const faded = listing.status === "sold" || listing.status === "hidden";
   return (
     <Link href={`/market/${listing.id}`} className={`card block h-full overflow-hidden p-0 hover:border-accent ${faded ? "opacity-60" : ""}`}>
@@ -32,7 +33,7 @@ export function ListingCard({ listing, photo, t, lang }: { listing: Listing; pho
       <div className="space-y-0.5 p-3">
         <p className="line-clamp-2 text-sm font-bold" dir="auto">{listing.title}</p>
         <p className="text-sm font-extrabold text-accent">{priceLabel(listing.price_egp, t, lang)}</p>
-        {listing.member && <p className="text-xs text-muted">{t.market.by(listing.seller?.full_name.split(" ")[0] ?? "", listing.member.building)}</p>}
+        {listing.member && <p className="text-xs text-muted">{t.market.by(listing.seller?.full_name.split(" ")[0] ?? "", placeLabel(t, kind, listing.member))}</p>}
       </div>
     </Link>
   );

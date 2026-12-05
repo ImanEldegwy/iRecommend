@@ -4,6 +4,7 @@ import { getDict, formatDate } from "@/lib/i18n";
 import { signOut } from "@/app/actions";
 import { displayPhone, whatsappLink } from "@/lib/validation";
 import { decideCommunity, goToInvite, switchCommunity } from "./actions";
+import { placeLabel, type CommunityKind } from "@/lib/places";
 
 type MyCommunity = {
   id: string;
@@ -16,6 +17,9 @@ type MyCommunity = {
   unit_number: string;
   note: string | null;
   is_current: boolean | null;
+  kind: CommunityKind;
+  member_type: string | null;
+  child_name: string | null;
 };
 
 type PendingCommunity = {
@@ -29,6 +33,9 @@ type PendingCommunity = {
   requester_email: string | null;
   building: string | null;
   unit_number: string | null;
+  kind: CommunityKind;
+  member_type: string | null;
+  child_name: string | null;
 };
 
 export default async function CommunitiesPage() {
@@ -63,10 +70,11 @@ export default async function CommunitiesPage() {
           <h2 className="font-bold">🛡️ {t.communities.platformTitle}</h2>
           {pending.map((c) => (
             <article key={c.id} className="card space-y-2">
-              <p className="text-lg font-bold" dir="auto">{c.name}</p>
+              <p className="text-lg font-bold" dir="auto">{t.kinds[c.kind].icon} {c.name}</p>
+              <p className="text-xs font-semibold text-muted">{t.kinds[c.kind].name}</p>
               {c.city && <p className="text-sm text-muted" dir="auto">📍 {c.city}</p>}
               {c.description && <p className="whitespace-pre-line text-sm" dir="auto">{c.description}</p>}
-              <p className="text-sm">{t.communities.requestedBy(c.requester_name ?? "", c.building ?? "", c.unit_number ?? "")}</p>
+              <p className="text-sm">{t.communities.requestedBy(c.requester_name ?? "", placeLabel(t, c.kind, c, true))}</p>
               <p className="text-sm text-muted">{c.requester_email}</p>
               {c.requester_phone && (
                 <p className="text-sm text-muted" dir="ltr">
@@ -98,12 +106,12 @@ export default async function CommunitiesPage() {
             <article key={c.id} className={`card flex items-center justify-between gap-3 ${c.is_current ? "border-accent" : ""}`}>
               <div className="space-y-0.5">
                 <p className="font-bold" dir="auto">
-                  {c.name}
+                  {t.kinds[c.kind].icon} {c.name}
                   {c.role === "leader" && <span className="ms-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">{t.communities.leader}</span>}
                 </p>
                 <p className="text-xs text-muted">
                   {c.city && <span dir="auto">{c.city} · </span>}
-                  {t.admin.unit(c.building, c.unit_number)}
+                  {placeLabel(t, c.kind, c, true)}
                 </p>
                 {line && <p className="text-xs font-semibold text-muted">{line}</p>}
                 {c.note && !usable && <p className="text-xs text-muted" dir="auto">{t.communities.note}: {c.note}</p>}

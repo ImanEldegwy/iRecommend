@@ -32,6 +32,16 @@ export async function createEvent(_prev: EventState, form: FormData): Promise<Ev
   if (link && !/^https:\/\/\S+$/.test(link)) return { error: t.events.errorLink };
   if (photo && !photo.startsWith(`${userId}/`)) return { error: t.errors.notAllowed };
 
+  // Who can come, places and tickets (events only).
+  const isEvent = kind === "event";
+  const capacityRaw = text(form, "capacity");
+  const capacity = isEvent && capacityRaw ? Number(capacityRaw) : null;
+  if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000)) return { error: t.events.errorCapacity };
+  const requiresTicket = isEvent && text(form, "requires_ticket") === "1";
+  const priceRaw = text(form, "ticket_price");
+  const price = requiresTicket ? (priceRaw ? Number(priceRaw) : 0) : null;
+  if (price !== null && (!Number.isInteger(price) || price < 0 || price > 1000000)) return { error: t.events.errorPrice };
+
   const { data, error } = await supabase
     .from("events")
     .insert({
@@ -46,6 +56,11 @@ export async function createEvent(_prev: EventState, form: FormData): Promise<Ev
       contact_phone: phone,
       link_url: link,
       photo_path: photo,
+      children_allowed: !isEvent || text(form, "children_allowed") !== "0",
+      requires_ticket: requiresTicket,
+      ticket_price_egp: price,
+      capacity,
+      ticket_info: requiresTicket ? text(form, "ticket_info").slice(0, 500) || null : null,
     })
     .select("id")
     .single();
@@ -81,4 +96,34 @@ export async function setEventHidden(form: FormData) {
   const { error } = await supabase.from("events").update({ status: hidden ? "hidden" : "visible" }).eq("id", id);
   if (error) throw new Error(error.message);
   refresh(id);
+}
+
+/** Going, not going, or take the answer back ("none"). For ticketed events "going" books the tickets. */
+export async function rsvpEvent(_prev: EventState, form: FormData): Promise<EventState> {
+  const [{ supabase }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const id = text(form, "id");
+  const status = text(form, "status");
+  const adults = Math.max(0, Math.min(20, Number(text(form, "adults") || 1)));
+  const children = Math.max(0, Math.min(20, Number(text(form, "children") || 0)));
+  const { error } = await supabase.rpc("rsvp_event", {
+    p_event_id: id,
+    p_status: ["going", "not_going", "none"].includes(status) ? status : "none",
+    p_adults: adults,
+    p_children: children,
+  });
+  if (error) return { error: t.events.errorRsvp };
+  refresh(id);
+  return undefined;
+}
+
+export async function setTicketPaid(form: FormData) {
+  const { supabase } = await requireVerified();
+  const id = text(form, "id");
+  const { error } = await supabase.rpc("set_ticket_paid", {
+    p_event_id: id,
+    p_user_id: text(form, "user_id"),
+    p_paid: text(form, "paid") === "1",
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath(`/events/${id}`);
 }
