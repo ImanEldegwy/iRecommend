@@ -3,13 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireVerified } from "@/lib/auth";
-import { getDict } from "@/lib/i18n";
+import { getBaseDict } from "@/lib/i18n";
 import { text } from "@/lib/validation";
 
 export type AskState = { error?: string; ok?: number } | undefined;
 
 export async function askQuestion(_prev: AskState, form: FormData): Promise<AskState> {
-  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
   const title = text(form, "title").slice(0, 200);
   const body = text(form, "body").slice(0, 4000) || null;
   const topicId = Number(form.get("topic_id")) || null;
@@ -28,7 +28,7 @@ export async function askQuestion(_prev: AskState, form: FormData): Promise<AskS
 }
 
 export async function answerQuestion(questionId: string, _prev: AskState, form: FormData): Promise<AskState> {
-  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
   const body = text(form, "body").slice(0, 4000);
   const workerId = text(form, "worker_id") || null;
   if (body.length < 2) return { error: t.ask.errorAnswer };

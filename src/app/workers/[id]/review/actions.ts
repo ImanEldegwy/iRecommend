@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireVerified } from "@/lib/auth";
-import { getDict } from "@/lib/i18n";
+import { getBaseDict } from "@/lib/i18n";
 import { MAX_PHOTOS } from "@/lib/data";
 import { latinDigits, text } from "@/lib/validation";
 
@@ -15,7 +15,7 @@ function rating(form: FormData, key: string) {
 }
 
 export async function createReview(workerId: string, _prev: ReviewState, form: FormData): Promise<ReviewState> {
-  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
 
   const tradeId = Number(form.get("trade_id"));
   const month = text(form, "job_month"); // "2026-11"

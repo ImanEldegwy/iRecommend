@@ -1,5 +1,5 @@
 /**
- * Lamma's mark: three neighbors gathered around a heart, on a warm sunset tile.
+ * Lamma's mark: three arcs closing into a circle around a warm center, people gathering together.
  * `id` keeps gradient ids unique when the logo shows more than once on a page.
  */
 export function LogoMark({ size = 36, id = "lm", className = "" }: { size?: number; id?: string; className?: string }) {
@@ -7,25 +7,15 @@ export function LogoMark({ size = 36, id = "lm", className = "" }: { size?: numb
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className={`shrink-0 ${className}`}>
       <defs>
         <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ff5a7a" />
-          <stop offset=".55" stopColor="#ff7a45" />
-          <stop offset="1" stopColor="#ffb020" />
+          <stop offset="0" stopColor="#E4572E" />
+          <stop offset="1" stopColor="#B83B1E" />
         </linearGradient>
-        <radialGradient id={`${id}-glow`} cx=".3" cy=".2" r=".8">
-          <stop offset="0" stopColor="#fff" stopOpacity=".35" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
       </defs>
-      <rect width="40" height="40" rx="12" fill={`url(#${id}-bg)`} />
-      <rect width="40" height="40" rx="12" fill={`url(#${id}-glow)`} />
-      <circle cx="20" cy="21" r="12.5" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth="1.6" strokeDasharray="5 3.2" />
-      <circle cx="20" cy="8.5" r="3.6" fill="#fff" />
-      <circle cx="9.2" cy="27.2" r="3.6" fill="#fff" />
-      <circle cx="30.8" cy="27.2" r="3.6" fill="#fff" />
-      <path
-        d="M20 27.6c-5.6-3.6-6.8-7.6-4.6-9.6 1.6-1.4 3.6-1 4.6.6 1-1.6 3-2 4.6-.6 2.2 2 1 6-4.6 9.6z"
-        fill="#fff"
-      />
+      <rect width="40" height="40" rx="10" fill={`url(#${id}-bg)`} />
+      <path d="M22.54 9.81A10.5 10.5 0 0 1 30.09 22.89" fill="none" stroke="#fff" strokeWidth="4.6" strokeLinecap="round" />
+      <path d="M27.55 27.29A10.5 10.5 0 0 1 12.45 27.29" fill="none" stroke="#fff" strokeWidth="4.6" strokeLinecap="round" />
+      <path d="M9.91 22.89A10.5 10.5 0 0 1 17.46 9.81" fill="none" stroke="#fff" strokeWidth="4.6" strokeLinecap="round" />
+      <circle cx="20" cy="20" r="3.4" fill="#FFD08A" />
     </svg>
   );
 }

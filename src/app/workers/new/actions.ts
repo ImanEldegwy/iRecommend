@@ -2,13 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
-import { getDict } from "@/lib/i18n";
+import { getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptMobile, text } from "@/lib/validation";
 
 export type AddWorkerState = { error?: string; existingId?: string; existingName?: string } | undefined;
 
 export async function addWorker(_prev: AddWorkerState, form: FormData): Promise<AddWorkerState> {
-  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
 
   const name = text(form, "name");
   const phone = normalizeEgyptMobile(text(form, "phone"));
