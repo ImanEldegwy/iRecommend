@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import { askQuestion } from "../actions";
@@ -9,13 +9,23 @@ type Labels = {
   questionTitle: string;
   questionTitlePlaceholder: string;
   details: string;
+  topic: string;
   trade: string;
   noTrade: string;
   post: string;
 };
 
-export function AskForm({ t, trades }: { t: Labels; trades: { id: number; label: string }[] }) {
+type Option = { id: number; label: string };
+
+export function AskForm({ t, topics, homeTopicId, trades, defaultTopic }: {
+  t: Labels;
+  topics: Option[];
+  homeTopicId: number | undefined;
+  trades: Option[];
+  defaultTopic: number | undefined;
+}) {
   const [state, action, pending] = useActionState(askQuestion, undefined);
+  const [topic, setTopic] = useState(String(defaultTopic ?? ""));
   return (
     <form onSubmit={keepFormOnSubmit(action)} className="card space-y-4">
       <div>
@@ -26,13 +36,26 @@ export function AskForm({ t, trades }: { t: Labels; trades: { id: number; label:
         <label className="label" htmlFor="body">{t.details}</label>
         <textarea className="field min-h-24" id="body" name="body" maxLength={4000} dir="auto" />
       </div>
-      <div>
-        <label className="label" htmlFor="trade_id">{t.trade}</label>
-        <select className="field" id="trade_id" name="trade_id" defaultValue="">
-          <option value="">{t.noTrade}</option>
-          {trades.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
-        </select>
-      </div>
+      <fieldset>
+        <legend className="label">{t.topic}</legend>
+        <div className="flex flex-wrap gap-2">
+          {topics.map((tp) => (
+            <label key={tp.id} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm font-semibold ${topic === String(tp.id) ? "border-accent bg-accent-soft text-accent" : "border-border"}`}>
+              <input type="radio" name="topic_id" value={tp.id} required checked={topic === String(tp.id)} onChange={() => setTopic(String(tp.id))} className="sr-only" />
+              {tp.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {homeTopicId !== undefined && topic === String(homeTopicId) && (
+        <div>
+          <label className="label" htmlFor="trade_id">{t.trade}</label>
+          <select className="field" id="trade_id" name="trade_id" defaultValue="">
+            <option value="">{t.noTrade}</option>
+            {trades.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
+          </select>
+        </div>
+      )}
       <FormError message={state?.error} />
       <button className="btn w-full" disabled={pending}>{t.post}</button>
     </form>

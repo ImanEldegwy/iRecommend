@@ -31,6 +31,14 @@ export async function getTrades(supabase: SupabaseClient) {
   return (data ?? []) as Trade[];
 }
 
+/** Question topics (doctors, schools, shops...), shared by every community. */
+export type Topic = Trade;
+
+export async function getTopics(supabase: SupabaseClient) {
+  const { data } = await supabase.from("topics").select("id, slug, name_ar, name_en, icon").order("sort_order");
+  return (data ?? []) as Topic[];
+}
+
 export function tradeName(trade: Trade | undefined, lang: Lang) {
   if (!trade) return "";
   return lang === "ar" ? trade.name_ar : trade.name_en;
