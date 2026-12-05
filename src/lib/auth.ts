@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+export type Theme = "classic" | "crimson" | "sage";
+export const THEMES: Theme[] = ["classic", "crimson", "sage"];
+
 export type MemberStatus = "pending" | "verified" | "rejected" | "former" | "suspended";
 
 export type Profile = {
@@ -21,6 +24,7 @@ export type Community = {
   building: string;
   unit_number: string;
   status: MemberStatus;
+  theme: Theme;
 };
 
 /** The signed-in user, their profile (null = hasn't finished sign-up) and their open community. */

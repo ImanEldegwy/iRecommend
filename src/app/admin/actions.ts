@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, THEMES, type Theme } from "@/lib/auth";
 import { text } from "@/lib/validation";
 
 export async function decideOwner(form: FormData) {
@@ -34,10 +34,17 @@ export async function updateCommunity(form: FormData) {
   const { supabase, community } = await requireAdmin();
   const name = text(form, "name");
   if (name.length < 2) return;
-  await supabase
+  const theme = text(form, "theme") as Theme;
+  const { error } = await supabase
     .from("communities")
-    .update({ name, city: text(form, "city") || null, description: text(form, "description") || null })
+    .update({
+      name,
+      city: text(form, "city") || null,
+      description: text(form, "description") || null,
+      ...(THEMES.includes(theme) ? { theme } : {}),
+    })
     .eq("id", community.id);
+  if (error) throw new Error(error.message);
   revalidatePath("/", "layout");
 }
 
