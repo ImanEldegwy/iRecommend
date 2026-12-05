@@ -17,7 +17,7 @@ type MyReview = {
 };
 
 export default async function MePage() {
-  const [{ supabase, userId, profile, email }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase, userId, profile, email, community }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
   const { data } = await supabase
     .from("reviews")
     .select("id, worker_id, trade_id, job_date, rating_overall, status, moderation_note, worker:workers(name)")
@@ -33,8 +33,15 @@ export default async function MePage() {
         <p className="text-lg font-bold">{profile.full_name}</p>
         <p className="text-sm text-muted">{email}</p>
         <p className="text-sm text-muted" dir="ltr">{displayPhone(profile.phone)}</p>
-        <p className="text-sm text-muted">{t.admin.unit(profile.building, profile.unit_number)}</p>
-        <p className="pt-1 text-sm font-semibold text-accent">✓ {t.me.status[profile.status]}</p>
+        <p className="text-sm text-muted">
+          {t.me.community}: <span dir="auto">{community.name}</span> · {t.admin.unit(community.building, community.unit_number)}
+        </p>
+        <p className="pt-1 text-sm font-semibold text-accent">
+          ✓ {community.role === "leader" ? t.communities.leader : t.me.status[community.status]}
+        </p>
+        <Link href="/communities" className="inline-block pt-1 text-sm font-semibold text-accent underline">
+          {t.communities.title}
+        </Link>
       </section>
 
       <section className="space-y-2">

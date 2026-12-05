@@ -5,7 +5,8 @@ import Link from "next/link";
 import { getTrades, signPhotos, tradeName } from "@/lib/data";
 import { formatNumber } from "@/lib/i18n";
 import { RatingBar, Stars } from "@/components/stars";
-import { decideOwner, decideReview } from "./actions";
+import { headers } from "next/headers";
+import { decideOwner, decideReview, newInviteLink, updateCommunity } from "./actions";
 
 type PendingReview = {
   id: string;
@@ -44,12 +45,17 @@ type Pending = {
 };
 
 export default async function AdminPage() {
-  const [{ supabase }, { t, lang }] = await Promise.all([requireAdmin(), getDict()]);
-  const [{ data }, { data: reviewData }, trades] = await Promise.all([
+  const [{ supabase, community }, { t, lang }, h] = await Promise.all([requireAdmin(), getDict(), headers()]);
+  const [{ data }, { data: reviewData }, trades, { data: code }, { data: details }] = await Promise.all([
     supabase.rpc("list_pending_owners"),
     supabase.rpc("list_pending_reviews"),
     getTrades(supabase),
+    supabase.rpc("my_invite_code"),
+    supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
   ]);
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  const inviteLink = `${proto}://${host}/join/${code ?? ""}`;
   const pending = (data ?? []) as Pending[];
   const reviews = (reviewData ?? []) as PendingReview[];
   const photoUrls = await signPhotos(supabase, reviews.flatMap((r) => r.photo_paths));
@@ -63,7 +69,43 @@ export default async function AdminPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold">{t.admin.reviewsTitle}</h1>
+      <section className="card space-y-3">
+        <h2 className="text-lg font-extrabold">🔗 {t.admin.inviteTitle}</h2>
+        <p className="text-sm text-muted">{t.admin.inviteIntro}</p>
+        <input className="field" readOnly value={inviteLink} dir="ltr" aria-label={t.admin.inviteTitle} />
+        <a
+          className="btn w-full"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={`https://wa.me/?text=${encodeURIComponent(t.admin.inviteMessage(community.name, inviteLink))}`}
+        >
+          {t.admin.shareWhatsapp}
+        </a>
+        <form action={newInviteLink}>
+          <button className="text-sm text-muted underline">{t.admin.newLink}</button>
+        </form>
+      </section>
+
+      <details className="card">
+        <summary className="cursor-pointer font-bold">✎ {t.admin.detailsTitle}</summary>
+        <form action={updateCommunity} className="mt-3 space-y-3">
+          <div>
+            <label className="label" htmlFor="c_name">{t.communities.name}</label>
+            <input className="field" id="c_name" name="name" required minLength={2} maxLength={80} defaultValue={details?.name ?? ""} />
+          </div>
+          <div>
+            <label className="label" htmlFor="c_city">{t.communities.city}</label>
+            <input className="field" id="c_city" name="city" maxLength={80} defaultValue={details?.city ?? ""} />
+          </div>
+          <div>
+            <label className="label" htmlFor="c_description">{t.communities.description}</label>
+            <textarea className="field" id="c_description" name="description" rows={3} maxLength={1000} defaultValue={details?.description ?? ""} />
+          </div>
+          <button className="btn">{t.admin.save}</button>
+        </form>
+      </details>
+
+      <h1 className="pt-2 text-2xl font-extrabold">{t.admin.reviewsTitle}</h1>
       {reviews.length === 0 && <p className="card text-muted">{t.admin.noReviews}</p>}
       {reviews.map((r) => (
         <article key={r.id} className="card space-y-3">

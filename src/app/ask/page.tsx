@@ -9,21 +9,22 @@ type QuestionRow = {
   trade_id: number | null;
   status: string;
   last_activity_at: string;
-  author: { full_name: string; building: string } | null;
+  author: { full_name: string } | null;
+  member: { building: string } | null;
   answers: { count: number }[];
 };
 
 export default async function AskPage() {
-  const [{ supabase, profile }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase, isLeader }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
   const trades = await getTrades(supabase);
 
   let query = supabase
     .from("questions")
-    .select("id, title, trade_id, status, last_activity_at, author:profiles(full_name, building), answers(count)")
+    .select("id, title, trade_id, status, last_activity_at, author:profiles(full_name), member:memberships(building), answers(count)")
     .order("last_activity_at", { ascending: false })
     .limit(50);
   // Hidden questions are only listed for admins; hidden answers are never counted.
-  if (profile.role !== "admin") query = query.eq("status", "visible");
+  if (!isLeader) query = query.eq("status", "visible");
   query = query.eq("answers.status", "visible");
   const { data } = await query.returns<QuestionRow[]>();
   const questions = data ?? [];
@@ -50,7 +51,7 @@ export default async function AskPage() {
                 <p className="font-bold" dir="auto">{q.title}</p>
                 <p className="text-xs text-muted">
                   {tr && `${tr.icon} ${tradeName(tr, lang)} · `}
-                  {q.author && t.ask.by(q.author.full_name.split(" ")[0], q.author.building)} · {formatDate(q.last_activity_at, lang, true)}
+                  {q.author && t.ask.by(q.author.full_name.split(" ")[0], q.member?.building ?? "")} · {formatDate(q.last_activity_at, lang, true)}
                 </p>
                 <p className={`text-sm font-semibold ${count ? "text-accent" : "text-muted"}`}>💬 {t.ask.answers(count)}</p>
                 {q.status === "hidden" && <p className="text-xs font-semibold text-danger">{t.ask.hidden}</p>}

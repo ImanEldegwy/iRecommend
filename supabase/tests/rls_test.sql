@@ -12,6 +12,12 @@ insert into auth.users (id, email) values
 -- First admin is created by hand, as documented in the README.
 insert into public.profiles (id, full_name, phone, building, unit_number, role, status)
 values ('00000000-0000-0000-0000-00000000000a', 'Admin', '01000000000', 'B1', '1', 'admin', 'verified');
+-- The first community and its leader (in production, the migration moves today's data into it).
+insert into public.communities (id, name, status, invite_code, created_by)
+values ('c0000000-0000-0000-0000-000000000001', 'Palm Compound', 'active', 'palm123', '00000000-0000-0000-0000-00000000000a');
+insert into public.memberships (community_id, user_id, role, status, building, unit_number)
+values ('c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'leader', 'verified', 'B1', '1');
+update public.profiles set current_community_id = 'c0000000-0000-0000-0000-000000000001';
 
 create or replace function pg_temp.act_as(uid text) returns void language plpgsql as $$
 begin
@@ -37,22 +43,29 @@ set role authenticated;
 
 -- 1. Owners sign up as pending
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
-insert into public.profiles (id, full_name, phone, building, unit_number) values (auth.uid(), 'Owner A', '01111111111', 'B7', '12');
-insert into public.verification_requests (profile_id) values (auth.uid());
+insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner A', '01111111111');
+select public.join_community('PALM123 ', 'B7', '12');
+select pg_temp.expect_error($$select public.join_community('nope', 'B7', '12')$$, 'unknown invite code is refused');
+select pg_temp.expect_error($$update public.memberships set status = 'verified' where user_id = auth.uid()$$, 'member cannot verify themselves');
+select pg_temp.expect_error($$insert into public.memberships (community_id, user_id, building, unit_number, status)
+  values ('c0000000-0000-0000-0000-000000000001', auth.uid(), 'B7', '12', 'verified')$$, 'member cannot add themselves as verified');
+update public.profiles set current_community_id = 'c0000000-0000-0000-0000-000000000001' where id = auth.uid();
 select pg_temp.expect_error($$insert into public.profiles (id, full_name, phone, building, unit_number, status)
   values ('00000000-0000-0000-0000-000000000002', 'X', '01111111111', 'B7', '12', 'verified')$$, 'cannot sign up someone else or as verified');
-select pg_temp.expect_error($$update public.profiles set status = 'verified' where id = auth.uid()$$, 'owner cannot verify themselves');
 select pg_temp.expect_error($$update public.profiles set role = 'admin' where id = auth.uid()$$, 'owner cannot make themselves admin');
 select pg_temp.check((select count(*) from public.workers) = 0, 'pending owner sees no workers');
 select pg_temp.expect_error($$insert into public.workers (name, phone) values ('Ahmed', '01222222222')$$, 'pending owner cannot add a worker');
 select pg_temp.expect_error($$select public.decide_owner(auth.uid(), true)$$, 'owner cannot approve themselves');
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
-insert into public.profiles (id, full_name, phone, building, unit_number) values (auth.uid(), 'Owner B', '01111111112', 'B7', '12');
+insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner B', '01111111112');
+select public.join_community('palm123', 'B7', '12');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
-insert into public.profiles (id, full_name, phone, building, unit_number) values (auth.uid(), 'Owner C', '01111111113', 'B7', '12');
+insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner C', '01111111113');
+select public.join_community('palm123', 'B7', '12');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
-insert into public.profiles (id, full_name, phone, building, unit_number) values (auth.uid(), 'Owner D', '01111111114', 'B9', '3');
+insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner D', '01111111114');
+select public.join_community('palm123', 'B9', '3');
 
 -- 2. One admin approval is enough; max 2 accounts per unit
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
@@ -60,12 +73,13 @@ select public.decide_owner('00000000-0000-0000-0000-000000000001', true);
 select public.decide_owner('00000000-0000-0000-0000-000000000002', true);
 select pg_temp.expect_error($$select public.decide_owner('00000000-0000-0000-0000-000000000003', true)$$, 'third account on one unit is refused');
 select public.decide_owner('00000000-0000-0000-0000-000000000004', true);
-select pg_temp.check((select status from public.profiles where id = '00000000-0000-0000-0000-000000000001') = 'verified', 'approved owner is verified');
+select pg_temp.check((select status from public.memberships where user_id = '00000000-0000-0000-0000-000000000001') = 'verified', 'approved owner is verified');
 select pg_temp.check((select count(*) from public.audit_log) = 3, 'approvals are logged');
 
 -- 3. Verified owners add workers and reviews
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
-select pg_temp.expect_error($$update public.profiles set building = 'B8' where id = auth.uid()$$, 'verified owner cannot move units');
+select pg_temp.expect_error($$update public.memberships set building = 'B8' where user_id = auth.uid()$$, 'verified owner cannot move units');
+select pg_temp.check((select count(*) from public.open_community()) = 1, 'approved owner has the community open');
 insert into public.workers (id, name, phone) values ('10000000-0000-0000-0000-000000000001', 'Ahmed the plumber', '01222222222');
 insert into public.worker_trades values ('10000000-0000-0000-0000-000000000001', 1);
 select pg_temp.expect_error($$insert into public.workers (name, phone) values ('Copy', '01222222222')$$, 'duplicate worker phone is refused');
@@ -148,7 +162,8 @@ select pg_temp.check((select count(*) from public.reviews) = 0, 'unverified owne
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select pg_temp.expect_error($$select phone from public.profiles$$, 'owners cannot read phone numbers');
 select pg_temp.expect_error($$select unit_number from public.profiles$$, 'owners cannot read unit numbers');
-select pg_temp.check((select count(*) from public.profiles where status = 'verified') = 4, 'verified owner sees verified neighbors (admin, A, B, D)');
+select pg_temp.check((select count(*) from public.profiles) = 4, 'verified owner sees verified neighbors (admin, A, B, D)');
+select pg_temp.expect_error($$select unit_number from public.memberships$$, 'owners cannot read neighbors'' unit numbers');
 select pg_temp.check((select phone from public.my_profile()) = '01111111111', 'owner reads own phone via my_profile()');
 select pg_temp.expect_error($$select * from public.list_pending_owners()$$, 'owners cannot list pending owners');
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
@@ -208,10 +223,60 @@ select pg_temp.check((select count(*) from public.notifications where read_at is
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 select pg_temp.check((select count(*) from public.notifications where user_id <> auth.uid()) = 0, 'owners only see their own notifications');
 
+-- 10. Communities are separate tenants
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect_error($$select * from public.list_pending_communities()$$, 'members cannot list communities waiting for approval');
+select public.create_community('Nile Towers', 'Cairo', 'Our towers', 'T1', '501');
+select pg_temp.check((select community_status from public.my_communities() where name = 'Nile Towers') = 'pending', 'new community waits for approval');
+select pg_temp.expect_error($$select public.decide_community((select id from public.communities where name = 'Nile Towers'), true)$$, 'requester cannot approve their own community');
+select pg_temp.check((select count(*) from public.community_by_invite((select invite_code from public.communities where name = 'Nile Towers'))) = 0, 'pending community cannot be joined');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select count(*) from public.list_pending_communities()) = 1, 'platform admin lists the waiting community');
+select public.decide_community(id, true) from public.list_pending_communities();
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+update public.profiles set current_community_id = (select id from public.communities where name = 'Nile Towers') where id = auth.uid();
+select pg_temp.check((select name from public.open_community()) = 'Nile Towers', 'leader opens the new community');
+select pg_temp.check(public.is_admin(), 'requester leads the new community');
+select pg_temp.check((select count(*) from public.workers) = 0, 'new community sees none of the first community''s workers');
+select pg_temp.check((select count(*) from public.questions) = 0, 'new community sees none of the first community''s questions');
+select pg_temp.check((select count(*) from public.worker_trade_stats) = 0, 'new community sees none of the first community''s stats');
+select pg_temp.check((select count(*) from public.notifications) = 0, 'notifications from the other community are not shown');
+insert into public.workers (id, name, phone) values ('10000000-0000-0000-0000-000000000002', 'Ahmed again', '01222222222');
+select pg_temp.check((select count(*) from public.workers) = 1, 'same phone can be listed in another community');
+insert into public.questions (id, title) values ('20000000-0000-0000-0000-000000000003', 'Good pediatrician nearby?');
+select pg_temp.expect_error($$insert into public.questions (title, community_id) values ('Posting into the other compound', 'c0000000-0000-0000-0000-000000000001')$$, 'cannot post into a community you do not have open');
+select pg_temp.expect_error($$select public.set_post_status('question', '20000000-0000-0000-0000-000000000001', false)$$, 'leader cannot moderate another community');
+select set_config('test.nile_code', public.my_invite_code(), false);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) from public.workers) = 1, 'first community still sees only its own worker');
+select pg_temp.check((select count(*) from public.questions where id = '20000000-0000-0000-0000-000000000003') = 0, 'first community cannot see the other community''s question');
+select pg_temp.check((select count(*) from public.notifications where question_id = '20000000-0000-0000-0000-000000000003') = 0, 'members of other communities are not notified');
+select public.join_community(current_setting('test.nile_code'), 'T2', '7');
+update public.profiles set current_community_id = (select id from public.communities where name = 'Nile Towers') where id = auth.uid();
+select pg_temp.check(not public.is_verified(), 'a pending member of the second community sees nothing there');
+select pg_temp.check((select count(*) from public.questions) = 0, 'pending member sees no questions');
+
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select count(*) from public.list_pending_owners() where full_name = 'Owner A') = 0, 'first leader does not see the other community''s join requests');
+select pg_temp.expect_error($$select public.decide_owner('00000000-0000-0000-0000-000000000001', true)$$, 'first leader cannot approve members of another community');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select count(*) from public.list_pending_owners()) = 1, 'second leader sees the join request');
+select pg_temp.check(public.my_invite_code() = current_setting('test.nile_code'), 'leader reads the invite code');
+select public.decide_owner('00000000-0000-0000-0000-000000000001', true);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) from public.questions) = 1, 'approved member sees the second community''s question');
+select pg_temp.check((select count(*) from public.my_communities()) = 2, 'member belongs to two communities');
+select pg_temp.expect_error($$select public.my_invite_code()$$, 'members cannot read the invite code');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select public.set_member_role('00000000-0000-0000-0000-000000000001', true);
+select pg_temp.expect_error($$select public.set_member_role('00000000-0000-0000-0000-000000000001', false); select public.set_member_role('00000000-0000-0000-0000-000000000004', false)$$, 'the last leader cannot step down');
+
 select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');
 select pg_temp.expect_error($$select * from public.questions$$, 'anonymous visitors cannot read questions');
+select pg_temp.expect_error($$select * from public.community_by_invite('palm123')$$, 'anonymous visitors cannot look up invite codes');
 
 reset role;
 \echo ALL CHECKS PASSED

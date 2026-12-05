@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export function GoogleButton({ label }: { label: string }) {
+export function GoogleButton({ label, next }: { label: string; next?: string }) {
   const [busy, setBusy] = useState(false);
 
   async function signIn() {
     setBusy(true);
+    // Where to go after sign-in (for example an invite link), read back by /auth/callback.
+    if (next) document.cookie = `next=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax`;
     const supabase = createClient();
     await supabase.auth.signInWithOAuth({
       provider: "google",
