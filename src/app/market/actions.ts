@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireVerified } from "@/lib/auth";
-import { getDict } from "@/lib/i18n";
+import { getBaseDict } from "@/lib/i18n";
 import { latinDigits, normalizeEgyptMobile, text } from "@/lib/validation";
 
 export type ListingState = { error?: string } | undefined;
@@ -12,7 +12,7 @@ const MAX_PHOTOS = 5;
 const CONDITIONS = ["new", "like_new", "used"];
 
 export async function createListing(_prev: ListingState, form: FormData): Promise<ListingState> {
-  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
   const title = text(form, "title").slice(0, 120);
   const description = text(form, "description").slice(0, 2000) || null;
   const rawPrice = latinDigits(text(form, "price")).replace(/[,\s]/g, "");

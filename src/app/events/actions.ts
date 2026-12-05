@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireVerified } from "@/lib/auth";
-import { communityLocalToIso, getDict } from "@/lib/i18n";
+import { communityLocalToIso, getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptMobile, text } from "@/lib/validation";
 
 export type EventState = { error?: string } | undefined;
@@ -15,7 +15,7 @@ function refresh(id?: string) {
 }
 
 export async function createEvent(_prev: EventState, form: FormData): Promise<EventState> {
-  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
   const kind = text(form, "kind") === "campaign" ? "campaign" : "event";
   const title = text(form, "title").slice(0, 120);
   const startsAt = text(form, "starts_at") ? communityLocalToIso(text(form, "starts_at")) : null;
@@ -100,7 +100,7 @@ export async function setEventHidden(form: FormData) {
 
 /** Going, not going, or take the answer back ("none"). For ticketed events "going" books the tickets. */
 export async function rsvpEvent(_prev: EventState, form: FormData): Promise<EventState> {
-  const [{ supabase }, { t }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
   const id = text(form, "id");
   const status = text(form, "status");
   const adults = Math.max(0, Math.min(20, Number(text(form, "adults") || 1)));

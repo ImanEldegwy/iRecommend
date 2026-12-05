@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { COMMUNITY_KINDS, MEMBER_TYPES, type CommunityKind, type MemberType } from "@/lib/places";
 import { revalidatePath } from "next/cache";
 import { requireLogin } from "@/lib/auth";
-import { getDict } from "@/lib/i18n";
+import { getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptMobile, text } from "@/lib/validation";
 
 export type FormState = { error?: string } | undefined;
@@ -31,7 +31,7 @@ export async function switchCommunity(form: FormData) {
 
 /** Join with an invite code, or ask for a new community. Creates the profile first if needed. */
 export async function saveMembership(_prev: FormState, form: FormData): Promise<FormState> {
-  const { t } = await getDict();
+  const { t } = await getBaseDict();
   const { supabase, userId, profile } = await requireLogin();
   const mode = text(form, "mode");
   const kind = text(form, "kind") as CommunityKind;

@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { getViewer } from "@/lib/auth";
 
 export type Lang = "ar" | "en";
 
@@ -903,10 +904,121 @@ export async function getLang(): Promise<Lang> {
   return value === "en" ? "en" : "ar";
 }
 
-export async function getDict(): Promise<{ lang: Lang; t: Dict }> {
+/** The plain dictionary, without community wording. Server actions use it (they only need error messages). */
+export async function getBaseDict(): Promise<{ lang: Lang; t: Dict }> {
   const lang = await getLang();
   return { lang, t: dicts[lang] };
 }
+
+/**
+ * The dictionary in the words of the viewer's open community: a school talks about parents, not neighbors.
+ * The viewer lookup is cached for the page render, so this costs nothing extra.
+ */
+export async function getDict(): Promise<{ lang: Lang; t: Dict }> {
+  const [lang, viewer] = await Promise.all([getLang(), getViewer()]);
+  const kind = viewer.community?.kind;
+  return { lang, t: kind === "school" ? schoolDicts[lang] : dicts[lang] };
+}
+
+type Overrides<T> = { [K in keyof T]?: T[K] extends (...args: never[]) => unknown ? T[K] : T[K] extends object ? Overrides<T[K]> : T[K] };
+
+function merge<T extends object>(base: T, over: Overrides<T>): T {
+  const out = { ...base } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(over)) {
+    const b = (base as Record<string, unknown>)[k];
+    out[k] = v && typeof v === "object" && b && typeof b === "object" ? merge(b as object, v as object) : v;
+  }
+  return out as T;
+}
+
+/** School communities: members are parents, teachers and staff, so "neighbors" becomes "parents". */
+const schoolEn: Overrides<Dict> = {
+  home: {
+    ask: "Ask the parents",
+    askHint: "Teachers, activities, uniforms, anything",
+    topWorkers: "Recommended by parents",
+    pulse: { members: "members", events: "coming up", listings: "for sale", questions: "new questions" },
+    asking: "Parents are asking",
+    tickerNeighbors: (n: number) => (n === 1 ? "A new family joined this week. Say hello!" : `${n} new families joined this week. Say hello!`),
+    tickerWelcome: (name: string) => `Welcome to ${name}! Ask, share and meet the other parents.`,
+  },
+  search: { title: "Recommended by parents" },
+  worker: {
+    reviewers: (n: number) => `${n} ${n === 1 ? "parent" : "parents"}`,
+    starsAfter: "Stars show after 3 parents review",
+  },
+  review: {
+    photosHint: "Photos help other parents most. Location data is removed.",
+    posted: "Thanks! Your review was sent. It will appear for other parents once an admin checks it.",
+  },
+  ask: {
+    title: "Ask the parents",
+    intro: "Ask other parents about anything: teachers, tutors, activities, uniforms, transport and more.",
+    newTitle: "Ask the parents",
+    yourReply: "Reply to the parents",
+  },
+  events: {
+    intro: "School events, trips, bazaars and parents' businesses, plus campaigns and donations.",
+    howToHelp: "How can parents help or donate? (optional)",
+    noGuests: "No answers yet. Share the event with the other parents!",
+  },
+  market: {
+    intro: "Buy, sell or pass on uniforms, books and more with other parents.",
+    newTitle: "Sell to other parents",
+    phoneHint: "Parents who see this listing can contact you on it.",
+  },
+  notifications: { newQuestion: (name: string) => `${name} asked the parents` },
+  admin: {
+    inviteTitle: "Invite parents and staff",
+    inviteIntro: "Share this link with parents, teachers and staff. Everyone who joins waits for a leader's approval.",
+    approvalsTitle: "Waiting to join",
+  },
+};
+
+const schoolAr: Overrides<Dict> = {
+  home: {
+    ask: "اسأل أولياء الأمور",
+    askHint: "مدرسين، أنشطة، زي مدرسي، أي حاجة",
+    topWorkers: "ترشيحات أولياء الأمور",
+    pulse: { members: "عضو", events: "قريبًا", listings: "للبيع", questions: "سؤال جديد" },
+    asking: "أولياء الأمور بيسألوا",
+    tickerNeighbors: (n: number) => (n === 1 ? "انضمت أسرة جديدة هذا الأسبوع. رحّبوا بيهم!" : `انضمت ${n} أسر جديدة هذا الأسبوع. رحّبوا بيهم!`),
+    tickerWelcome: (name: string) => `أهلاً بيك في ${name}! اسأل، شارك، واتعرف على أولياء الأمور.`,
+  },
+  search: { title: "ترشيحات أولياء الأمور" },
+  worker: {
+    reviewers: (n: number) => `${n} ${n === 1 ? "ولي أمر" : "أولياء أمور"}`,
+    starsAfter: "تظهر النجوم بعد تقييم 3 أولياء أمور",
+  },
+  review: {
+    photosHint: "الصور تفيد باقي أولياء الأمور أكثر. يتم حذف بيانات الموقع.",
+    posted: "شكرًا! تم إرسال تقييمك، وسيظهر لأولياء الأمور بعد مراجعة الإدارة.",
+  },
+  ask: {
+    title: "اسأل أولياء الأمور",
+    intro: "اسأل باقي أولياء الأمور عن أي حاجة: مدرسين، دروس، أنشطة، زي مدرسي، مواصلات وغيرها.",
+    newTitle: "اسأل أولياء الأمور",
+    yourReply: "رد على أولياء الأمور",
+  },
+  events: {
+    intro: "فعاليات ورحلات وبازارات المدرسة ومشاريع أولياء الأمور، وكمان حملات وتبرعات.",
+    howToHelp: "أولياء الأمور يساعدوا أو يتبرعوا إزاي؟ (اختياري)",
+    noGuests: "لسه محدش رد. شارك الفعالية مع باقي أولياء الأمور!",
+  },
+  market: {
+    intro: "بيع أو اشتري أو اتبرع بالزي المدرسي والكتب وغيرها مع أولياء الأمور.",
+    newTitle: "بيع لأولياء الأمور",
+    phoneHint: "أولياء الأمور اللي يشوفوا الإعلان يقدروا يكلموك عليه.",
+  },
+  notifications: { newQuestion: (name: string) => `${name} سأل أولياء الأمور` },
+  admin: {
+    inviteTitle: "ادعُ أولياء الأمور والموظفين",
+    inviteIntro: "شارك هذا الرابط مع أولياء الأمور والمدرسين والموظفين. كل من ينضم ينتظر موافقة مسؤول المجتمع.",
+    approvalsTitle: "في انتظار الانضمام",
+  },
+};
+
+const schoolDicts: Record<Lang, Dict> = { en: merge(en, schoolEn), ar: merge(ar as Dict, schoolAr) };
 
 export function formatDate(date: string, lang: Lang, withDay = false) {
   return new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
