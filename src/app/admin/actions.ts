@@ -69,3 +69,19 @@ export async function changeMember(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/admin");
 }
+
+const REPORT_KINDS = ["question", "answer", "listing", "event", "review"];
+
+/** A leader decides on a reported post: keep it (shown again) or hide it. Either way its reports are cleared. */
+export async function resolveReport(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const kind = text(form, "kind");
+  if (!REPORT_KINDS.includes(kind)) throw new Error("Unknown kind");
+  const { error } = await supabase.rpc("resolve_reports", {
+    p_kind: kind,
+    p_id: text(form, "id"),
+    p_hide: text(form, "decision") === "hide",
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/", "layout");
+}

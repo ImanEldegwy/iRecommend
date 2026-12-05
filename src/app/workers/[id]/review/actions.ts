@@ -59,6 +59,7 @@ export async function createReview(workerId: string, _prev: ReviewState, form: F
     })
     .select("id")
     .single();
+  if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error || !review) return { error: t.errors.generic };
 
   const { error: photoError } = await supabase

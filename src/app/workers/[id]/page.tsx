@@ -6,6 +6,8 @@ import { getDict, formatDate, formatNumber } from "@/lib/i18n";
 import { getTrades, MIN_REVIEWERS_FOR_STARS, signPhotos, tradeName, type WorkerStats } from "@/lib/data";
 import { displayPhone, whatsappLink } from "@/lib/validation";
 import { RatingBar, Stars } from "@/components/stars";
+import { ReportButton } from "@/components/report-button";
+import { reportLabels } from "@/app/report-labels";
 
 type ReviewRow = {
   id: string;
@@ -22,13 +24,14 @@ type ReviewRow = {
   status: string;
   created_at: string;
   edited_at: string | null;
+  author_id: string;
   author: { full_name: string } | null;
   member: { building: string; status: string; member_type: string | null } | null;
   photos: { path: string }[];
 };
 
 export default async function WorkerPage({ params, searchParams }: PageProps<"/workers/[id]">) {
-  const [{ supabase, community }, { t, lang }, { id }, sp] = await Promise.all([requireVerified(), getDict(), params, searchParams]);
+  const [{ supabase, community, userId }, { t, lang }, { id }, sp] = await Promise.all([requireVerified(), getDict(), params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
 
   const { data: worker } = await supabase
@@ -58,7 +61,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
   const { data: reviewData } = await supabase
     .from("reviews")
     .select(
-      "id, trade_id, job_date, rating_overall, rating_quality, rating_price, rating_punctuality, rating_cleanliness, price_level, description, would_hire_again, status, created_at, edited_at, author:profiles!reviews_author_id_fkey(full_name), member:memberships(building, status, member_type), photos:review_photos(path)",
+      "id, author_id, trade_id, job_date, rating_overall, rating_quality, rating_price, rating_punctuality, rating_cleanliness, price_level, description, would_hire_again, status, created_at, edited_at, author:profiles!reviews_author_id_fkey(full_name), member:memberships(building, status, member_type), photos:review_photos(path)",
     )
     .eq("worker_id", id)
     .eq("trade_id", selected)
@@ -190,6 +193,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               </span>
               <span>{r.would_hire_again ? `👍 ${t.worker.wouldHireAgain}` : `👎 ${t.worker.wouldNotHireAgain}`}</span>
             </div>
+            {r.author_id !== userId && <ReportButton kind="review" id={r.id} path={`/workers/${id}`} t={reportLabels(t)} />}
           </article>
         ))}
       </section>

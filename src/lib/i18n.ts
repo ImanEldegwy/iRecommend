@@ -295,7 +295,7 @@ const en = {
     payInfo: "How to pay",
     paid: "Paid ✓",
     unpaid: "Not paid yet",
-    sharedWithOrganizer: "Your name and phone number are shared with the organizer.",
+    sharedWithOrganizer: "Share my phone number with the organizer (they always see your name).",
     over: "This event is over.",
     errorRsvp: "Sorry, that didn't work. There may not be enough places left.",
     guestsTitle: "Guest list",
@@ -471,6 +471,19 @@ const en = {
     stepDown: "Step down as leader",
     noMembers: "No members yet.",
     reasonPlaceholder: "Reason (optional, only leaders see it)",
+    report: "Report",
+    reportHint: "Tell the leaders what's wrong. After 3 reports the post is hidden until a leader checks it.",
+    reportReason: "What's wrong? (optional)",
+    reportSend: "Send report",
+    reported: "Thanks. The leaders will take a look.",
+    reportsTitle: "Reported posts",
+    noReports: "Nothing has been reported. 🎉",
+    reportCount: (n: number) => (n === 1 ? "1 report" : `${n} reports`),
+    hiddenNow: "Hidden until you decide",
+    keep: "Keep it",
+    hideIt: "Hide it",
+    view: "View",
+    kinds: { question: "Question", answer: "Answer", listing: "Listing", event: "Event", review: "Review" } as Record<string, string>,
   },
 
   errors: {
@@ -481,6 +494,7 @@ const en = {
     photos: "Please add at least one photo.",
     trades: "Please choose at least one trade.",
     notAllowed: "You don't have permission to do that.",
+    dailyLimit: "You've reached today's limit for this. Please try again tomorrow.",
   },
 };
 
@@ -778,7 +792,7 @@ const ar: Dict = {
     payInfo: "طريقة الدفع",
     paid: "تم الدفع ✓",
     unpaid: "لسه مدفعش",
-    sharedWithOrganizer: "اسمك ورقم موبايلك هيوصلوا لمنظم الفعالية.",
+    sharedWithOrganizer: "ابعت رقم موبايلي لمنظم الفعالية (اسمك بيظهر له دايمًا).",
     over: "الفعالية دي خلصت.",
     errorRsvp: "معلش، ماتمش. ممكن الأماكن تكون خلصت.",
     guestsTitle: "قائمة الحضور",
@@ -954,6 +968,19 @@ const ar: Dict = {
     stepDown: "شيله من القيادة",
     noMembers: "مفيش أعضاء لسه.",
     reasonPlaceholder: "السبب (اختياري، القادة بس يشوفوه)",
+    report: "إبلاغ",
+    reportHint: "قول للقادة فيه إيه. بعد 3 بلاغات المنشور بيستخبى لحد ما قائد يراجعه.",
+    reportReason: "إيه المشكلة؟ (اختياري)",
+    reportSend: "ابعت البلاغ",
+    reported: "شكرًا. القادة هيراجعوه.",
+    reportsTitle: "منشورات عليها بلاغات",
+    noReports: "مفيش بلاغات. 🎉",
+    reportCount: (n: number) => (n === 1 ? "بلاغ واحد" : `${n} بلاغات`),
+    hiddenNow: "مستخبي لحد ما تقرر",
+    keep: "سيبه",
+    hideIt: "اخفيه",
+    view: "افتح",
+    kinds: { question: "سؤال", answer: "إجابة", listing: "إعلان", event: "فعالية", review: "تقييم" } as Record<string, string>,
   },
 
   errors: {
@@ -964,6 +991,7 @@ const ar: Dict = {
     photos: "برجاء إضافة صورة واحدة على الأقل.",
     trades: "برجاء اختيار حرفة واحدة على الأقل.",
     notAllowed: "ليس لديك صلاحية لذلك.",
+    dailyLimit: "وصلت للحد المسموح النهارده. جرّب تاني بكرة.",
   },
 };
 

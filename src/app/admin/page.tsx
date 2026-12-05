@@ -7,7 +7,7 @@ import { getTrades, signPhotos, tradeName } from "@/lib/data";
 import { formatNumber } from "@/lib/i18n";
 import { RatingBar, Stars } from "@/components/stars";
 import { headers } from "next/headers";
-import { changeMember, decideOwner, decideReview, newInviteLink, updateCommunity } from "./actions";
+import { changeMember, decideOwner, decideReview, newInviteLink, resolveReport, updateCommunity } from "./actions";
 
 /** Preview colors for each theme: hero, accent, soft accent, background. */
 const THEME_SWATCHES: Record<Theme, string[]> = {
@@ -40,6 +40,38 @@ type PendingReview = {
   author_review_count: number;
 };
 
+type Reported = {
+  kind: "question" | "answer" | "listing" | "event" | "review";
+  target_id: string;
+  title: string | null;
+  author_name: string | null;
+  reports: number;
+  reasons: string[];
+  hidden: boolean;
+  last_reported_at: string;
+  link_id: string;
+};
+
+const REPORT_PATH: Record<Reported["kind"], string> = {
+  question: "/ask/",
+  answer: "/ask/",
+  listing: "/market/",
+  event: "/events/",
+  review: "/workers/",
+};
+
+/**
+ * Ownership proofs are kept 30 days after a leader decides (privacy policy). Whenever a leader opens
+ * this page, older ones of their community are deleted from storage and forgotten.
+ */
+async function clearExpiredProofs(supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"]) {
+  const { data } = await supabase.rpc("expired_proofs");
+  const paths = ((data ?? []) as { proof_path: string }[]).map((p) => p.proof_path);
+  if (paths.length === 0) return;
+  await supabase.storage.from("proofs").remove(paths);
+  await supabase.rpc("forget_proofs", { p_paths: paths });
+}
+
 type Member = {
   user_id: string;
   full_name: string;
@@ -68,14 +100,17 @@ type Pending = {
 
 export default async function AdminPage() {
   const [{ supabase, community, userId }, { t, lang }, h] = await Promise.all([requireAdmin(), getDict(), headers()]);
-  const [{ data }, { data: reviewData }, trades, { data: code }, { data: details }, { data: memberData }] = await Promise.all([
+  await clearExpiredProofs(supabase);
+  const [{ data }, { data: reviewData }, trades, { data: code }, { data: details }, { data: memberData }, { data: reportData }] = await Promise.all([
     supabase.rpc("list_pending_owners"),
     supabase.rpc("list_pending_reviews"),
     getTrades(supabase),
     supabase.rpc("my_invite_code"),
     supabase.from("communities").select("name, city, description, theme, kind").eq("id", community.id).maybeSingle(),
     supabase.rpc("list_members"),
+    supabase.rpc("list_reports"),
   ]);
+  const reported = (reportData ?? []) as Reported[];
   const members = (memberData ?? []) as Member[];
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
@@ -169,7 +204,34 @@ export default async function AdminPage() {
         </form>
       </details>
 
-      <h1 className="pt-2 text-2xl font-extrabold">{t.admin.reviewsTitle}</h1>
+      <h1 className="pt-2 text-2xl font-extrabold">⚑ {t.privacy.reportsTitle}</h1>
+      {reported.length === 0 && <p className="card text-muted">{t.privacy.noReports}</p>}
+      {reported.map((r) => (
+        <article key={`${r.kind}-${r.target_id}`} className="card space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-muted">{t.privacy.kinds[r.kind]} · {r.author_name}</p>
+              <p className="font-bold" dir="auto">{r.title}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-bold text-danger">{t.privacy.reportCount(r.reports)}</span>
+          </div>
+          {r.hidden && <p className="text-xs font-semibold text-danger">{t.privacy.hiddenNow}</p>}
+          {r.reasons.length > 0 && (
+            <ul className="list-disc space-y-0.5 ps-5 text-sm text-muted">
+              {r.reasons.slice(0, 5).map((reason, i) => <li key={i} dir="auto">{reason}</li>)}
+            </ul>
+          )}
+          <form action={resolveReport} className="grid grid-cols-3 gap-2">
+            <input type="hidden" name="kind" value={r.kind} />
+            <input type="hidden" name="id" value={r.target_id} />
+            <Link href={`${REPORT_PATH[r.kind]}${r.link_id}`} className="btn-ghost text-center">{t.privacy.view}</Link>
+            <button name="decision" value="keep" className="btn-ghost">{t.privacy.keep}</button>
+            <button name="decision" value="hide" className="btn-ghost text-danger">{t.privacy.hideIt}</button>
+          </form>
+        </article>
+      ))}
+
+      <h1 className="pt-4 text-2xl font-extrabold">{t.admin.reviewsTitle}</h1>
       {reviews.length === 0 && <p className="card text-muted">{t.admin.noReviews}</p>}
       {reviews.map((r) => (
         <article key={r.id} className="card space-y-3">

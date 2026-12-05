@@ -505,6 +505,99 @@ select public.decide_owner(id, true) from public.list_pending_owners();
 select pg_temp.expect_error($$select public.leave_community(current_setting('test.lotus')::uuid)$$, 'the last leader cannot leave members behind');
 select pg_temp.expect_error($$select public.delete_my_account()$$, 'the last leader cannot delete their account before handing over');
 
+
+-- Limits, reports, guest phones and proof retention (security review M1, M2, M5, M6, L6, L7)
+reset role;
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-000000000008', 'h@example.com'),
+  ('00000000-0000-0000-0000-000000000009', 'i@example.com');
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Member H', '01111111118', now(), '2026-12');
+select public.join_community(current_setting('test.lotus_code'), 'L8', '8', '00000000-0000-0000-0000-000000000008/proof.pdf');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Member I', '01111111119', now(), '2026-12');
+select public.join_community(current_setting('test.lotus_code'), 'L9', '9');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.decide_owner(id, true) from public.list_pending_owners();
+reset role;
+update public.profiles set current_community_id = current_setting('test.lotus')::uuid
+  where id in ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000009');
+set role authenticated;
+
+-- Daily limits
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into public.questions (topic_id, title) select (select id from public.topics where slug = 'other'), 'Limit question ' || g from generate_series(1, 10) g;
+select pg_temp.expect_error($$insert into public.questions (topic_id, title) values ((select id from public.topics where slug = 'other'), 'Question eleven')$$, 'an 11th question in a day is refused');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+insert into public.questions (topic_id, title) select (select id from public.topics where slug = 'other'), 'Leader question ' || g from generate_series(1, 11) g;
+select pg_temp.check((select count(*) from public.questions where title like 'Leader question %') = 11, 'leaders are not limited');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into storage.objects (bucket_id, name) select 'listing-photos', '00000000-0000-0000-0000-000000000007/' || g || '.jpg' from generate_series(1, 60) g;
+select pg_temp.expect_error($$insert into storage.objects (bucket_id, name) values ('listing-photos', '00000000-0000-0000-0000-000000000007/61.jpg')$$, 'a 61st upload in a day is refused');
+
+-- Reports and automatic hiding
+insert into public.listings (id, title, contact_phone) values ('a0000000-0000-0000-0000-0000000000aa', 'Suspicious sofa', '01001234567');
+select pg_temp.expect_error($$select public.report_post('listing', 'a0000000-0000-0000-0000-0000000000aa', 'mine')$$, 'cannot report your own post');
+select pg_temp.expect_error($$insert into public.reports (community_id, kind, target_id, reporter_id) values (current_setting('test.lotus')::uuid, 'listing', 'a0000000-0000-0000-0000-0000000000aa', auth.uid())$$, 'reports are written only through report_post');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+select public.report_post('listing', 'a0000000-0000-0000-0000-0000000000aa', 'Scam');
+select public.report_post('listing', 'a0000000-0000-0000-0000-0000000000aa', 'Scam again');
+select pg_temp.expect_error($$select * from public.list_reports()$$, 'members cannot list reports');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select public.report_post('listing', 'a0000000-0000-0000-0000-0000000000aa', null);
+select pg_temp.check((select count(*) from public.listings where id = 'a0000000-0000-0000-0000-0000000000aa') = 1, 'two reports do not hide a post');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.report_post('listing', 'a0000000-0000-0000-0000-0000000000aa', 'Leader agrees');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select pg_temp.check((select count(*) from public.listings where id = 'a0000000-0000-0000-0000-0000000000aa') = 0, 'three reporters hide the post from members');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check((select reports from public.list_reports() where target_id = 'a0000000-0000-0000-0000-0000000000aa') = 3, 'leaders see the report count');
+select pg_temp.check((select hidden from public.list_reports() where target_id = 'a0000000-0000-0000-0000-0000000000aa'), 'leaders see it was hidden');
+select public.resolve_reports('listing', 'a0000000-0000-0000-0000-0000000000aa', false);
+select pg_temp.check((select status from public.listings where id = 'a0000000-0000-0000-0000-0000000000aa') = 'available', 'a leader can keep a reported post');
+select pg_temp.check((select count(*) from public.list_reports()) = 0, 'keeping it clears its reports');
+select pg_temp.check((select count(*) from public.audit_log where action = 'show_post' and target_table = 'listing') = 1, 'showing a post is logged');
+select public.set_post_status('listing', 'a0000000-0000-0000-0000-0000000000aa', true);
+select pg_temp.check((select count(*) from public.audit_log where action = 'hide_post' and target_table = 'listing') = 1, 'hiding a listing is logged');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+update public.listings set status = 'available' where id = 'a0000000-0000-0000-0000-0000000000aa';
+reset role;
+select pg_temp.check((select status from public.listings where id = 'a0000000-0000-0000-0000-0000000000aa') = 'hidden', 'the seller cannot undo a hide');
+set role authenticated;
+insert into public.listings (title, contact_phone) values ('Own photo check', '01001234567');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect_error($$update public.listings set photo_paths = array['00000000-0000-0000-0000-000000000005/x.jpg'] where title = 'Own photo check'$$, 'a leader cannot put their photo on someone''s listing');
+
+-- Event guests: phone numbers only if the guest shares them
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into public.events (id, kind, title, starts_at) values ('e0000000-0000-0000-0000-0000000000ee', 'event', 'Lotus bazaar', now() + interval '7 days');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+select public.rsvp_event('e0000000-0000-0000-0000-0000000000ee', 'going');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.check((select phone from public.event_guests('e0000000-0000-0000-0000-0000000000ee') where full_name = 'Member H') is null, 'organizer does not see an unshared number');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check((select phone from public.event_guests('e0000000-0000-0000-0000-0000000000ee') where full_name = 'Member H') is not null, 'leaders still see it');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+select public.set_rsvp_share_phone('e0000000-0000-0000-0000-0000000000ee', true);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.check((select phone from public.event_guests('e0000000-0000-0000-0000-0000000000ee') where full_name = 'Member H') = '01111111118', 'organizer sees a shared number');
+
+-- Proofs are cleared 30 days after the decision
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check((select count(*) from public.expired_proofs()) = 0, 'a fresh proof is kept');
+reset role;
+update public.memberships set decided_at = now() - interval '31 days' where user_id = '00000000-0000-0000-0000-000000000008';
+set role authenticated;
+select pg_temp.check((select proof_path from public.expired_proofs()) = '00000000-0000-0000-0000-000000000008/proof.pdf', 'leaders find proofs older than 30 days');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.check((select count(*) from public.expired_proofs()) = 0, 'members do not');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.forget_proofs(array['00000000-0000-0000-0000-000000000008/proof.pdf']);
+reset role;
+select pg_temp.check((select proof_path from public.memberships where user_id = '00000000-0000-0000-0000-000000000008') is null, 'the proof is forgotten');
+set role authenticated;
+
 select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');

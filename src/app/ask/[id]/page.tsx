@@ -6,6 +6,8 @@ import { getDict, formatDate } from "@/lib/i18n";
 import { getTopics, getTrades, tradeName } from "@/lib/data";
 import { setPostHidden } from "../actions";
 import { AnswerForm } from "./answer-form";
+import { ReportButton } from "@/components/report-button";
+import { reportLabels } from "@/app/report-labels";
 
 type Author = { id: string; full_name: string } | null;
 type Member = { building: string; member_type: string | null } | null;
@@ -65,6 +67,7 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
           {tp && `${tp.icon} ${tradeName(tp, lang)} · `}{tr && `${tr.icon} ${tradeName(tr, lang)} · `}✓ {who(question.author, question.member)} · {formatDate(question.created_at, lang, true)}
         </p>
         {question.status === "hidden" && <p className="text-xs font-semibold text-danger">{t.ask.hidden}</p>}
+        {!isAsker && <ReportButton kind="question" id={question.id} path={`/ask/${question.id}`} t={reportLabels(t)} />}
         {isAdmin && (
           <HideButton kind="question" id={question.id} questionId={question.id} hidden={question.status === "hidden"}
             label={question.status === "hidden" ? t.ask.unhide : t.ask.hide} />
@@ -96,6 +99,7 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
               )}
             </div>
             {a.status === "hidden" && <p className="text-xs font-semibold text-danger">{t.ask.hidden}</p>}
+            {a.author?.id !== userId && <ReportButton kind="answer" id={a.id} path={`/ask/${question.id}`} t={reportLabels(t)} />}
           </article>
         ))}
       </section>

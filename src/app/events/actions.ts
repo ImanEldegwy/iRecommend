@@ -64,6 +64,7 @@ export async function createEvent(_prev: EventState, form: FormData): Promise<Ev
     })
     .select("id")
     .single();
+  if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error || !data) return { error: t.errors.generic };
   refresh();
   redirect(`/events/${data.id}`);
@@ -93,7 +94,8 @@ export async function setEventHidden(form: FormData) {
   const { supabase } = await requireAdmin();
   const id = text(form, "id");
   const hidden = text(form, "hidden") === "1";
-  const { error } = await supabase.from("events").update({ status: hidden ? "hidden" : "visible" }).eq("id", id);
+  // Through the logged function, so every hide and show is in the audit log.
+  const { error } = await supabase.rpc("set_post_status", { p_kind: "event", p_id: id, p_hidden: hidden });
   if (error) throw new Error(error.message);
   refresh(id);
 }
@@ -112,6 +114,9 @@ export async function rsvpEvent(_prev: EventState, form: FormData): Promise<Even
     p_children: children,
   });
   if (error) return { error: t.events.errorRsvp };
+  if (status === "going") {
+    await supabase.rpc("set_rsvp_share_phone", { p_event_id: id, p_share: text(form, "share_phone") === "yes" });
+  }
   refresh(id);
   return undefined;
 }
