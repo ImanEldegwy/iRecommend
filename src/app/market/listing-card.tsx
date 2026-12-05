@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Listing } from "@/lib/data";
 import { formatNumber, type Dict, type Lang } from "@/lib/i18n";
+import { coverEmoji, coverGradient } from "@/lib/covers";
 
 export function priceLabel(price: number | null, t: Dict, lang: Lang) {
   if (price === null) return t.market.askPrice;
@@ -18,7 +19,9 @@ export function ListingCard({ listing, photo, t, lang }: { listing: Listing; pho
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photo} alt="" className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center text-4xl text-muted">🛍️</div>
+          <div aria-hidden className={`flex h-full items-center justify-center bg-gradient-to-br text-5xl opacity-90 ${coverGradient(listing.id)}`}>
+            <span className="drop-shadow">{coverEmoji(listing.title, "🛍️")}</span>
+          </div>
         )}
         {listing.status !== "available" && (
           <span className={`absolute start-2 top-2 rounded-full px-2 py-0.5 text-xs font-bold text-white ${listing.status === "hidden" ? "bg-danger" : "bg-foreground/80"}`}>
