@@ -183,6 +183,13 @@ select pg_temp.check((select quality from public.worker_trade_stats) = 5.00, 'bl
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 insert into public.questions (id, trade_id, title, body) values
   ('20000000-0000-0000-0000-000000000001', 7, 'Anyone know a good AC technician?', 'My split unit is leaking water.');
+insert into public.questions (id, topic_id, title) values
+  ('20000000-0000-0000-0000-000000000002', (select id from public.topics where slug = 'health'), 'Good pediatrician near the compound?');
+select pg_temp.check((select count(*) from public.topics) = 9, 'members read the list of topics');
+select pg_temp.check((select t.slug from public.questions q join public.topics t on t.id = q.topic_id
+                      where q.id = '20000000-0000-0000-0000-000000000002') = 'health', 'a question can have a topic');
+select pg_temp.expect_error($$insert into public.topics (slug, name_ar, name_en, icon) values ('x', 'x', 'x', 'x')$$, 'members cannot add topics');
+delete from public.questions where id = '20000000-0000-0000-0000-000000000002';
 select pg_temp.expect_error($$insert into public.questions (title, author_id) values ('Posting as my neighbour', '00000000-0000-0000-0000-000000000002')$$, 'cannot ask as someone else');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 insert into public.answers (question_id, body, worker_id) values

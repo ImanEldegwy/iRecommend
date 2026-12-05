@@ -8,6 +8,7 @@ type QuestionRow = {
   id: string;
   title: string;
   last_activity_at: string;
+  topic: { icon: string } | null;
   author: { full_name: string } | null;
   answers: { count: number }[];
 };
@@ -20,7 +21,7 @@ export default async function HomePage() {
     supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
     supabase
       .from("questions")
-      .select("id, title, last_activity_at, author:profiles(full_name), answers(count)")
+      .select("id, title, last_activity_at, topic:topics(icon), author:profiles(full_name), answers(count)")
       .eq("status", "visible")
       .eq("answers.status", "visible")
       .order("last_activity_at", { ascending: false })
@@ -94,7 +95,7 @@ export default async function HomePage() {
                 <Link href={`/ask/${q.id}`} className="card block space-y-1 hover:border-accent">
                   <p className="font-bold" dir="auto">{q.title}</p>
                   <p className="text-xs text-muted">
-                    {q.author?.full_name.split(" ")[0]} · {formatDate(q.last_activity_at, lang, true)} ·{" "}
+                    {q.topic && `${q.topic.icon} `}{q.author?.full_name.split(" ")[0]} · {formatDate(q.last_activity_at, lang, true)} ·{" "}
                     <span className={count ? "font-semibold text-accent" : ""}>{t.ask.answers(count)}</span>
                   </p>
                 </Link>

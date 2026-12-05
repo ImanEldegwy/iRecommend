@@ -2,13 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
-import { getTrades, tradeName } from "@/lib/data";
+import { getTopics, getTrades, tradeName } from "@/lib/data";
 import { setPostHidden } from "../actions";
 import { AnswerForm } from "./answer-form";
 
 type Author = { id: string; full_name: string } | null;
 type Member = { building: string } | null;
-type Question = { id: string; title: string; body: string | null; trade_id: number | null; status: string; created_at: string; author: Author; member: Member };
+type Question = { id: string; title: string; body: string | null; trade_id: number | null; topic_id: number | null; status: string; created_at: string; author: Author; member: Member };
 type Answer = { id: string; body: string; status: string; created_at: string; author: Author; member: Member; worker: { id: string; name: string } | null };
 
 function HideButton({ kind, id, questionId, hidden, label }: { kind: "question" | "answer"; id: string; questionId: string; hidden: boolean; label: string }) {
@@ -28,10 +28,10 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const isAdmin = isLeader;
 
-  const [{ data: question }, { data: answerData }, { data: workerData }, trades] = await Promise.all([
+  const [{ data: question }, { data: answerData }, { data: workerData }, trades, topics] = await Promise.all([
     supabase
       .from("questions")
-      .select("id, title, body, trade_id, status, created_at, author:profiles(id, full_name), member:memberships(building)")
+      .select("id, title, body, trade_id, topic_id, status, created_at, author:profiles(id, full_name), member:memberships(building)")
       .eq("id", id)
       .maybeSingle<Question>(),
     supabase
@@ -42,6 +42,7 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
       .returns<Answer[]>(),
     supabase.from("workers").select("id, name, phone").is("merged_into", null).order("name").limit(500),
     getTrades(supabase),
+    getTopics(supabase),
   ]);
   // Hidden posts are only shown to admins, not to their authors or anyone else.
   if (!question || (question.status === "hidden" && !isAdmin)) notFound();
@@ -50,6 +51,7 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
   await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("question_id", id).is("read_at", null);
   const answers = (answerData ?? []).filter((a) => isAdmin || a.status !== "hidden");
   const tr = question.trade_id ? trades.find((x) => x.id === question.trade_id) : undefined;
+  const tp = question.topic_id ? topics.find((x) => x.id === question.topic_id) : undefined;
   const who = (a: Author, m: Member) => (a ? t.ask.by(a.full_name.split(" ")[0], m?.building ?? "") : "");
 
   return (
@@ -59,7 +61,7 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
         <h1 className="text-xl font-extrabold" dir="auto">{question.title}</h1>
         {question.body && <p className="whitespace-pre-line" dir="auto">{question.body}</p>}
         <p className="text-xs text-muted">
-          {tr && `${tr.icon} ${tradeName(tr, lang)} · `}✓ {who(question.author, question.member)} · {formatDate(question.created_at, lang, true)}
+          {tp && `${tp.icon} ${tradeName(tp, lang)} · `}{tr && `${tr.icon} ${tradeName(tr, lang)} · `}✓ {who(question.author, question.member)} · {formatDate(question.created_at, lang, true)}
         </p>
         {question.status === "hidden" && <p className="text-xs font-semibold text-danger">{t.ask.hidden}</p>}
         {isAdmin && (

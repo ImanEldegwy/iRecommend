@@ -12,12 +12,14 @@ export async function askQuestion(_prev: AskState, form: FormData): Promise<AskS
   const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getDict()]);
   const title = text(form, "title").slice(0, 200);
   const body = text(form, "body").slice(0, 4000) || null;
+  const topicId = Number(form.get("topic_id")) || null;
   const tradeId = Number(form.get("trade_id")) || null;
   if (title.length < 5) return { error: t.ask.errorTitle };
+  if (!topicId) return { error: t.ask.errorTopic };
 
   const { data, error } = await supabase
     .from("questions")
-    .insert({ author_id: userId, title, body, trade_id: tradeId })
+    .insert({ author_id: userId, title, body, topic_id: topicId, trade_id: tradeId })
     .select("id")
     .single();
   if (error || !data) return { error: t.errors.generic };
