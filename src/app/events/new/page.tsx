@@ -1,0 +1,27 @@
+import { requireVerified } from "@/lib/auth";
+import { getDict } from "@/lib/i18n";
+import { displayPhone } from "@/lib/validation";
+import { EventForm } from "./event-form";
+
+export default async function NewEventPage({ searchParams }: PageProps<"/events/new">) {
+  const [{ userId, profile }, { t }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const e = t.events;
+  return (
+    <div className="mx-auto max-w-lg space-y-4">
+      <h1 className="text-2xl font-extrabold">{e.newTitle}</h1>
+      <EventForm
+        userId={userId}
+        phone={profile?.phone ? displayPhone(profile.phone) : ""}
+        defaultKind={sp.kind === "campaign" ? "campaign" : "event"}
+        t={{
+          kind: e.kind, kindEvent: e.kindEvent, kindCampaign: e.kindCampaign, itemTitle: e.itemTitle,
+          eventPlaceholder: e.eventPlaceholder, campaignPlaceholder: e.campaignPlaceholder, photo: e.photo,
+          starts: e.starts, ends: e.ends, campaignEnds: e.campaignEnds, location: e.location,
+          locationPlaceholder: e.locationPlaceholder, description: e.description, howToHelp: e.howToHelp,
+          howToHelpPlaceholder: e.howToHelpPlaceholder, phone: e.phone, link: e.link, post: e.post,
+          photoAdd: t.review.addPhotos, photoUploading: t.review.uploading, photoError: t.errors.generic,
+        }}
+      />
+    </div>
+  );
+}

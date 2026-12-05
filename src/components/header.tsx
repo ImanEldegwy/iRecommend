@@ -17,9 +17,10 @@ export async function Header() {
     { href: "/", icon: "🏠", label: t.nav.home },
     { href: "/ask", icon: "💬", label: t.nav.ask },
     { href: "/market", icon: "🛍️", label: t.nav.market },
+    { href: "/events", icon: "🎪", label: t.nav.events },
     { href: "/workers", icon: "🛠️", label: t.nav.workers },
-    ...(isAdmin ? [{ href: "/admin", icon: "🛡️", label: t.nav.admin }] : []),
   ];
+  const adminSection = { href: "/admin", icon: "🛡️", label: t.nav.admin };
 
   return (
     <>
@@ -41,7 +42,7 @@ export async function Header() {
 
           {member && (
             <nav aria-label={t.appName} className="ms-2 hidden items-center gap-1 text-sm font-semibold sm:flex">
-              {sections.map((s) => (
+              {[...sections, ...(isAdmin ? [adminSection] : [])].map((s) => (
                 <TopNavLink key={s.href} {...s} />
               ))}
             </nav>
@@ -62,6 +63,11 @@ export async function Header() {
                     </span>
                   )}
                 </Link>
+                {isAdmin && (
+                  <Link href="/admin" aria-label={t.nav.admin} title={t.nav.admin} className="rounded-lg px-2 py-1.5 hover:bg-background sm:hidden">
+                    🛡️
+                  </Link>
+                )}
                 <Link href="/me" aria-label={t.nav.me} title={t.nav.me} className="rounded-lg px-2 py-1.5 hover:bg-background">
                   👤
                 </Link>

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
-import { getTrades, LISTING_FIELDS, MIN_REVIEWERS_FOR_STARS, signPhotos, tradeName, type Listing, type WorkerStats } from "@/lib/data";
+import { getActiveEvents, getTrades, LISTING_FIELDS, MIN_REVIEWERS_FOR_STARS, signPhotos, tradeName, type Listing, type WorkerStats } from "@/lib/data";
 import { ListingCard } from "./market/listing-card";
+import { EventCard } from "./events/event-card";
 import { Stars } from "@/components/stars";
 
 type QuestionRow = {
@@ -18,7 +19,7 @@ type QuestionRow = {
 export default async function HomePage() {
   const [{ supabase, community, isLeader, profile }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
 
-  const [{ data: details }, { data: questionData }, { data: workerData }, { data: listingData }, trades, pending] = await Promise.all([
+  const [{ data: details }, { data: questionData }, { data: workerData }, { data: listingData }, active, trades, pending] = await Promise.all([
     supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
     supabase
       .from("questions")
@@ -42,6 +43,7 @@ export default async function HomePage() {
       .order("created_at", { ascending: false })
       .limit(8)
       .returns<Listing[]>(),
+    getActiveEvents(supabase, false),
     getTrades(supabase),
     isLeader
       ? Promise.all([supabase.rpc("list_pending_owners"), supabase.rpc("list_pending_reviews")]).then(
@@ -53,13 +55,17 @@ export default async function HomePage() {
   const workers = (workerData ?? []) as WorkerStats[];
   const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
   const listings = listingData ?? [];
-  const listingPhotos = await signPhotos(supabase, listings.flatMap((l) => l.photo_paths.slice(0, 1)), "listing-photos");
+  const happening = [...active.events.filter((e) => e.status === "visible").slice(0, 3), ...active.campaigns.filter((e) => e.status === "visible").slice(0, 2)];
+  const [listingPhotos, eventPhotos] = await Promise.all([
+    signPhotos(supabase, listings.flatMap((l) => l.photo_paths.slice(0, 1)), "listing-photos"),
+    signPhotos(supabase, happening.flatMap((e) => (e.photo_path ? [e.photo_path] : [])), "event-photos"),
+  ]);
 
   const actions = [
     { href: "/ask/new", icon: "💬", label: t.home.short.ask, tint: "bg-sky-100 dark:bg-sky-950" },
     { href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "bg-amber-100 dark:bg-amber-950" },
+    { href: "/events/new", icon: "🎪", label: t.home.short.event, tint: "bg-rose-100 dark:bg-rose-950" },
     { href: "/workers", icon: "🛠️", label: t.home.short.find, tint: "bg-emerald-100 dark:bg-emerald-950" },
-    { href: "/workers/new", icon: "⭐", label: t.home.short.add, tint: "bg-rose-100 dark:bg-rose-950" },
   ];
   const firstName = profile.full_name.split(" ")[0];
 
@@ -93,6 +99,20 @@ export default async function HomePage() {
           </Link>
         ))}
       </nav>
+
+      {/* Events and campaigns */}
+      {happening.length > 0 && (
+        <section className="space-y-3">
+          <SectionHeader title={`🎪 ${t.home.happening}`} href="/events" more={t.home.seeAll} />
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {happening.map((e) => (
+              <li key={e.id}>
+                <EventCard event={e} photo={e.photo_path ? eventPhotos.get(e.photo_path) : undefined} t={t} lang={lang} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Marketplace */}
       <section className="space-y-3">

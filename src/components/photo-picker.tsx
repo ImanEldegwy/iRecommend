@@ -34,7 +34,7 @@ export function PhotoPicker({
 }: {
   userId: string;
   max: number;
-  bucket?: "review-photos" | "listing-photos";
+  bucket?: "review-photos" | "listing-photos" | "event-photos";
   labels: { add: string; uploading: string; error: string };
 }) {
   const [photos, setPhotos] = useState<Uploaded[]>([]);

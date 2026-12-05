@@ -68,3 +68,52 @@ export type Listing = {
 
 export const LISTING_FIELDS =
   "id, title, description, price_egp, condition, contact_phone, photo_paths, status, created_at, seller_id, seller:profiles(full_name), member:memberships(building)";
+
+export type CommunityEvent = {
+  id: string;
+  kind: "event" | "campaign";
+  title: string;
+  description: string | null;
+  location: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  how_to_help: string | null;
+  contact_phone: string | null;
+  link_url: string | null;
+  photo_path: string | null;
+  status: string;
+  created_at: string;
+  author_id: string;
+  author: { full_name: string } | null;
+  member: { building: string } | null;
+};
+
+export const EVENT_FIELDS =
+  "id, kind, title, description, location, starts_at, ends_at, how_to_help, contact_phone, link_url, photo_path, status, created_at, author_id, author:profiles(full_name), member:memberships(building)";
+
+/** Upcoming events (soonest first) and running campaigns (newest first) in the open community. */
+export async function getActiveEvents(supabase: SupabaseClient, includeHidden: boolean) {
+  const startOfToday = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const statuses = ["visible", "cancelled", ...(includeHidden ? ["hidden"] : [])];
+  const [{ data: events }, { data: campaigns }] = await Promise.all([
+    supabase
+      .from("events")
+      .select(EVENT_FIELDS)
+      .eq("kind", "event")
+      .in("status", statuses)
+      .or(`ends_at.gte.${startOfToday},and(ends_at.is.null,starts_at.gte.${startOfToday})`)
+      .order("starts_at", { ascending: true })
+      .limit(50)
+      .returns<CommunityEvent[]>(),
+    supabase
+      .from("events")
+      .select(EVENT_FIELDS)
+      .eq("kind", "campaign")
+      .in("status", statuses)
+      .or(`ends_at.is.null,ends_at.gte.${startOfToday}`)
+      .order("created_at", { ascending: false })
+      .limit(50)
+      .returns<CommunityEvent[]>(),
+  ]);
+  return { events: events ?? [], campaigns: campaigns ?? [] };
+}
