@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
+import { MarkRead } from "./mark-read";
 
 type Row = {
   id: string;
@@ -21,11 +22,11 @@ export default async function NotificationsPage() {
     .limit(50)
     .returns<Row[]>();
   const rows = (data ?? []).filter((n) => n.question);
-  // Seeing the list counts as reading it.
-  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null);
+  const unread = (data ?? []).filter((n) => !n.read_at).length;
 
   return (
     <div className="space-y-4">
+      <MarkRead unread={unread} />
       <h1 className="text-2xl font-extrabold">🔔 {t.notifications.title}</h1>
       {rows.length === 0 && <p className="card text-muted">{t.notifications.none}</p>}
       <ul className="space-y-2">

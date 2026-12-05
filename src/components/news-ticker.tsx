@@ -24,18 +24,21 @@ export function NewsTicker({ items, label }: { items: TickerItem[]; label: strin
           ) : (
             <span className="font-semibold" dir="auto">{item.text}</span>
           )}
-          <span aria-hidden className="ps-4 text-accent/50">✦</span>
+          <span aria-hidden className="ps-4 text-accent/40">•</span>
         </li>
       ))}
     </ul>
   );
   return (
-    <section aria-label={label} className="ticker card flex items-stretch overflow-hidden p-0 text-sm">
-      <span className="z-10 flex shrink-0 items-center gap-1.5 bg-accent px-3 py-2 text-xs font-extrabold text-white dark:text-black">
+    <section
+      aria-label={label}
+      className="ticker flex items-center gap-2 overflow-hidden rounded-full border border-accent/15 bg-accent-soft/60 p-1 text-sm shadow-sm"
+    >
+      <span className="z-10 flex shrink-0 items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] px-3 py-1.5 text-xs font-extrabold text-white shadow">
         <span aria-hidden className="ticker-dot" />
         {label}
       </span>
-      <div className="ticker-viewport relative min-w-0 flex-1 overflow-hidden py-2">
+      <div className="ticker-viewport relative min-w-0 flex-1 overflow-hidden py-1.5">
         <div className="ticker-track" style={{ animationDuration: `${seconds}s` }}>
           {row(false)}
           {row(true)}
