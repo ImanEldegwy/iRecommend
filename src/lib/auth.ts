@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { CommunityKind } from "@/lib/places";
@@ -31,19 +32,26 @@ export type Community = {
   child_name: string | null;
 };
 
-/** The signed-in user, their profile (null = hasn't finished sign-up) and their open community. */
-export async function getViewer() {
+/**
+ * The signed-in user, their profile (null = hasn't finished sign-up) and their open community.
+ * Cached for one page render, so the layout, the header and the page share a single lookup.
+ * (React's cache does nothing inside server actions, so actions always read fresh data.)
+ */
+export const getViewer = cache(loadViewer);
+
+async function loadViewer() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (!userId) return { supabase, userId: null, email: null, profile: null, community: null };
 
-  // Phone is private, so the owner reads their own row through my_profile().
-  const { data: profile } = await supabase.rpc("my_profile").maybeSingle<Profile>();
-  // Opens the first usable community if none is open yet.
-  const { data: community } = profile
-    ? await supabase.rpc("open_community").maybeSingle<Community>()
-    : { data: null };
+  // Both at once: phone is private, so the owner reads their own row through my_profile();
+  // open_community() opens the first usable community if none is open yet (nothing without a profile).
+  const [{ data: profile }, { data: openCommunity }] = await Promise.all([
+    supabase.rpc("my_profile").maybeSingle<Profile>(),
+    supabase.rpc("open_community").maybeSingle<Community>(),
+  ]);
+  const community = profile ? openCommunity : null;
 
   return { supabase, userId, email: (data?.claims?.email as string | undefined) ?? null, profile, community };
 }

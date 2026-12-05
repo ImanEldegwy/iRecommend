@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cairo, Roboto } from "next/font/google";
+import { Baloo_Bhaijaan_2, Cairo, Roboto } from "next/font/google";
 import { cookies } from "next/headers";
 import { Header } from "@/components/header";
 import { getDict } from "@/lib/i18n";
@@ -8,6 +8,8 @@ import "./globals.css";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo" });
 // Used by the "sage" community theme only, so it isn't preloaded.
+// The rounded display face for the Lamma name, in both scripts.
+const baloo = Baloo_Bhaijaan_2({ subsets: ["arabic", "latin"], weight: ["700", "800"], variable: "--font-baloo" });
 const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700", "900"], variable: "--font-roboto", preload: false });
 
 /** Browser bar color on phones, per community theme. */
@@ -37,12 +39,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       dir={lang === "ar" ? "rtl" : "ltr"}
       data-theme={theme}
       style={{ fontSize }}
-      className={`${cairo.variable} ${roboto.variable} h-full antialiased`}
+      className={`${cairo.variable} ${roboto.variable} ${baloo.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
         <meta name="theme-color" content={THEME_COLOR[theme]} />
         <Header viewer={viewer} />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-4">{children}</main>
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-4 md:pb-10">{children}</main>
       </body>
     </html>
   );

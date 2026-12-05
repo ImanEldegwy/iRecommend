@@ -112,6 +112,7 @@
   --color-star: var(--star);
   --color-danger: var(--danger);
   --font-sans: var(--app-font);
+  --font-brand: var(--font-baloo), var(--font-cairo), system-ui, sans-serif;
 }
 
 body {
