@@ -22,6 +22,8 @@ export async function askQuestion(_prev: AskState, form: FormData): Promise<AskS
     .insert({ author_id: userId, title, body, topic_id: topicId, trade_id: tradeId })
     .select("id")
     .single();
+  // The database refuses a topic that isn't offered in this kind of community.
+  if (error?.message.includes("topic is not available")) return { error: t.ask.errorTopic };
   if (error || !data) return { error: t.errors.generic };
   revalidatePath("/ask");
   redirect(`/ask/${data.id}`);

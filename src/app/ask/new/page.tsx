@@ -4,8 +4,8 @@ import { getTopics, getTrades, tradeName } from "@/lib/data";
 import { AskForm } from "./ask-form";
 
 export default async function NewQuestionPage({ searchParams }: PageProps<"/ask/new">) {
-  const [{ supabase }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
-  const [topics, trades] = await Promise.all([getTopics(supabase), getTrades(supabase)]);
+  const [{ supabase, community }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const [topics, trades] = await Promise.all([getTopics(supabase, community.kind), getTrades(supabase)]);
   const wanted = typeof sp.topic === "string" ? sp.topic : "";
   return (
     <div className="mx-auto max-w-md space-y-4">

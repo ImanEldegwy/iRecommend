@@ -956,6 +956,7 @@ const schoolEn: Overrides<Dict> = {
     intro: "Ask other parents about anything: teachers, tutors, activities, uniforms, transport and more.",
     newTitle: "Ask the parents",
     yourReply: "Reply to the parents",
+    questionTitlePlaceholder: "e.g. When do the mid-year exams start?",
   },
   events: {
     intro: "School events, trips, bazaars and parents' businesses, plus campaigns and donations.",
@@ -995,6 +996,7 @@ const schoolAr: Overrides<Dict> = {
     posted: "شكرًا! تم إرسال تقييمك، وسيظهر لأولياء الأمور بعد مراجعة الإدارة.",
   },
   ask: {
+    questionTitlePlaceholder: "مثلاً: امتحانات نص السنة هتبدأ إمتى؟",
     title: "اسأل أولياء الأمور",
     intro: "اسأل باقي أولياء الأمور عن أي حاجة: مدرسين، دروس، أنشطة، زي مدرسي، مواصلات وغيرها.",
     newTitle: "اسأل أولياء الأمور",

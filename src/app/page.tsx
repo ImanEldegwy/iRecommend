@@ -54,7 +54,7 @@ export default async function HomePage() {
       .limit(8)
       .returns<Listing[]>(),
     getActiveEvents(supabase, false),
-    getTopics(supabase),
+    getTopics(supabase, community.kind),
     supabase.from("memberships").select("user_id", { count: "exact", head: true }).eq("community_id", community.id).eq("status", "verified"),
     supabase.from("questions").select("id", { count: "exact", head: true }).eq("status", "visible").gte("created_at", weekAgo),
     supabase

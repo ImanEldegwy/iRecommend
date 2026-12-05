@@ -38,11 +38,16 @@ export async function getTrades(supabase: SupabaseClient) {
   return (data ?? []) as Trade[];
 }
 
-/** Question topics (doctors, schools, shops...), shared by every community. */
+/** Question topics (doctors, schools, shops...). Each topic lists the kinds of community it is offered in. */
 export type Topic = Trade;
 
-export async function getTopics(supabase: SupabaseClient) {
-  const { data } = await supabase.from("topics").select("id, slug, name_ar, name_en, icon").order("sort_order");
+/** The topics offered in a community of this kind (schools get school topics, compounds the broad list). */
+export async function getTopics(supabase: SupabaseClient, kind: string) {
+  const { data } = await supabase
+    .from("topics")
+    .select("id, slug, name_ar, name_en, icon")
+    .contains("kinds", [kind])
+    .order("sort_order");
   return (data ?? []) as Topic[];
 }
 
