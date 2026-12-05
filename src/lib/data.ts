@@ -1,7 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Lang } from "@/lib/i18n";
 
-export type Trade = { id: number; slug: string; name_ar: string; name_en: string; icon: string };
+export type Trade = { id: number; slug: string; name_ar: string; name_en: string; icon: string; category?: Category };
+
+/** Groups for recommendations, in the order they are shown. Names are in the dictionary under `categories`. */
+export const CATEGORIES = ["home", "health", "learning", "shops", "transport", "household"] as const;
+export type Category = (typeof CATEGORIES)[number];
+export const CATEGORY_ICON: Record<Category, string> = {
+  home: "🛠️", health: "🩺", learning: "📚", shops: "🛒", transport: "🚗", household: "🧹",
+};
 
 export type WorkerStats = {
   worker_id: string;
@@ -27,7 +34,7 @@ export const MIN_REVIEWERS_FOR_STARS = 3;
 export const MAX_PHOTOS = 6;
 
 export async function getTrades(supabase: SupabaseClient) {
-  const { data } = await supabase.from("trades").select("id, slug, name_ar, name_en, icon").order("sort_order");
+  const { data } = await supabase.from("trades").select("id, slug, name_ar, name_en, icon, category").order("sort_order");
   return (data ?? []) as Trade[];
 }
 

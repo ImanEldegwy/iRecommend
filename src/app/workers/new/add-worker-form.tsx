@@ -7,9 +7,9 @@ import { FormError } from "@/components/form-error";
 import type { Dict } from "@/lib/i18n";
 import { addWorker } from "./actions";
 
-type TradeOption = { id: number; label: string };
+type TradeGroup = { label: string; trades: { id: number; label: string }[] };
 
-export function AddWorkerForm({ t, trades }: { t: Dict["addWorker"]; trades: TradeOption[] }) {
+export function AddWorkerForm({ t, groups }: { t: Dict["addWorker"]; groups: TradeGroup[] }) {
   const [state, action, pending] = useActionState(addWorker, undefined);
 
   return (
@@ -24,14 +24,21 @@ export function AddWorkerForm({ t, trades }: { t: Dict["addWorker"]; trades: Tra
       </div>
       <fieldset>
         <legend className="label">{t.trades}</legend>
-        <div className="flex flex-wrap gap-2">
-          {trades.map((tr) => (
-            <label key={tr.id} className="cursor-pointer">
-              <input type="checkbox" name="trades" value={tr.id} className="peer sr-only" />
-              <span className="inline-block rounded-full border border-border bg-surface px-3 py-1.5 text-sm font-semibold peer-checked:border-accent peer-checked:bg-accent-soft peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
-                {tr.label}
-              </span>
-            </label>
+        <div className="space-y-3">
+          {groups.map((g) => (
+            <div key={g.label}>
+              <p className="mb-1.5 text-xs font-bold text-muted">{g.label}</p>
+              <div className="flex flex-wrap gap-2">
+                {g.trades.map((tr) => (
+                  <label key={tr.id} className="cursor-pointer">
+                    <input type="checkbox" name="trades" value={tr.id} className="peer sr-only" />
+                    <span className="inline-block rounded-full border border-border bg-surface px-3 py-1.5 text-sm font-semibold peer-checked:border-accent peer-checked:bg-accent-soft peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
+                      {tr.label}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </fieldset>

@@ -84,7 +84,7 @@ export default async function HomePage() {
     { href: "/events/new", icon: "🎪", label: t.home.short.event, tint: "from-rose-400 to-pink-500" },
     { href: "/ask/new", icon: "💬", label: t.home.short.ask, tint: "from-sky-400 to-blue-500" },
     { href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "from-amber-400 to-orange-500" },
-    { href: "/workers", icon: "🛠️", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
+    { href: "/workers", icon: "⭐", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
   ];
   const pulse = [
     { n: members.count ?? 0, label: t.home.pulse.members, icon: "👥", href: null },

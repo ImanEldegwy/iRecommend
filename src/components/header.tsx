@@ -19,7 +19,7 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
     { href: "/ask", icon: "💬", label: t.nav.ask },
     { href: "/market", icon: "🛍️", label: t.nav.market },
     { href: "/events", icon: "🎪", label: t.nav.events },
-    { href: "/workers", icon: "🛠️", label: t.nav.workers },
+    { href: "/workers", icon: "⭐", label: t.nav.workers },
   ];
   const adminSection = { href: "/admin", icon: "🛡️", label: t.nav.admin };
 
