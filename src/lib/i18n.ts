@@ -10,7 +10,7 @@ const en = {
   signOut: "Sign out",
   language: "Language",
   switchLang: "العربية",
-  nav: { home: "Home", workers: "Workers", search: "Find workers", addWorker: "Add worker", ask: "Ask", market: "Market", me: "My account", admin: "Admin" },
+  nav: { home: "Home", workers: "Workers", search: "Find workers", addWorker: "Add worker", ask: "Ask", market: "Market", events: "Events", me: "My account", admin: "Admin" },
 
   onboarding: {
     title: "Tell us about your unit",
@@ -48,7 +48,9 @@ const en = {
     sell: "Sell something",
     hello: (name: string) => `Hi ${name} 👋`,
     welcome: "Here's what's happening in your community.",
-    short: { ask: "Ask", sell: "Sell", find: "Workers", add: "Recommend" },
+    short: { ask: "Ask", sell: "Sell", find: "Workers", add: "Recommend", event: "Event" },
+    happening: "Happening soon",
+    campaigns: "Community campaigns",
     community: "Community",
     sellHint: "Furniture, kids' stuff, anything",
     latestListings: "New in the marketplace",
@@ -168,6 +170,55 @@ const en = {
     yourReply: "Reply to your neighbors",
     sendReply: "Send reply",
     asker: "Asked this",
+  },
+
+  events: {
+    title: "Events & campaigns",
+    intro: "Bazaars, exhibitions and offers from neighbors' businesses, plus community campaigns and donations.",
+    tabEvents: "Events",
+    tabCampaigns: "Campaigns",
+    addButton: "Add",
+    newTitle: "Share with your community",
+    kind: "What is it?",
+    kindEvent: "🎪 Event (bazaar, exhibition, offer)",
+    kindCampaign: "🤝 Campaign or donation",
+    badgeEvent: "Event",
+    badgeCampaign: "Campaign",
+    itemTitle: "Title",
+    eventPlaceholder: "e.g. Winter bazaar at the club house",
+    campaignPlaceholder: "e.g. Blankets for families in need",
+    photo: "Cover photo (optional)",
+    starts: "Starts",
+    ends: "Ends (optional)",
+    campaignEnds: "Runs until (optional)",
+    location: "Where? (optional)",
+    locationPlaceholder: "e.g. Club house, building 12 lobby",
+    description: "Details (optional)",
+    howToHelp: "How can neighbors help or donate? (optional)",
+    howToHelpPlaceholder: "e.g. Drop blankets at gate 2 security before Friday",
+    phone: "WhatsApp number (optional)",
+    link: "Link (optional, https://…)",
+    post: "Post",
+    noEvents: "No upcoming events. Have a bazaar or exhibition? Share it!",
+    noCampaigns: "No active campaigns right now.",
+    cancelled: "Cancelled",
+    hidden: "Hidden by a leader",
+    by: (name: string, b: string) => `Posted by ${name}, building ${b}`,
+    contact: "Contact on WhatsApp",
+    openLink: "Open link",
+    yours: "Your post",
+    cancel: "Mark as cancelled",
+    restore: "Not cancelled anymore",
+    delete: "Delete",
+    hide: "Hide",
+    unhide: "Show again",
+    until: (d: string) => `Until ${d}`,
+    ongoing: "Ongoing",
+    errorTitle: "Please write a title (at least 3 characters).",
+    errorDate: "Please choose when the event starts.",
+    errorEnd: "The end must be after the start.",
+    errorPhone: "Please enter a valid Egyptian mobile number, or leave it empty.",
+    errorLink: "Links must start with https://",
   },
 
   market: {
@@ -311,7 +362,7 @@ const ar: Dict = {
   signOut: "تسجيل الخروج",
   language: "اللغة",
   switchLang: "English",
-  nav: { home: "الرئيسية", workers: "الصنايعية", search: "ابحث عن صنايعي", addWorker: "أضف صنايعي", ask: "اسأل", market: "السوق", me: "حسابي", admin: "الإدارة" },
+  nav: { home: "الرئيسية", workers: "الصنايعية", search: "ابحث عن صنايعي", addWorker: "أضف صنايعي", ask: "اسأل", market: "السوق", events: "فعاليات", me: "حسابي", admin: "الإدارة" },
 
   onboarding: {
     title: "عرّفنا بوحدتك",
@@ -349,7 +400,9 @@ const ar: Dict = {
     sell: "بيع حاجة",
     hello: (name: string) => `أهلاً ${name} 👋`,
     welcome: "ده اللي بيحصل في مجتمعك.",
-    short: { ask: "اسأل", sell: "بيع", find: "صنايعية", add: "رشّح" },
+    short: { ask: "اسأل", sell: "بيع", find: "صنايعية", add: "رشّح", event: "فعالية" },
+    happening: "قريبًا في المجتمع",
+    campaigns: "حملات المجتمع",
     community: "المجتمع",
     sellHint: "عفش، حاجات أطفال، أي حاجة",
     latestListings: "جديد في السوق",
@@ -469,6 +522,55 @@ const ar: Dict = {
     yourReply: "رد على جيرانك",
     sendReply: "أرسل الرد",
     asker: "صاحب السؤال",
+  },
+
+  events: {
+    title: "فعاليات وحملات",
+    intro: "بازارات ومعارض وعروض من مشاريع الجيران، وكمان حملات وتبرعات للمجتمع.",
+    tabEvents: "فعاليات",
+    tabCampaigns: "حملات",
+    addButton: "أضف",
+    newTitle: "شارك مع مجتمعك",
+    kind: "ده إيه؟",
+    kindEvent: "🎪 فعالية (بازار، معرض، عرض)",
+    kindCampaign: "🤝 حملة أو تبرع",
+    badgeEvent: "فعالية",
+    badgeCampaign: "حملة",
+    itemTitle: "العنوان",
+    eventPlaceholder: "مثلاً: بازار الشتا في النادي",
+    campaignPlaceholder: "مثلاً: بطاطين للأسر المحتاجة",
+    photo: "صورة (اختياري)",
+    starts: "بيبدأ",
+    ends: "بيخلص (اختياري)",
+    campaignEnds: "مستمرة لحد (اختياري)",
+    location: "فين؟ (اختياري)",
+    locationPlaceholder: "مثلاً: النادي، مدخل عمارة 12",
+    description: "تفاصيل (اختياري)",
+    howToHelp: "الجيران يساعدوا أو يتبرعوا إزاي؟ (اختياري)",
+    howToHelpPlaceholder: "مثلاً: سيب البطاطين عند أمن بوابة 2 قبل الجمعة",
+    phone: "رقم واتساب (اختياري)",
+    link: "لينك (اختياري، https://…)",
+    post: "انشر",
+    noEvents: "مفيش فعاليات جاية. عندك بازار أو معرض؟ شاركه!",
+    noCampaigns: "مفيش حملات شغالة دلوقتي.",
+    cancelled: "اتلغت",
+    hidden: "مخفي من قائد المجتمع",
+    by: (name: string, b: string) => `نشرها ${name}، عمارة ${b}`,
+    contact: "كلّمه على واتساب",
+    openLink: "افتح اللينك",
+    yours: "منشورك",
+    cancel: "اتلغت",
+    restore: "رجّعها",
+    delete: "امسح",
+    hide: "إخفاء",
+    unhide: "إظهار",
+    until: (d: string) => `لحد ${d}`,
+    ongoing: "مستمرة",
+    errorTitle: "اكتب عنوان (3 حروف على الأقل).",
+    errorDate: "اختار الفعالية هتبدأ إمتى.",
+    errorEnd: "النهاية لازم تكون بعد البداية.",
+    errorPhone: "اكتب رقم موبايل مصري صحيح أو سيبه فاضي.",
+    errorLink: "اللينك لازم يبدأ بـ https://",
   },
 
   market: {
@@ -624,4 +726,38 @@ export function formatDate(date: string, lang: Lang, withDay = false) {
 
 export function formatNumber(n: number, lang: Lang) {
   return new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US").format(n);
+}
+
+/** Community dates are shown in Egypt time, where the communities are. */
+export const COMMUNITY_TZ = "Africa/Cairo";
+
+export function formatDateTime(date: string, lang: Lang) {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: COMMUNITY_TZ,
+  }).format(new Date(date));
+}
+
+export function dateParts(date: string, lang: Lang) {
+  const d = new Date(date);
+  const f = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", { ...o, timeZone: COMMUNITY_TZ }).format(d);
+  return { day: f({ day: "numeric" }), month: f({ month: "short" }) };
+}
+
+/** "2026-12-10T18:00" typed in Egypt time -> ISO string in UTC. */
+export function communityLocalToIso(local: string): string | null {
+  const m = local.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+  if (!m) return null;
+  const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: COMMUNITY_TZ, timeZoneName: "longOffset" })
+    .formatToParts(new Date(guess))
+    .find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+  const o = name.match(/GMT([+-])(\d{2}):?(\d{2})?/);
+  const offsetMin = o ? (o[1] === "-" ? -1 : 1) * (+o[2] * 60 + +(o[3] ?? 0)) : 0;
+  return new Date(guess - offsetMin * 60000).toISOString();
 }

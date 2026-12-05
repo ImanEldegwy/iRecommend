@@ -261,6 +261,31 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select pg_temp.expect_error($$update public.listings set status = 'hidden' where id = '30000000-0000-0000-0000-000000000001'$$, 'sellers cannot hide listings themselves');
 select pg_temp.expect_error($$update public.listings set seller_id = '00000000-0000-0000-0000-000000000004' where id = '30000000-0000-0000-0000-000000000001'$$, 'seller cannot be changed');
 
+-- 9c. Events and campaigns
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.events (id, kind, title, location, starts_at, photo_path) values
+  ('40000000-0000-0000-0000-000000000001', 'event', 'Winter bazaar', 'Club house', now() + interval '3 days',
+   '00000000-0000-0000-0000-000000000001/e.jpg');
+insert into public.events (id, kind, title, how_to_help) values
+  ('40000000-0000-0000-0000-000000000002', 'campaign', 'Blankets for winter', 'Drop blankets at gate 2');
+select pg_temp.expect_error($$insert into public.events (kind, title) values ('event', 'No date')$$, 'an event needs a date');
+select pg_temp.expect_error($$insert into public.events (kind, title, starts_at, author_id) values ('event', 'Not mine', now(), '00000000-0000-0000-0000-000000000004')$$, 'cannot post as someone else');
+select pg_temp.expect_error($$insert into public.events (kind, title, link_url) values ('campaign', 'Bad link', 'javascript:alert(1)')$$, 'links must be https');
+select pg_temp.expect_error($$insert into public.events (kind, title, photo_path) values ('campaign', 'Stolen photo', '00000000-0000-0000-0000-000000000004/x.jpg')$$, 'cannot use another person''s photo');
+update public.events set status = 'cancelled' where id = '40000000-0000-0000-0000-000000000001';
+select pg_temp.check((select status from public.events where id = '40000000-0000-0000-0000-000000000001') = 'cancelled', 'author cancels their event');
+select pg_temp.expect_error($$update public.events set status = 'hidden' where id = '40000000-0000-0000-0000-000000000002'$$, 'authors cannot hide posts');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select count(*) from public.events) = 2, 'neighbor sees events and campaigns');
+update public.events set title = 'Changed' where id = '40000000-0000-0000-0000-000000000002';
+select pg_temp.check((select title from public.events where id = '40000000-0000-0000-0000-000000000002') = 'Blankets for winter', 'neighbor cannot edit someone else''s post');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.check((select count(*) from public.events) = 0, 'unverified owner sees no events');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+update public.events set status = 'hidden' where id = '40000000-0000-0000-0000-000000000002';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select count(*) from public.events) = 1, 'hidden campaign disappears for neighbors');
+
 -- 10. Communities are separate tenants
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 select pg_temp.expect_error($$select * from public.list_pending_communities()$$, 'members cannot list communities waiting for approval');
@@ -305,6 +330,7 @@ select public.decide_owner('00000000-0000-0000-0000-000000000001', true);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select pg_temp.check((select count(*) from public.questions) = 1, 'approved member sees the second community''s question');
 select pg_temp.check((select count(*) from public.listings) = 0, 'the first community''s listings stay in the first community');
+select pg_temp.check((select count(*) from public.events) = 0, 'the first community''s events stay in the first community');
 select pg_temp.check((select count(*) from public.my_communities()) = 2, 'member belongs to two communities');
 select pg_temp.expect_error($$select public.my_invite_code()$$, 'members cannot read the invite code');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
@@ -316,6 +342,7 @@ set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');
 select pg_temp.expect_error($$select * from public.questions$$, 'anonymous visitors cannot read questions');
 select pg_temp.expect_error($$select * from public.listings$$, 'anonymous visitors cannot read listings');
+select pg_temp.expect_error($$select * from public.events$$, 'anonymous visitors cannot read events');
 select pg_temp.expect_error($$select * from public.community_by_invite('palm123')$$, 'anonymous visitors cannot look up invite codes');
 
 reset role;
