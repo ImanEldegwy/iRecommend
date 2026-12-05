@@ -56,6 +56,14 @@ const en = {
     latestListings: "New in the marketplace",
     noListings: "Nothing for sale yet.",
     waiting: (n: number) => `${n} waiting for your approval`,
+    greet: { morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening" },
+    pulse: { members: "neighbors", events: "coming up", listings: "for sale", questions: "new questions" },
+    noEvents: "Nothing planned yet. Hosting a bazaar, an exhibition or a get-together?",
+    postEvent: "Post an event",
+    startCampaign: "Start a campaign",
+    campaignTag: "Campaign",
+    asking: "Neighbors are asking",
+    topics: "Ask about",
   },
   search: {
     title: "Find a worker",
@@ -415,6 +423,14 @@ const ar: Dict = {
     latestListings: "جديد في السوق",
     noListings: "لسه مفيش حاجة للبيع.",
     waiting: (n: number) => `${n} في انتظار موافقتك`,
+    greet: { morning: "صباح الخير", afternoon: "مساء الخير", evening: "مساء الخير" },
+    pulse: { members: "جار", events: "قريبًا", listings: "للبيع", questions: "سؤال جديد" },
+    noEvents: "لسه مفيش حاجة متخططة. عندك بازار أو معرض أو تجمع؟",
+    postEvent: "أضف فعالية",
+    startCampaign: "ابدأ حملة",
+    campaignTag: "حملة",
+    asking: "الجيران بيسألوا",
+    topics: "اسأل عن",
   },
   search: {
     title: "ابحث عن صنايعي",
@@ -760,7 +776,12 @@ export function dateParts(date: string, lang: Lang) {
   const d = new Date(date);
   const f = (o: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", { ...o, timeZone: COMMUNITY_TZ }).format(d);
-  return { day: f({ day: "numeric" }), month: f({ month: "short" }) };
+  return { day: f({ day: "numeric" }), month: f({ month: "short" }), weekday: f({ weekday: "short" }) };
+}
+
+/** Hour of day (0–23) in the community's time zone, for greetings. */
+export function communityHour(now = new Date()) {
+  return Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: COMMUNITY_TZ }).format(now));
 }
 
 /** "2026-12-10T18:00" typed in Egypt time -> ISO string in UTC. */
