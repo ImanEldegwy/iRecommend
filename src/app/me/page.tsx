@@ -6,6 +6,8 @@ import { cookies } from "next/headers";
 import { setTextSize, signOut } from "@/app/actions";
 import { displayPhone } from "@/lib/validation";
 import { Stars } from "@/components/stars";
+import { DeleteAccount } from "@/components/delete-account";
+import { LegalLinks } from "@/components/legal-links";
 
 type MyReview = {
   id: string;
@@ -98,6 +100,9 @@ export default async function MePage() {
       <form action={signOut}>
         <button className="btn-ghost w-full">{t.signOut}</button>
       </form>
+
+      <DeleteAccount t={t} />
+      <LegalLinks t={t} />
     </div>
   );
 }

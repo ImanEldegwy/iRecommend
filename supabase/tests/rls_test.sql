@@ -10,8 +10,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000004', 'd@example.com');
 
 -- First admin is created by hand, as documented in the README.
-insert into public.profiles (id, full_name, phone, building, unit_number, role, status)
-values ('00000000-0000-0000-0000-00000000000a', 'Admin', '01000000000', 'B1', '1', 'admin', 'verified');
+insert into public.profiles (id, full_name, phone, building, unit_number, role, status, consented_at, consent_version)
+values ('00000000-0000-0000-0000-00000000000a', 'Admin', '01000000000', 'B1', '1', 'admin', 'verified', now(), '2026-12');
 -- The first community and its leader (in production, the migration moves today's data into it).
 insert into public.communities (id, name, status, invite_code, created_by)
 values ('c0000000-0000-0000-0000-000000000001', 'Palm Compound', 'active', 'palm123', '00000000-0000-0000-0000-00000000000a');
@@ -43,7 +43,8 @@ set role authenticated;
 
 -- 1. Owners sign up as pending
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
-insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner A', '01111111111');
+select pg_temp.expect_error($$insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner A', '01111111111')$$, 'signing up needs consent to the privacy policy');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Owner A', '01111111111', now(), '2026-12');
 select public.join_community('PALM123 ', 'B7', '12');
 select pg_temp.expect_error($$select public.join_community('nope', 'B7', '12')$$, 'unknown invite code is refused');
 select pg_temp.expect_error($$update public.memberships set status = 'verified' where user_id = auth.uid()$$, 'member cannot verify themselves');
@@ -58,13 +59,13 @@ select pg_temp.expect_error($$insert into public.workers (name, phone) values ('
 select pg_temp.expect_error($$select public.decide_owner(auth.uid(), true)$$, 'owner cannot approve themselves');
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
-insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner B', '01111111112');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Owner B', '01111111112', now(), '2026-12');
 select public.join_community('palm123', 'B7', '12');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
-insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner C', '01111111113');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Owner C', '01111111113', now(), '2026-12');
 select public.join_community('palm123', 'B7', '12');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
-insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner D', '01111111114');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Owner D', '01111111114', now(), '2026-12');
 select public.join_community('palm123', 'B9', '3');
 
 -- 2. One admin approval is enough; max 2 accounts per unit
@@ -391,9 +392,9 @@ select set_config('test.school_code', public.my_invite_code(), false);
 select pg_temp.check((select kind from public.community_by_invite(current_setting('test.school_code'))) = 'school', 'the invite shows the kind');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
 select pg_temp.expect_error($$select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'tenant')$$, 'a tenant does not fit a school');
-select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'parent', 'Ali');
+select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'parent', 'Ali', true);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
-select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'parent', 'Laila');
+select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'parent', 'Laila', true);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select public.join_community(current_setting('test.school_code'), 'Science', null, null, 'teacher');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
@@ -411,6 +412,98 @@ select pg_temp.expect_error($$insert into public.questions (topic_id, title) val
 select pg_temp.expect_error($$update public.questions set topic_id = (select id from public.topics where slug = 'pets') where title = 'When are the mid-year exams?'$$, 'nor move a question to one');
 select pg_temp.expect_error($$select public.join_community('palm123', 'B9', '', null, 'owner')$$, 'compounds still need a unit number');
 select pg_temp.expect_error($$select public.join_community('palm123', 'B9', '1', null, 'parent')$$, 'a parent does not fit a compound');
+
+
+-- Privacy and member management (security review H2, H3, H5)
+reset role;
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-000000000005', 'e@example.com'),
+  ('00000000-0000-0000-0000-000000000006', 'f@example.com'),
+  ('00000000-0000-0000-0000-000000000007', 'g@example.com');
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Founder E', '01111111115', now(), '2026-12');
+select pg_temp.expect_error($$select public.create_community('Child school', null, null, 'Grade 1', 'A', 'school', 'parent', 'Omar')$$, 'a child''s name needs guardian consent');
+select public.create_community('Lotus Towers', 'Giza', null, 'L1', '1');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.decide_community((select id from public.communities where name = 'Lotus Towers'), true);
+select set_config('test.lotus', (select id::text from public.communities where name = 'Lotus Towers'), false);
+select set_config('test.lotus_code', (select invite_code from public.communities where name = 'Lotus Towers'), false);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Member F', '01111111116', now(), '2026-12');
+select public.join_community(current_setting('test.lotus_code'), 'L2', '5');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Member G', '01111111117', now(), '2026-12');
+select public.join_community(current_setting('test.lotus_code'), 'L3', '7');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+update public.profiles set current_community_id = current_setting('test.lotus')::uuid where id = auth.uid();
+select public.decide_owner(id, true) from public.list_pending_owners();
+select pg_temp.check((select count(*) from public.list_members()) = 3, 'leader lists the members');
+select pg_temp.check((select is_founder from public.list_members() where full_name = 'Founder E'), 'founder is marked');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+update public.profiles set current_community_id = current_setting('test.lotus')::uuid where id = auth.uid();
+insert into public.questions (topic_id, title) values ((select id from public.topics where slug = 'other'), 'Lotus question from F');
+select pg_temp.expect_error($$select * from public.list_members()$$, 'members cannot list members');
+select pg_temp.expect_error($$select public.set_member_status('00000000-0000-0000-0000-000000000007', 'suspend')$$, 'members cannot suspend others');
+select pg_temp.expect_error($$update public.profiles set consented_at = null where id = auth.uid()$$, 'consent cannot be edited directly');
+select public.accept_terms('2026-12');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect_error($$select public.set_member_status(auth.uid(), 'suspend')$$, 'a leader cannot suspend themselves');
+select public.set_member_status('00000000-0000-0000-0000-000000000006', 'suspend', 'Spam');
+select pg_temp.check((select status from public.list_members() where full_name = 'Member F') = 'suspended', 'member is suspended');
+select pg_temp.check((select count(*) from public.audit_log where action = 'suspend_member') = 1, 'suspension is logged');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.check(public.current_community() is null, 'a suspended member has no open community');
+select pg_temp.check((select count(*) from public.questions) = 0, 'a suspended member sees no posts');
+select pg_temp.expect_error($$select public.join_community(current_setting('test.lotus_code'), 'L2', '5')$$, 'a suspended member cannot ask to rejoin');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.set_member_status('00000000-0000-0000-0000-000000000006', 'reinstate');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+update public.profiles set current_community_id = current_setting('test.lotus')::uuid where id = auth.uid();
+select pg_temp.check(public.current_community() = current_setting('test.lotus')::uuid, 'a reinstated member is back in');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.set_member_role('00000000-0000-0000-0000-000000000007', true);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+update public.profiles set current_community_id = current_setting('test.lotus')::uuid where id = auth.uid();
+select pg_temp.expect_error($$select public.set_member_status('00000000-0000-0000-0000-000000000005', 'remove')$$, 'the founder cannot be removed');
+select pg_temp.expect_error($$select public.set_member_role('00000000-0000-0000-0000-000000000005', false)$$, 'the founder cannot be stepped down');
+select public.set_member_status('00000000-0000-0000-0000-000000000006', 'remove');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.check(public.current_community() is null, 'a removed member loses access');
+select public.join_community(current_setting('test.lotus_code'), 'L2', '5');
+select pg_temp.check((select status from public.memberships where user_id = auth.uid() and community_id = current_setting('test.lotus')::uuid) = 'pending',
+  'a removed member can ask to join again');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check((select count(*) from public.communities_needing_leader()) = 0, 'founder can go: another leader remains');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select public.leave_community(current_setting('test.lotus')::uuid);
+select pg_temp.check(public.current_community() is null, 'leaving closes the community');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check((select count(*) from public.list_members()) = 1, 'a member who left is off the list');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select public.leave_community(current_setting('test.lotus')::uuid);
+select pg_temp.check((select status from public.memberships where user_id = auth.uid() and community_id = current_setting('test.lotus')::uuid) = 'former',
+  'withdrawing a request after rejoining keeps the old posts as a former member');
+
+-- Delete account: F (one question, no leadership) can go; it all disappears.
+select public.delete_my_account();
+reset role;
+select pg_temp.check(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-000000000006'), 'account is deleted');
+select pg_temp.check(not exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-000000000006'), 'profile is deleted');
+select pg_temp.check(not exists (select 1 from public.questions where title = 'Lotus question from F'), 'their posts are deleted');
+select pg_temp.check(not exists (select 1 from public.memberships where user_id = '00000000-0000-0000-0000-000000000006'), 'their memberships are deleted');
+set role authenticated;
+-- G rejoins and is approved, so E is the only leader with a member left: E must hand over first.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select public.join_community(current_setting('test.lotus_code'), 'L3', '7');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.decide_owner(id, true) from public.list_pending_owners();
+select pg_temp.expect_error($$select public.leave_community(current_setting('test.lotus')::uuid)$$, 'the last leader cannot leave members behind');
+select pg_temp.expect_error($$select public.delete_my_account()$$, 'the last leader cannot delete their account before handing over');
 
 select pg_temp.act_as('');
 set role anon;
