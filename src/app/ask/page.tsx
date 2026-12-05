@@ -19,7 +19,7 @@ type QuestionRow = {
 
 export default async function AskPage({ searchParams }: PageProps<"/ask">) {
   const [{ supabase, isLeader, community }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
-  const [trades, topics] = await Promise.all([getTrades(supabase), getTopics(supabase)]);
+  const [trades, topics] = await Promise.all([getTrades(supabase), getTopics(supabase, community.kind)]);
   const topic = topics.find((tp) => tp.slug === sp.topic);
 
   let query = supabase

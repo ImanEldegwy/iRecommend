@@ -43,7 +43,7 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
       .returns<Answer[]>(),
     supabase.from("workers").select("id, name, phone").is("merged_into", null).order("name").limit(500),
     getTrades(supabase),
-    getTopics(supabase),
+    getTopics(supabase, community.kind),
   ]);
   // Hidden posts are only shown to admins, not to their authors or anyone else.
   if (!question || (question.status === "hidden" && !isAdmin)) notFound();

@@ -185,7 +185,8 @@ insert into public.questions (id, trade_id, title, body) values
   ('20000000-0000-0000-0000-000000000001', 7, 'Anyone know a good AC technician?', 'My split unit is leaking water.');
 insert into public.questions (id, topic_id, title) values
   ('20000000-0000-0000-0000-000000000002', (select id from public.topics where slug = 'health'), 'Good pediatrician near the compound?');
-select pg_temp.check((select count(*) from public.topics) = 9, 'members read the list of topics');
+select pg_temp.check((select count(*) from public.topics where 'compound' = any (kinds)) = 9, 'members read the list of topics');
+select pg_temp.expect_error($$insert into public.questions (topic_id, title) values ((select id from public.topics where slug = 'school_exams'), 'Exam dates?')$$, 'a compound cannot use a school topic');
 select pg_temp.check((select t.slug from public.questions q join public.topics t on t.id = q.topic_id
                       where q.id = '20000000-0000-0000-0000-000000000002') = 'health', 'a question can have a topic');
 select pg_temp.expect_error($$insert into public.topics (slug, name_ar, name_en, icon) values ('x', 'x', 'x', 'x')$$, 'members cannot add topics');
@@ -401,6 +402,13 @@ select public.decide_owner(id, true) from public.list_pending_owners();
 select pg_temp.check((select count(*) from public.memberships m join public.communities c on c.id = m.community_id
   where c.name = 'Kingdom School' and m.status = 'verified') = 4, 'many parents of one class and a teacher with no class are all approved');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+update public.profiles set current_community_id = (select id from public.communities where name = 'Kingdom School') where id = auth.uid();
+insert into public.questions (topic_id, title) values ((select id from public.topics where slug = 'school_exams'), 'When are the mid-year exams?');
+select pg_temp.check((select c.name from public.questions q join public.communities c on c.id = q.community_id
+  where q.title = 'When are the mid-year exams?') = 'Kingdom School', 'a parent asks with a school topic');
+insert into public.questions (topic_id, title) values ((select id from public.topics where slug = 'other'), 'Anything else works in a school');
+select pg_temp.expect_error($$insert into public.questions (topic_id, title) values ((select id from public.topics where slug = 'cars'), 'Car mechanic?')$$, 'a school cannot use compound topics');
+select pg_temp.expect_error($$update public.questions set topic_id = (select id from public.topics where slug = 'pets') where title = 'When are the mid-year exams?'$$, 'nor move a question to one');
 select pg_temp.expect_error($$select public.join_community('palm123', 'B9', '', null, 'owner')$$, 'compounds still need a unit number');
 select pg_temp.expect_error($$select public.join_community('palm123', 'B9', '1', null, 'parent')$$, 'a parent does not fit a compound');
 
