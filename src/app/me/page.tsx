@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { placeLabel } from "@/lib/places";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
 import { signOut } from "@/app/actions";
@@ -34,7 +35,7 @@ export default async function MePage() {
         <p className="text-sm text-muted">{email}</p>
         <p className="text-sm text-muted" dir="ltr">{displayPhone(profile.phone)}</p>
         <p className="text-sm text-muted">
-          {t.me.community}: <span dir="auto">{community.name}</span> · {t.admin.unit(community.building, community.unit_number)}
+          {t.me.community}: <span dir="auto">{community.name}</span> · {placeLabel(t, community.kind, community, true)}
         </p>
         <p className="pt-1 text-sm font-semibold text-accent">
           ✓ {community.role === "leader" ? t.communities.leader : t.me.status[community.status]}

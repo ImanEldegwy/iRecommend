@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { placeLabel } from "@/lib/places";
 import { notFound } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
@@ -8,7 +9,7 @@ import { deleteEvent, setEventCancelled, setEventHidden } from "../actions";
 import { whenLabel } from "../event-card";
 
 export default async function EventPage({ params }: PageProps<"/events/[id]">) {
-  const [{ supabase, userId, isLeader }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
+  const [{ supabase, userId, isLeader, community }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { data: ev } = await supabase.from("events").select(EVENT_FIELDS).eq("id", id).maybeSingle<CommunityEvent>();
   if (!ev) notFound();
@@ -48,7 +49,7 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
               <p className="whitespace-pre-line" dir="auto">{ev.how_to_help}</p>
             </div>
           )}
-          <p className="text-xs text-muted">✓ {e.by(ev.author?.full_name.split(" ")[0] ?? "", ev.member?.building ?? "")}</p>
+          <p className="text-xs text-muted">✓ {e.by(ev.author?.full_name.split(" ")[0] ?? "", placeLabel(t, community.kind, ev.member))}</p>
         </div>
       </article>
 

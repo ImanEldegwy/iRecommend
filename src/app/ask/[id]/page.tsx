@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { placeLabel } from "@/lib/places";
 import { notFound } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
@@ -7,7 +8,7 @@ import { setPostHidden } from "../actions";
 import { AnswerForm } from "./answer-form";
 
 type Author = { id: string; full_name: string } | null;
-type Member = { building: string } | null;
+type Member = { building: string; member_type: string | null } | null;
 type Question = { id: string; title: string; body: string | null; trade_id: number | null; topic_id: number | null; status: string; created_at: string; author: Author; member: Member };
 type Answer = { id: string; body: string; status: string; created_at: string; author: Author; member: Member; worker: { id: string; name: string } | null };
 
@@ -24,19 +25,19 @@ function HideButton({ kind, id, questionId, hidden, label }: { kind: "question" 
 }
 
 export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
-  const [{ supabase, isLeader, userId }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
+  const [{ supabase, isLeader, userId, community }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const isAdmin = isLeader;
 
   const [{ data: question }, { data: answerData }, { data: workerData }, trades, topics] = await Promise.all([
     supabase
       .from("questions")
-      .select("id, title, body, trade_id, topic_id, status, created_at, author:profiles(id, full_name), member:memberships(building)")
+      .select("id, title, body, trade_id, topic_id, status, created_at, author:profiles(id, full_name), member:memberships(building, member_type)")
       .eq("id", id)
       .maybeSingle<Question>(),
     supabase
       .from("answers")
-      .select("id, body, status, created_at, author:profiles(id, full_name), member:memberships(building), worker:workers(id, name)")
+      .select("id, body, status, created_at, author:profiles(id, full_name), member:memberships(building, member_type), worker:workers(id, name)")
       .eq("question_id", id)
       .order("created_at", { ascending: true })
       .returns<Answer[]>(),
@@ -52,7 +53,7 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
   const answers = (answerData ?? []).filter((a) => isAdmin || a.status !== "hidden");
   const tr = question.trade_id ? trades.find((x) => x.id === question.trade_id) : undefined;
   const tp = question.topic_id ? topics.find((x) => x.id === question.topic_id) : undefined;
-  const who = (a: Author, m: Member) => (a ? t.ask.by(a.full_name.split(" ")[0], m?.building ?? "") : "");
+  const who = (a: Author, m: Member) => (a ? t.ask.by(a.full_name.split(" ")[0], placeLabel(t, community.kind, m)) : "");
 
   return (
     <div className="space-y-4">

@@ -350,6 +350,35 @@ update public.communities set theme = 'crimson' where name = 'Nile Towers';
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 select pg_temp.check((select theme from public.open_community()) = 'sage', 'leaders cannot change another community''s theme');
 
+-- 10c. Community types: schools ask different questions and don't use units
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect_error($$select public.create_community('Wrong school', null, null, 'Grade 5', null, 'school', 'owner')$$, 'an owner does not fit a school');
+select public.create_community('Kingdom School', 'Cairo', null, 'Administration', null, 'school', 'staff');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select kind from public.list_pending_communities() where name = 'Kingdom School') = 'school', 'platform admin sees the kind of a requested community');
+select public.decide_community(id, true) from public.list_pending_communities() where name = 'Kingdom School';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+update public.profiles set current_community_id = (select id from public.communities where name = 'Kingdom School') where id = auth.uid();
+select pg_temp.check((select kind from public.open_community()) = 'school', 'the open community reports its kind');
+select pg_temp.check((select member_type from public.open_community()) = 'staff', 'the leader is staff of the school');
+select set_config('test.school_code', public.my_invite_code(), false);
+select pg_temp.check((select kind from public.community_by_invite(current_setting('test.school_code'))) = 'school', 'the invite shows the kind');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect_error($$select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'tenant')$$, 'a tenant does not fit a school');
+select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'parent', 'Ali');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'parent', 'Laila');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.join_community(current_setting('test.school_code'), 'Science', null, null, 'teacher');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select child_name from public.list_pending_owners() where full_name = 'Owner B') = 'Ali', 'leader sees the child''s name');
+select public.decide_owner(id, true) from public.list_pending_owners();
+select pg_temp.check((select count(*) from public.memberships m join public.communities c on c.id = m.community_id
+  where c.name = 'Kingdom School' and m.status = 'verified') = 4, 'many parents of one class and a teacher with no class are all approved');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect_error($$select public.join_community('palm123', 'B9', '', null, 'owner')$$, 'compounds still need a unit number');
+select pg_temp.expect_error($$select public.join_community('palm123', 'B9', '1', null, 'parent')$$, 'a parent does not fit a compound');
+
 select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');

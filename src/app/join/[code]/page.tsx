@@ -4,8 +4,9 @@ import { getViewer } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { MemberForm } from "@/app/communities/member-form";
 import { memberFormLabels } from "@/app/communities/labels";
+import type { CommunityKind } from "@/lib/places";
 
-type Invite = { id: string; name: string; city: string | null; status: string };
+type Invite = { id: string; name: string; city: string | null; status: string; kind: CommunityKind };
 
 export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
   const [{ supabase, userId, profile }, { t }, { code }] = await Promise.all([getViewer(), getDict(), params]);
@@ -26,10 +27,11 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
         </>
       ) : (
         <>
+          <p className="text-sm font-semibold text-accent">{t.kinds[invite.kind].icon} {t.kinds[invite.kind].name}</p>
           <h1 className="text-2xl font-extrabold" dir="auto">{t.communities.joinWhere(invite.name)}</h1>
           {invite.city && <p className="text-muted" dir="auto">📍 {invite.city}</p>}
           <p className="text-muted">{t.communities.joinNote}</p>
-          <MemberForm mode="join" code={code} needsProfile={!profile} t={memberFormLabels(t, t.communities.askToJoin)} />
+          <MemberForm mode="join" code={code} kind={invite.kind} needsProfile={!profile} t={memberFormLabels(t, t.communities.askToJoin)} />
         </>
       )}
     </div>

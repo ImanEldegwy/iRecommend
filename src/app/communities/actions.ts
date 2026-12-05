@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { COMMUNITY_KINDS, MEMBER_TYPES, type CommunityKind, type MemberType } from "@/lib/places";
 import { revalidatePath } from "next/cache";
 import { requireLogin } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
@@ -33,9 +34,17 @@ export async function saveMembership(_prev: FormState, form: FormData): Promise<
   const { t } = await getDict();
   const { supabase, userId, profile } = await requireLogin();
   const mode = text(form, "mode");
+  const kind = text(form, "kind") as CommunityKind;
+  if (!COMMUNITY_KINDS.includes(kind)) return { error: t.errors.generic };
+  const memberType = text(form, "member_type") as MemberType;
+  if (!MEMBER_TYPES[kind].includes(memberType)) return { error: t.errors.required };
   const building = text(form, "building");
   const unitNumber = text(form, "unit_number");
-  if (!building || !unitNumber) return { error: t.errors.required };
+  const childName = memberType === "parent" ? text(form, "child_name") : "";
+  // Compounds and neighborhoods need both parts of the address; schools need a child's name for parents.
+  if (!building || (kind !== "school" && !unitNumber) || (memberType === "parent" && !childName)) {
+    return { error: t.errors.required };
+  }
 
   if (!profile) {
     const fullName = text(form, "full_name");
@@ -55,6 +64,9 @@ export async function saveMembership(_prev: FormState, form: FormData): Promise<
       p_description: text(form, "description"),
       p_building: building,
       p_unit_number: unitNumber,
+      p_kind: kind,
+      p_member_type: memberType,
+      p_child_name: childName || null,
     });
     if (error) return { error: t.errors.generic };
   } else {
@@ -73,6 +85,8 @@ export async function saveMembership(_prev: FormState, form: FormData): Promise<
       p_building: building,
       p_unit_number: unitNumber,
       p_proof_path: proofPath,
+      p_member_type: memberType,
+      p_child_name: childName || null,
     });
     if (error) return { error: t.communities.codeNotFound };
   }

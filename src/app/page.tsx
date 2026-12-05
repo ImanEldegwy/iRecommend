@@ -175,7 +175,7 @@ export default async function HomePage() {
           <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
             {listings.map((l, i) => (
               <li key={l.id} className={`w-40 shrink-0 snap-start sm:w-auto ${i >= 4 ? "sm:hidden" : ""}`}>
-                <ListingCard listing={l} photo={listingPhotos.get(l.photo_paths[0] ?? "")} t={t} lang={lang} />
+                <ListingCard listing={l} photo={listingPhotos.get(l.photo_paths[0] ?? "")} t={t} lang={lang} kind={community.kind} />
               </li>
             ))}
           </ul>

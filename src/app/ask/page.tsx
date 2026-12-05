@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { placeLabel } from "@/lib/places";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
 import { getTopics, getTrades, tradeName } from "@/lib/data";
@@ -12,18 +13,18 @@ type QuestionRow = {
   status: string;
   last_activity_at: string;
   author: { full_name: string } | null;
-  member: { building: string } | null;
+  member: { building: string; member_type: string | null } | null;
   answers: { count: number }[];
 };
 
 export default async function AskPage({ searchParams }: PageProps<"/ask">) {
-  const [{ supabase, isLeader }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const [{ supabase, isLeader, community }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
   const [trades, topics] = await Promise.all([getTrades(supabase), getTopics(supabase)]);
   const topic = topics.find((tp) => tp.slug === sp.topic);
 
   let query = supabase
     .from("questions")
-    .select("id, title, trade_id, topic_id, status, last_activity_at, author:profiles(full_name), member:memberships(building), answers(count)")
+    .select("id, title, trade_id, topic_id, status, last_activity_at, author:profiles(full_name), member:memberships(building, member_type), answers(count)")
     .order("last_activity_at", { ascending: false })
     .limit(50);
   // Hidden questions are only listed for admins; hidden answers are never counted.
@@ -61,7 +62,7 @@ export default async function AskPage({ searchParams }: PageProps<"/ask">) {
                 <p className="text-xs text-muted">
                   {tp && `${tp.icon} ${tradeName(tp, lang)} · `}
                   {tr && `${tr.icon} ${tradeName(tr, lang)} · `}
-                  {q.author && t.ask.by(q.author.full_name.split(" ")[0], q.member?.building ?? "")} · {formatDate(q.last_activity_at, lang, true)}
+                  {q.author && t.ask.by(q.author.full_name.split(" ")[0], placeLabel(t, community.kind, q.member))} · {formatDate(q.last_activity_at, lang, true)}
                 </p>
                 <p className={`text-sm font-semibold ${count ? "text-accent" : "text-muted"}`}>💬 {t.ask.answers(count)}</p>
                 {q.status === "hidden" && <p className="text-xs font-semibold text-danger">{t.ask.hidden}</p>}

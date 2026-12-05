@@ -1,4 +1,5 @@
 import { requireAdmin, THEMES, type Theme } from "@/lib/auth";
+import { COMMUNITY_KINDS, placeLabel } from "@/lib/places";
 import { getDict, formatDate } from "@/lib/i18n";
 import { displayPhone, whatsappLink } from "@/lib/validation";
 import Link from "next/link";
@@ -49,6 +50,8 @@ type Pending = {
   proof_path: string | null;
   requested_at: string | null;
   unit_verified_count: number;
+  member_type: string | null;
+  child_name: string | null;
 };
 
 export default async function AdminPage() {
@@ -58,7 +61,7 @@ export default async function AdminPage() {
     supabase.rpc("list_pending_reviews"),
     getTrades(supabase),
     supabase.rpc("my_invite_code"),
-    supabase.from("communities").select("name, city, description, theme").eq("id", community.id).maybeSingle(),
+    supabase.from("communities").select("name, city, description, theme, kind").eq("id", community.id).maybeSingle(),
   ]);
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
@@ -109,6 +112,23 @@ export default async function AdminPage() {
             <textarea className="field" id="c_description" name="description" rows={3} maxLength={1000} defaultValue={details?.description ?? ""} />
           </div>
           <fieldset>
+            <legend className="label">{t.kinds.title}</legend>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {COMMUNITY_KINDS.map((k) => (
+                <label
+                  key={k}
+                  className="flex cursor-pointer items-start gap-2 rounded-xl border border-border p-3 has-[:checked]:border-accent has-[:checked]:ring-2 has-[:checked]:ring-accent/30"
+                >
+                  <input type="radio" name="kind" value={k} defaultChecked={(details?.kind ?? "compound") === k} className="mt-1" />
+                  <span>
+                    <span className="block text-sm font-bold">{t.kinds[k].icon} {t.kinds[k].name}</span>
+                    <span className="block text-xs text-muted">{t.kinds[k].hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
             <legend className="label">{t.admin.themeTitle}</legend>
             <p className="hint mb-2 mt-0">{t.admin.themeHint}</p>
             <div className="grid gap-2 sm:grid-cols-3">
@@ -145,7 +165,7 @@ export default async function AdminPage() {
             <p className="text-sm text-muted">
               {tradeById.get(r.trade_id)?.icon} {tradeName(tradeById.get(r.trade_id), lang)} · {formatDate(r.job_date, lang)}
             </p>
-            <p className="text-sm font-semibold">{t.admin.reviewBy(r.author_name, r.author_building)}</p>
+            <p className="text-sm font-semibold">{t.admin.reviewBy(r.author_name, placeLabel(t, community.kind, { building: r.author_building }))}</p>
             {r.author_review_count > 1 && <p className="text-xs text-muted">{t.admin.earlierReviews(r.author_review_count)}</p>}
             {r.edited_at && <p className="text-xs font-semibold text-danger">✎ {t.admin.edited}</p>}
           </div>
@@ -193,8 +213,8 @@ export default async function AdminPage() {
         <article key={p.id} className="card space-y-3">
           <div>
             <p className="text-lg font-bold">{p.full_name}</p>
-            <p className="text-sm">{t.admin.unit(p.building, p.unit_number)}</p>
-            {p.unit_verified_count > 0 && (
+            <p className="text-sm">{placeLabel(t, community.kind, p, true)}</p>
+            {community.kind === "compound" && p.unit_verified_count > 0 && (
               <p className="text-sm font-semibold text-danger">
                 ⚠️ {p.unit_verified_count} {lang === "ar" ? "حساب موثق بالفعل لهذه الوحدة" : "verified account(s) already on this unit"}
               </p>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { placeLabel } from "@/lib/places";
 import { notFound } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
@@ -8,7 +9,7 @@ import { deleteListing, setListingHidden, setListingStatus } from "../actions";
 import { priceLabel } from "../listing-card";
 
 export default async function ListingPage({ params }: PageProps<"/market/[id]">) {
-  const [{ supabase, userId, isLeader }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
+  const [{ supabase, userId, isLeader, community }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { data: listing } = await supabase.from("listings").select(LISTING_FIELDS).eq("id", id).maybeSingle<Listing>();
   if (!listing) notFound();
@@ -51,7 +52,7 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
         {listing.condition && <p className="text-sm font-semibold">{m.condition}: {m.conditions[listing.condition]}</p>}
         {listing.description && <p className="whitespace-pre-line" dir="auto">{listing.description}</p>}
         <p className="text-xs text-muted">
-          ✓ {m.by(listing.seller?.full_name.split(" ")[0] ?? "", listing.member?.building ?? "")} · {formatDate(listing.created_at, lang, true)}
+          ✓ {m.by(listing.seller?.full_name.split(" ")[0] ?? "", placeLabel(t, community.kind, listing.member))} · {formatDate(listing.created_at, lang, true)}
         </p>
       </article>
 
