@@ -146,6 +146,41 @@ select pg_temp.check((select review_count from public.worker_trade_stats) = 6, '
 select pg_temp.check((select hire_again_pct from public.worker_trade_stats) = 50, 'hire-again share per owner');
 select pg_temp.check((select typical_amount_egp from public.worker_trade_stats) = 3000, 'typical amount = median of 6 amounts');
 
+-- 4a. Data consistency: duplicates, fixing a recommendation, merging, editing my place
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.check((select match from public.similar_workers('AHMED  the Plumber')) = 'name', 'a similar name is found');
+select pg_temp.check((select match from public.similar_workers('Someone', '01222222222')) = 'phone', 'the same phone is found');
+select pg_temp.check(not exists (select 1 from public.similar_workers('Mona', '01999999999')), 'a different person is not flagged');
+select pg_temp.expect_error($$select public.update_worker('10000000-0000-0000-0000-000000000001', 'Hacked', '01222222222', array[1])$$, 'only the person who added it or a leader can fix it');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.update_worker('10000000-0000-0000-0000-000000000001', 'Ahmed the plumber', '01222222223', array[1, 2]);
+select pg_temp.check((select phone from public.workers where id = '10000000-0000-0000-0000-000000000001') = '01222222223', 'the person who added it fixes the phone');
+select pg_temp.check((select count(*) from public.worker_trades where worker_id = '10000000-0000-0000-0000-000000000001') = 2, 'and adds a category');
+select public.update_worker('10000000-0000-0000-0000-000000000001', 'Ahmed the plumber', '01222222222', array[2]);
+select pg_temp.check(exists (select 1 from public.worker_trades where worker_id = '10000000-0000-0000-0000-000000000001' and trade_id = 1), 'a category with reviews is kept');
+insert into public.workers (id, name, phone) values ('10000000-0000-0000-0000-0000000000d1', 'Ahmed plumber copy', '01222222299');
+insert into public.worker_trades values ('10000000-0000-0000-0000-0000000000d1', 3);
+select pg_temp.expect_error($$select public.update_worker('10000000-0000-0000-0000-0000000000d1', 'Copy', '01222222222', array[3])$$, 'cannot take another recommendation''s phone');
+select pg_temp.expect_error($$select public.merge_workers('10000000-0000-0000-0000-0000000000d1', '10000000-0000-0000-0000-000000000001')$$, 'members cannot merge');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.merge_workers('10000000-0000-0000-0000-0000000000d1', '10000000-0000-0000-0000-000000000001');
+select pg_temp.check((select merged_into from public.workers where id = '10000000-0000-0000-0000-0000000000d1') = '10000000-0000-0000-0000-000000000001', 'leader merges a duplicate');
+select pg_temp.check(exists (select 1 from public.worker_trades where worker_id = '10000000-0000-0000-0000-000000000001' and trade_id = 3), 'the duplicate''s categories move over');
+select pg_temp.check(not exists (select 1 from public.similar_workers('Ahmed plumber copy') where id = '10000000-0000-0000-0000-0000000000d1'), 'merged recommendations are not suggested');
+select public.update_worker('10000000-0000-0000-0000-000000000001', 'Ahmed the plumber', '01222222222', array[1]);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.update_my_membership('B1', '7', 'owner');
+reset role;
+select pg_temp.check((select unit_number from public.memberships where user_id = '00000000-0000-0000-0000-000000000001' and community_id = 'c0000000-0000-0000-0000-000000000001') = '7', 'members update their place');
+select pg_temp.check(exists (select 1 from public.audit_log where action = 'update_place'), 'a change of place is logged');
+set role authenticated;
+select pg_temp.expect_error($$select public.update_my_membership('B1', '', 'owner')$$, 'a compound unit is required');
+select pg_temp.expect_error($$select public.update_my_membership('B1', '7', 'parent')$$, 'member type must fit the community');
+reset role;
+delete from public.workers where id = '10000000-0000-0000-0000-0000000000d1';
+delete from public.worker_trades where worker_id = '10000000-0000-0000-0000-000000000001' and trade_id = 3;
+set role authenticated;
+
 -- 4b. An author's edit goes back for approval; a rejection carries a note
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
 update public.reviews set description = description || ' Update: fixed now.' where author_id = auth.uid();

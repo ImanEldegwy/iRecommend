@@ -7,6 +7,9 @@ import { setTextSize, signOut } from "@/app/actions";
 import { displayPhone } from "@/lib/validation";
 import { Stars } from "@/components/stars";
 import { DeleteAccount } from "@/components/delete-account";
+import { FormError } from "@/components/form-error";
+import { MEMBER_TYPES } from "@/lib/places";
+import { updateMyDetails } from "./actions";
 
 type MyReview = {
   id: string;
@@ -19,8 +22,8 @@ type MyReview = {
   worker: { name: string } | null;
 };
 
-export default async function MePage() {
-  const [{ supabase, userId, profile, email, community }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
+export default async function MePage({ searchParams }: PageProps<"/me">) {
+  const [{ supabase, userId, profile, email, community }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
   const { data } = await supabase
     .from("reviews")
     .select("id, worker_id, trade_id, job_date, rating_overall, status, moderation_note, worker:workers(name)")
@@ -52,6 +55,62 @@ export default async function MePage() {
           {t.communities.title}
         </Link>
       </section>
+
+      <details id="details" className="card" open={Boolean(sp.saved || sp.error)}>
+        <summary className="cursor-pointer font-bold">✎ {t.me.editTitle}</summary>
+        <form action={updateMyDetails} className="mt-3 space-y-3">
+          <p className="text-sm text-muted">{t.me.editHint}</p>
+          <div>
+            <label className="label" htmlFor="full_name">{t.me.fullName}</label>
+            <input className="field" id="full_name" name="full_name" required minLength={2} maxLength={100} defaultValue={profile.full_name} dir="auto" />
+          </div>
+          <div>
+            <label className="label" htmlFor="phone">{t.me.phone}</label>
+            <input className="field" id="phone" name="phone" required inputMode="tel" dir="ltr" defaultValue={displayPhone(profile.phone)} />
+          </div>
+          <fieldset>
+            <legend className="label">{t.me.memberType}</legend>
+            <div className="flex flex-wrap gap-2">
+              {MEMBER_TYPES[community.kind].map((mt) => (
+                <label key={mt} className="cursor-pointer">
+                  <input type="radio" name="member_type" value={mt} required defaultChecked={community.member_type === mt} className="peer sr-only" />
+                  <span className="inline-block rounded-full border border-border bg-surface px-3 py-1.5 text-sm font-semibold peer-checked:border-accent peer-checked:bg-accent-soft peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
+                    {t.kinds.memberTypes[mt]}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="label" htmlFor="building">{t.kinds[community.kind].building}</label>
+              <input className="field" id="building" name="building" required maxLength={40} defaultValue={community.building} dir="auto" />
+            </div>
+            <div>
+              <label className="label" htmlFor="unit_number">{t.kinds[community.kind].unit}</label>
+              <input className="field" id="unit_number" name="unit_number" maxLength={20} required={community.kind === "compound"} defaultValue={community.unit_number ?? ""} dir="auto" />
+            </div>
+          </div>
+          {community.kind === "school" && (
+            <>
+              <div>
+                <label className="label" htmlFor="child_name">{t.kinds.childName}</label>
+                <input className="field" id="child_name" name="child_name" maxLength={80} defaultValue={community.child_name ?? ""} dir="auto" />
+                <p className="mt-1 text-xs text-muted">{t.kinds.childHint}</p>
+              </div>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="guardian_consent" value="yes" className="mt-1 size-4 shrink-0 accent-accent" />
+                <span>{t.privacy.guardian}</span>
+              </label>
+            </>
+          )}
+          {sp.error && (
+            <FormError message={sp.error === "phone" ? t.errors.phone : sp.error === "guardian" ? t.privacy.guardianRequired : sp.error === "name" || sp.error === "unit" ? t.errors.required : t.errors.generic} />
+          )}
+          {sp.saved && <p role="status" className="text-sm font-semibold text-accent">✓ {t.me.saved}</p>}
+          <button className="btn w-full">{t.me.save}</button>
+        </form>
+      </details>
 
       <section className="card space-y-3">
         <div>

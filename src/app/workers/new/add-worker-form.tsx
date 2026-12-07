@@ -6,6 +6,7 @@ import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import type { Dict } from "@/lib/i18n";
 import { addWorker } from "./actions";
+import { displayPhone } from "@/lib/validation";
 
 type TradeGroup = { label: string; trades: { id: number; label: string }[] };
 
@@ -43,6 +44,26 @@ export function AddWorkerForm({ t, groups }: { t: Dict["addWorker"]; groups: Tra
         </div>
       </fieldset>
       <FormError message={state?.error} />
+      {state?.similar && state.similar.length > 0 && (
+        <div role="alert" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
+          <p className="font-bold">{t.similarTitle}</p>
+          <ul className="space-y-1.5">
+            {state.similar.map((w) => (
+              <li key={w.id}>
+                <Link href={`/workers/${w.id}`} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 font-semibold">
+                  <span dir="auto">{w.name}</span>
+                  <span className="text-xs text-muted" dir="ltr">{displayPhone(w.phone)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm">{t.similarHint}</p>
+          <label className="flex items-start gap-2 text-sm font-semibold">
+            <input type="checkbox" name="confirm_new" value="1" required className="mt-1 size-4 shrink-0 accent-accent" />
+            <span>{t.notTheSame}</span>
+          </label>
+        </div>
+      )}
       {state?.existingId && (
         <Link href={`/workers/${state.existingId}`} className="btn-ghost w-full">
           {t.openExisting}: {state.existingName}
