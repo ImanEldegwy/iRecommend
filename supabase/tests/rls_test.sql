@@ -279,6 +279,32 @@ select pg_temp.expect_error($$insert into public.events (kind, title) values ('e
 select pg_temp.expect_error($$insert into public.events (kind, title, starts_at, author_id) values ('event', 'Not mine', now(), '00000000-0000-0000-0000-000000000004')$$, 'cannot post as someone else');
 select pg_temp.expect_error($$insert into public.events (kind, title, link_url) values ('campaign', 'Bad link', 'javascript:alert(1)')$$, 'links must be https');
 select pg_temp.expect_error($$insert into public.events (kind, title, photo_path) values ('campaign', 'Stolen photo', '00000000-0000-0000-0000-000000000004/x.jpg')$$, 'cannot use another person''s photo');
+-- Approval: a member's post waits for a leader.
+select pg_temp.check((select count(*) from public.events where status = 'pending') = 2, 'members'' new posts wait for approval');
+select pg_temp.expect_error($$update public.events set status = 'visible' where id = '40000000-0000-0000-0000-000000000001'$$, 'authors cannot approve their own post');
+select pg_temp.expect_error($$select public.decide_event('40000000-0000-0000-0000-000000000001', true)$$, 'members cannot approve events');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check((select count(*) from public.events) = 0, 'neighbors do not see posts waiting for approval');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select count(*) from public.events where status = 'pending') = 2, 'leaders see posts waiting for approval');
+select public.decide_event('40000000-0000-0000-0000-000000000001', true);
+select public.decide_event('40000000-0000-0000-0000-000000000002', true, 'Thanks!');
+select pg_temp.expect_error($$select public.decide_event('40000000-0000-0000-0000-000000000002', false)$$, 'a post is decided once');
+select pg_temp.check((select status from public.events where id = '40000000-0000-0000-0000-000000000002') = 'visible', 'approved post is live');
+insert into public.events (id, kind, title) values ('40000000-0000-0000-0000-0000000000a1', 'campaign', 'Leader drive');
+select pg_temp.check((select status from public.events where id = '40000000-0000-0000-0000-0000000000a1') = 'visible', 'leaders'' posts go live at once');
+delete from public.events where id = '40000000-0000-0000-0000-0000000000a1';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.events (id, kind, title) values ('40000000-0000-0000-0000-0000000000b1', 'campaign', 'Will be rejected');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.decide_event('40000000-0000-0000-0000-0000000000b1', false, 'Not for this community');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.check(not exists (select 1 from public.events where id = '40000000-0000-0000-0000-0000000000b1'), 'neighbors do not see rejected posts');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.check((select decision_note from public.events where id = '40000000-0000-0000-0000-0000000000b1') = 'Not for this community', 'author sees why it was rejected');
+select pg_temp.expect_error($$update public.events set status = 'visible' where id = '40000000-0000-0000-0000-0000000000b1'$$, 'authors cannot undo a rejection');
+select pg_temp.expect_error($$update public.events set decision_note = 'ok' where id = '40000000-0000-0000-0000-0000000000b1'$$, 'authors cannot edit the leader''s note');
+delete from public.events where id = '40000000-0000-0000-0000-0000000000b1';
 update public.events set status = 'cancelled' where id = '40000000-0000-0000-0000-000000000001';
 select pg_temp.check((select status from public.events where id = '40000000-0000-0000-0000-000000000001') = 'cancelled', 'author cancels their event');
 select pg_temp.expect_error($$update public.events set status = 'hidden' where id = '40000000-0000-0000-0000-000000000002'$$, 'authors cannot hide posts');
@@ -297,6 +323,8 @@ select pg_temp.check((select count(*) from public.events) = 1, 'hidden campaign 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 insert into public.events (id, kind, title, starts_at, children_allowed, requires_ticket, ticket_price_egp, capacity) values
   ('40000000-0000-0000-0000-000000000003', 'event', 'Jazz night', now() + interval '5 days', false, true, 200, 3);
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.decide_event('40000000-0000-0000-0000-000000000003', true);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 select pg_temp.expect_error($$select public.rsvp_event('40000000-0000-0000-0000-000000000003', 'going', 1, 1)$$, 'children cannot come to an adults-only event');
 select pg_temp.check(length(public.rsvp_event('40000000-0000-0000-0000-000000000003', 'going', 2, 0)) = 6, 'booking tickets gives a 6-letter code');
@@ -577,6 +605,8 @@ select pg_temp.expect_error($$update public.listings set photo_paths = array['00
 -- Event guests: phone numbers only if the guest shares them
 select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
 insert into public.events (id, kind, title, starts_at) values ('e0000000-0000-0000-0000-0000000000ee', 'event', 'Lotus bazaar', now() + interval '7 days');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.decide_event('e0000000-0000-0000-0000-0000000000ee', true);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
 select public.rsvp_event('e0000000-0000-0000-0000-0000000000ee', 'going');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000007');

@@ -4,11 +4,12 @@ import { displayPhone } from "@/lib/validation";
 import { EventForm } from "./event-form";
 
 export default async function NewEventPage({ searchParams }: PageProps<"/events/new">) {
-  const [{ userId, profile }, { t }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const [{ userId, profile, isLeader }, { t }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
   const e = t.events;
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <h1 className="text-2xl font-extrabold">{e.newTitle}</h1>
+      {!isLeader && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">⏳ {e.approvalHint}</p>}
       <EventForm
         userId={userId}
         phone={profile?.phone ? displayPhone(profile.phone) : ""}

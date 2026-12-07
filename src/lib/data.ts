@@ -94,6 +94,7 @@ export type CommunityEvent = {
   link_url: string | null;
   photo_path: string | null;
   status: string;
+  decision_note: string | null;
   created_at: string;
   author_id: string;
   author: { full_name: string } | null;
@@ -106,7 +107,15 @@ export type CommunityEvent = {
 };
 
 export const EVENT_FIELDS =
-  "id, kind, title, description, location, starts_at, ends_at, how_to_help, contact_phone, link_url, photo_path, status, created_at, author_id, children_allowed, requires_ticket, ticket_price_egp, capacity, ticket_info, author:profiles!events_author_id_fkey(full_name), member:memberships(building, member_type)";
+  "id, kind, title, description, location, starts_at, ends_at, how_to_help, contact_phone, link_url, photo_path, status, decision_note, created_at, author_id, children_allowed, requires_ticket, ticket_price_egp, capacity, ticket_info, author:profiles!events_author_id_fkey(full_name), member:memberships(building, member_type)";
+
+/** Events and campaigns waiting for a leader's approval: all of them for leaders, your own for members. */
+export async function getPendingEvents(supabase: SupabaseClient, userId: string, isLeader: boolean) {
+  let q = supabase.from("events").select(EVENT_FIELDS).in("status", isLeader ? ["pending"] : ["pending", "rejected"]);
+  if (!isLeader) q = q.eq("author_id", userId);
+  const { data } = await q.order("created_at", { ascending: true }).limit(50).returns<CommunityEvent[]>();
+  return data ?? [];
+}
 
 /** Upcoming events (soonest first) and running campaigns (newest first) in the open community. */
 export async function getActiveEvents(supabase: SupabaseClient, includeHidden: boolean) {

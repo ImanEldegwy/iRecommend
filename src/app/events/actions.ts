@@ -134,3 +134,17 @@ export async function setTicketPaid(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath(`/events/${id}`);
 }
+
+/** Leaders approve a member's event or campaign (it goes live) or reject it (only the author sees it). */
+export async function decideEvent(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = text(form, "event_id");
+  const { error } = await supabase.rpc("decide_event", {
+    p_event_id: id,
+    p_approve: text(form, "decision") === "approve",
+    p_note: text(form, "note").slice(0, 500) || null,
+  });
+  if (error) throw new Error(error.message);
+  refresh(id);
+  revalidatePath("/admin");
+}
