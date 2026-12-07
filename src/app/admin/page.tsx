@@ -7,7 +7,7 @@ import { getTrades, signPhotos, tradeName } from "@/lib/data";
 import { formatNumber } from "@/lib/i18n";
 import { RatingBar, Stars } from "@/components/stars";
 import { headers } from "next/headers";
-import { decideOwner, decideReview, newInviteLink, updateCommunity } from "./actions";
+import { changeMember, decideOwner, decideReview, newInviteLink, resolveReport, updateCommunity } from "./actions";
 
 /** Preview colors for each theme: hero, accent, soft accent, background. */
 const THEME_SWATCHES: Record<Theme, string[]> = {
@@ -40,6 +40,50 @@ type PendingReview = {
   author_review_count: number;
 };
 
+type Reported = {
+  kind: "question" | "answer" | "listing" | "event" | "review";
+  target_id: string;
+  title: string | null;
+  author_name: string | null;
+  reports: number;
+  reasons: string[];
+  hidden: boolean;
+  last_reported_at: string;
+  link_id: string;
+};
+
+const REPORT_PATH: Record<Reported["kind"], string> = {
+  question: "/ask/",
+  answer: "/ask/",
+  listing: "/market/",
+  event: "/events/",
+  review: "/workers/",
+};
+
+/**
+ * Ownership proofs are kept 30 days after a leader decides (privacy policy). Whenever a leader opens
+ * this page, older ones of their community are deleted from storage and forgotten.
+ */
+async function clearExpiredProofs(supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"]) {
+  const { data } = await supabase.rpc("expired_proofs");
+  const paths = ((data ?? []) as { proof_path: string }[]).map((p) => p.proof_path);
+  if (paths.length === 0) return;
+  await supabase.storage.from("proofs").remove(paths);
+  await supabase.rpc("forget_proofs", { p_paths: paths });
+}
+
+type Member = {
+  user_id: string;
+  full_name: string;
+  building: string;
+  unit_number: string | null;
+  member_type: string | null;
+  role: "member" | "leader";
+  status: "verified" | "suspended";
+  joined_at: string;
+  is_founder: boolean;
+};
+
 type Pending = {
   id: string;
   full_name: string;
@@ -55,14 +99,19 @@ type Pending = {
 };
 
 export default async function AdminPage() {
-  const [{ supabase, community }, { t, lang }, h] = await Promise.all([requireAdmin(), getDict(), headers()]);
-  const [{ data }, { data: reviewData }, trades, { data: code }, { data: details }] = await Promise.all([
+  const [{ supabase, community, userId }, { t, lang }, h] = await Promise.all([requireAdmin(), getDict(), headers()]);
+  await clearExpiredProofs(supabase);
+  const [{ data }, { data: reviewData }, trades, { data: code }, { data: details }, { data: memberData }, { data: reportData }] = await Promise.all([
     supabase.rpc("list_pending_owners"),
     supabase.rpc("list_pending_reviews"),
     getTrades(supabase),
     supabase.rpc("my_invite_code"),
     supabase.from("communities").select("name, city, description, theme, kind").eq("id", community.id).maybeSingle(),
+    supabase.rpc("list_members"),
+    supabase.rpc("list_reports"),
   ]);
+  const reported = (reportData ?? []) as Reported[];
+  const members = (memberData ?? []) as Member[];
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   const inviteLink = `${proto}://${host}/join/${code ?? ""}`;
@@ -155,7 +204,34 @@ export default async function AdminPage() {
         </form>
       </details>
 
-      <h1 className="pt-2 text-2xl font-extrabold">{t.admin.reviewsTitle}</h1>
+      <h1 className="pt-2 text-2xl font-extrabold">⚑ {t.privacy.reportsTitle}</h1>
+      {reported.length === 0 && <p className="card text-muted">{t.privacy.noReports}</p>}
+      {reported.map((r) => (
+        <article key={`${r.kind}-${r.target_id}`} className="card space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-muted">{t.privacy.kinds[r.kind]} · {r.author_name}</p>
+              <p className="font-bold" dir="auto">{r.title}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-bold text-danger">{t.privacy.reportCount(r.reports)}</span>
+          </div>
+          {r.hidden && <p className="text-xs font-semibold text-danger">{t.privacy.hiddenNow}</p>}
+          {r.reasons.length > 0 && (
+            <ul className="list-disc space-y-0.5 ps-5 text-sm text-muted">
+              {r.reasons.slice(0, 5).map((reason, i) => <li key={i} dir="auto">{reason}</li>)}
+            </ul>
+          )}
+          <form action={resolveReport} className="grid grid-cols-3 gap-2">
+            <input type="hidden" name="kind" value={r.kind} />
+            <input type="hidden" name="id" value={r.target_id} />
+            <Link href={`${REPORT_PATH[r.kind]}${r.link_id}`} className="btn-ghost text-center">{t.privacy.view}</Link>
+            <button name="decision" value="keep" className="btn-ghost">{t.privacy.keep}</button>
+            <button name="decision" value="hide" className="btn-ghost text-danger">{t.privacy.hideIt}</button>
+          </form>
+        </article>
+      ))}
+
+      <h1 className="pt-4 text-2xl font-extrabold">{t.admin.reviewsTitle}</h1>
       {reviews.length === 0 && <p className="card text-muted">{t.admin.noReviews}</p>}
       {reviews.map((r) => (
         <article key={r.id} className="card space-y-3">
@@ -240,6 +316,48 @@ export default async function AdminPage() {
           </form>
         </article>
       ))}
+
+      <h2 className="pt-4 text-2xl font-extrabold">👥 {t.privacy.membersTitle}</h2>
+      <p className="text-sm text-muted">{t.privacy.membersIntro}</p>
+      {members.length === 0 && <p className="card text-muted">{t.privacy.noMembers}</p>}
+      <div className="space-y-2">
+        {members.map((m) => (
+          <details key={m.user_id} className="card">
+            <summary className="flex cursor-pointer items-center justify-between gap-2">
+              <span>
+                <span className="font-bold">{m.full_name}</span>
+                <span className="block text-xs text-muted">
+                  {placeLabel(t, community.kind, m, true)}
+                </span>
+              </span>
+              <span className="flex shrink-0 gap-1 text-xs font-semibold">
+                {m.is_founder && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">{t.privacy.founder}</span>}
+                {m.role === "leader" && !m.is_founder && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">{t.communities.leader}</span>}
+                {m.status === "suspended" && <span className="rounded-full bg-danger/10 px-2 py-0.5 text-danger">{t.privacy.suspended}</span>}
+              </span>
+            </summary>
+            {m.user_id !== userId && !m.is_founder && (
+              <form action={changeMember} className="mt-3 space-y-2">
+                <input type="hidden" name="user_id" value={m.user_id} />
+                <input className="field" name="note" maxLength={500} placeholder={t.privacy.reasonPlaceholder} />
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {m.status === "suspended" ? (
+                    <button name="action" value="reinstate" className="btn">{t.privacy.reinstate}</button>
+                  ) : (
+                    <>
+                      <button name="action" value={m.role === "leader" ? "step_down" : "make_leader"} className="btn-ghost">
+                        {m.role === "leader" ? t.privacy.stepDown : t.privacy.makeLeader}
+                      </button>
+                      <button name="action" value="suspend" className="btn-ghost text-danger">{t.privacy.suspend}</button>
+                    </>
+                  )}
+                  <button name="action" value="remove" className="btn-ghost text-danger">{t.privacy.remove}</button>
+                </div>
+              </form>
+            )}
+          </details>
+        ))}
+      </div>
     </div>
   );
 }

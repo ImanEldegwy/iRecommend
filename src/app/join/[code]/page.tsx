@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getViewer } from "@/lib/auth";
+import { getViewer, needsConsent } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { MemberForm } from "@/app/communities/member-form";
 import { memberFormLabels } from "@/app/communities/labels";
@@ -11,9 +11,10 @@ type Invite = { id: string; name: string; city: string | null; status: string; k
 export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
   const [{ supabase, userId, profile }, { t }, { code }] = await Promise.all([getViewer(), getDict(), params]);
   if (!userId) redirect(`/login?next=/join/${encodeURIComponent(code.toLowerCase())}`);
+  if (needsConsent(profile)) redirect("/consent");
   const { data: invite } = await supabase.rpc("community_by_invite", { p_code: code }).maybeSingle<Invite>();
   const { data: mine } = invite && profile ? await supabase.rpc("my_communities") : { data: [] };
-  const already = invite && ((mine ?? []) as { id: string; status: string }[]).find((c) => c.id === invite.id && c.status !== "rejected");
+  const already = invite && ((mine ?? []) as { id: string; status: string }[]).find((c) => c.id === invite.id && c.status !== "rejected" && c.status !== "former");
 
   return (
     <div className="mx-auto max-w-md space-y-4">

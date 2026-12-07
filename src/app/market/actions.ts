@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireVerified } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { latinDigits, normalizeEgyptMobile, text } from "@/lib/validation";
+import { removeMyOrphanFiles } from "@/lib/storage-cleanup";
 
 export type ListingState = { error?: string } | undefined;
 
@@ -38,9 +39,11 @@ export async function createListing(_prev: ListingState, form: FormData): Promis
     })
     .select("id")
     .single();
+  if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error || !data) return { error: t.errors.generic };
   revalidatePath("/market");
   revalidatePath("/");
+  await removeMyOrphanFiles(supabase);
   redirect(`/market/${data.id}`);
 }
 
@@ -74,7 +77,8 @@ export async function setListingHidden(form: FormData) {
   const { supabase } = await requireAdmin();
   const id = text(form, "id");
   const hidden = text(form, "hidden") === "1";
-  const { error } = await supabase.from("listings").update({ status: hidden ? "hidden" : "available" }).eq("id", id);
+  // Through the logged function, so every hide and show is in the audit log.
+  const { error } = await supabase.rpc("set_post_status", { p_kind: "listing", p_id: id, p_hidden: hidden });
   if (error) throw new Error(error.message);
   revalidatePath("/market");
   revalidatePath(`/market/${id}`);

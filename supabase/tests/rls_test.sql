@@ -10,8 +10,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000004', 'd@example.com');
 
 -- First admin is created by hand, as documented in the README.
-insert into public.profiles (id, full_name, phone, building, unit_number, role, status)
-values ('00000000-0000-0000-0000-00000000000a', 'Admin', '01000000000', 'B1', '1', 'admin', 'verified');
+insert into public.profiles (id, full_name, phone, building, unit_number, role, status, consented_at, consent_version)
+values ('00000000-0000-0000-0000-00000000000a', 'Admin', '01000000000', 'B1', '1', 'admin', 'verified', now(), '2026-12');
 -- The first community and its leader (in production, the migration moves today's data into it).
 insert into public.communities (id, name, status, invite_code, created_by)
 values ('c0000000-0000-0000-0000-000000000001', 'Palm Compound', 'active', 'palm123', '00000000-0000-0000-0000-00000000000a');
@@ -33,6 +33,11 @@ exception when others then
   raise notice 'ok  %  (%)', label, sqlerrm;
 end $$;
 
+-- Invite codes are hidden from members, so tests read them with the owner's rights.
+create or replace function pg_temp.code_of(cname text) returns text language sql security definer as $$
+  select invite_code from public.communities where name = cname;
+$$;
+
 create or replace function pg_temp.check(cond boolean, label text) returns void language plpgsql as $$
 begin
   if not cond then raise exception 'FAIL: %', label; end if;
@@ -43,7 +48,8 @@ set role authenticated;
 
 -- 1. Owners sign up as pending
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
-insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner A', '01111111111');
+select pg_temp.expect_error($$insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner A', '01111111111')$$, 'signing up needs consent to the privacy policy');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Owner A', '01111111111', now(), '2026-12');
 select public.join_community('PALM123 ', 'B7', '12');
 select pg_temp.expect_error($$select public.join_community('nope', 'B7', '12')$$, 'unknown invite code is refused');
 select pg_temp.expect_error($$update public.memberships set status = 'verified' where user_id = auth.uid()$$, 'member cannot verify themselves');
@@ -58,13 +64,13 @@ select pg_temp.expect_error($$insert into public.workers (name, phone) values ('
 select pg_temp.expect_error($$select public.decide_owner(auth.uid(), true)$$, 'owner cannot approve themselves');
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
-insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner B', '01111111112');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Owner B', '01111111112', now(), '2026-12');
 select public.join_community('palm123', 'B7', '12');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
-insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner C', '01111111113');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Owner C', '01111111113', now(), '2026-12');
 select public.join_community('palm123', 'B7', '12');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
-insert into public.profiles (id, full_name, phone) values (auth.uid(), 'Owner D', '01111111114');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Owner D', '01111111114', now(), '2026-12');
 select public.join_community('palm123', 'B9', '3');
 
 -- 2. One admin approval is enough; max 2 accounts per unit
@@ -318,7 +324,7 @@ select pg_temp.expect_error($$select * from public.list_pending_communities()$$,
 select public.create_community('Nile Towers', 'Cairo', 'Our towers', 'T1', '501');
 select pg_temp.check((select community_status from public.my_communities() where name = 'Nile Towers') = 'pending', 'new community waits for approval');
 select pg_temp.expect_error($$select public.decide_community((select id from public.communities where name = 'Nile Towers'), true)$$, 'requester cannot approve their own community');
-select pg_temp.check((select count(*) from public.community_by_invite((select invite_code from public.communities where name = 'Nile Towers'))) = 0, 'pending community cannot be joined');
+select pg_temp.check((select count(*) from public.community_by_invite(pg_temp.code_of('Nile Towers'))) = 0, 'pending community cannot be joined');
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 select pg_temp.check((select count(*) from public.list_pending_communities()) = 1, 'platform admin lists the waiting community');
 select public.decide_community(id, true) from public.list_pending_communities();
@@ -391,9 +397,9 @@ select set_config('test.school_code', public.my_invite_code(), false);
 select pg_temp.check((select kind from public.community_by_invite(current_setting('test.school_code'))) = 'school', 'the invite shows the kind');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
 select pg_temp.expect_error($$select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'tenant')$$, 'a tenant does not fit a school');
-select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'parent', 'Ali');
+select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'parent', 'Ali', true);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
-select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'parent', 'Laila');
+select public.join_community(current_setting('test.school_code'), 'Grade 5', 'B', null, 'parent', 'Laila', true);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select public.join_community(current_setting('test.school_code'), 'Science', null, null, 'teacher');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
@@ -412,6 +418,210 @@ select pg_temp.expect_error($$update public.questions set topic_id = (select id 
 select pg_temp.expect_error($$select public.join_community('palm123', 'B9', '', null, 'owner')$$, 'compounds still need a unit number');
 select pg_temp.expect_error($$select public.join_community('palm123', 'B9', '1', null, 'parent')$$, 'a parent does not fit a compound');
 
+
+-- Privacy and member management (security review H2, H3, H5)
+reset role;
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-000000000005', 'e@example.com'),
+  ('00000000-0000-0000-0000-000000000006', 'f@example.com'),
+  ('00000000-0000-0000-0000-000000000007', 'g@example.com');
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Founder E', '01111111115', now(), '2026-12');
+select pg_temp.expect_error($$select public.create_community('Child school', null, null, 'Grade 1', 'A', 'school', 'parent', 'Omar')$$, 'a child''s name needs guardian consent');
+select public.create_community('Lotus Towers', 'Giza', null, 'L1', '1');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.decide_community((select id from public.communities where name = 'Lotus Towers'), true);
+select set_config('test.lotus', (select id::text from public.communities where name = 'Lotus Towers'), false);
+select set_config('test.lotus_code', pg_temp.code_of('Lotus Towers'), false);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Member F', '01111111116', now(), '2026-12');
+select public.join_community(current_setting('test.lotus_code'), 'L2', '5');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Member G', '01111111117', now(), '2026-12');
+select public.join_community(current_setting('test.lotus_code'), 'L3', '7');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+update public.profiles set current_community_id = current_setting('test.lotus')::uuid where id = auth.uid();
+select public.decide_owner(id, true) from public.list_pending_owners();
+select pg_temp.check((select count(*) from public.list_members()) = 3, 'leader lists the members');
+select pg_temp.check((select is_founder from public.list_members() where full_name = 'Founder E'), 'founder is marked');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+update public.profiles set current_community_id = current_setting('test.lotus')::uuid where id = auth.uid();
+insert into public.questions (topic_id, title) values ((select id from public.topics where slug = 'other'), 'Lotus question from F');
+select pg_temp.expect_error($$select * from public.list_members()$$, 'members cannot list members');
+select pg_temp.expect_error($$select public.set_member_status('00000000-0000-0000-0000-000000000007', 'suspend')$$, 'members cannot suspend others');
+select pg_temp.expect_error($$update public.profiles set consented_at = null where id = auth.uid()$$, 'consent cannot be edited directly');
+select public.accept_terms('2026-12');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect_error($$select public.set_member_status(auth.uid(), 'suspend')$$, 'a leader cannot suspend themselves');
+select public.set_member_status('00000000-0000-0000-0000-000000000006', 'suspend', 'Spam');
+select pg_temp.check((select status from public.list_members() where full_name = 'Member F') = 'suspended', 'member is suspended');
+select pg_temp.check((select count(*) from public.audit_log where action = 'suspend_member') = 1, 'suspension is logged');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.check(public.current_community() is null, 'a suspended member has no open community');
+select pg_temp.check((select count(*) from public.questions) = 0, 'a suspended member sees no posts');
+select pg_temp.expect_error($$select public.join_community(current_setting('test.lotus_code'), 'L2', '5')$$, 'a suspended member cannot ask to rejoin');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.set_member_status('00000000-0000-0000-0000-000000000006', 'reinstate');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+update public.profiles set current_community_id = current_setting('test.lotus')::uuid where id = auth.uid();
+select pg_temp.check(public.current_community() = current_setting('test.lotus')::uuid, 'a reinstated member is back in');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.set_member_role('00000000-0000-0000-0000-000000000007', true);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+update public.profiles set current_community_id = current_setting('test.lotus')::uuid where id = auth.uid();
+select pg_temp.expect_error($$select public.set_member_status('00000000-0000-0000-0000-000000000005', 'remove')$$, 'the founder cannot be removed');
+select pg_temp.expect_error($$select public.set_member_role('00000000-0000-0000-0000-000000000005', false)$$, 'the founder cannot be stepped down');
+select public.set_member_status('00000000-0000-0000-0000-000000000006', 'remove');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.check(public.current_community() is null, 'a removed member loses access');
+select public.join_community(current_setting('test.lotus_code'), 'L2', '5');
+select pg_temp.check((select status from public.memberships where user_id = auth.uid() and community_id = current_setting('test.lotus')::uuid) = 'pending',
+  'a removed member can ask to join again');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check((select count(*) from public.communities_needing_leader()) = 0, 'founder can go: another leader remains');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select public.leave_community(current_setting('test.lotus')::uuid);
+select pg_temp.check(public.current_community() is null, 'leaving closes the community');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check((select count(*) from public.list_members()) = 1, 'a member who left is off the list');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select public.leave_community(current_setting('test.lotus')::uuid);
+select pg_temp.check((select status from public.memberships where user_id = auth.uid() and community_id = current_setting('test.lotus')::uuid) = 'former',
+  'withdrawing a request after rejoining keeps the old posts as a former member');
+
+-- Delete account: F (one question, no leadership) can go; it all disappears.
+select public.delete_my_account();
+reset role;
+select pg_temp.check(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-000000000006'), 'account is deleted');
+select pg_temp.check(not exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-000000000006'), 'profile is deleted');
+select pg_temp.check(not exists (select 1 from public.questions where title = 'Lotus question from F'), 'their posts are deleted');
+select pg_temp.check(not exists (select 1 from public.memberships where user_id = '00000000-0000-0000-0000-000000000006'), 'their memberships are deleted');
+set role authenticated;
+-- G rejoins and is approved, so E is the only leader with a member left: E must hand over first.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select public.join_community(current_setting('test.lotus_code'), 'L3', '7');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.decide_owner(id, true) from public.list_pending_owners();
+select pg_temp.expect_error($$select public.leave_community(current_setting('test.lotus')::uuid)$$, 'the last leader cannot leave members behind');
+select pg_temp.expect_error($$select public.delete_my_account()$$, 'the last leader cannot delete their account before handing over');
+
+
+-- Limits, reports, guest phones and proof retention (security review M1, M2, M5, M6, L6, L7)
+reset role;
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-000000000008', 'h@example.com'),
+  ('00000000-0000-0000-0000-000000000009', 'i@example.com');
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Member H', '01111111118', now(), '2026-12');
+select public.join_community(current_setting('test.lotus_code'), 'L8', '8', '00000000-0000-0000-0000-000000000008/proof.pdf');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+insert into public.profiles (id, full_name, phone, consented_at, consent_version) values (auth.uid(), 'Member I', '01111111119', now(), '2026-12');
+select public.join_community(current_setting('test.lotus_code'), 'L9', '9');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.decide_owner(id, true) from public.list_pending_owners();
+reset role;
+update public.profiles set current_community_id = current_setting('test.lotus')::uuid
+  where id in ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000009');
+set role authenticated;
+
+-- Daily limits
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into public.questions (topic_id, title) select (select id from public.topics where slug = 'other'), 'Limit question ' || g from generate_series(1, 10) g;
+select pg_temp.expect_error($$insert into public.questions (topic_id, title) values ((select id from public.topics where slug = 'other'), 'Question eleven')$$, 'an 11th question in a day is refused');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+insert into public.questions (topic_id, title) select (select id from public.topics where slug = 'other'), 'Leader question ' || g from generate_series(1, 11) g;
+select pg_temp.check((select count(*) from public.questions where title like 'Leader question %') = 11, 'leaders are not limited');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into storage.objects (bucket_id, name) select 'listing-photos', '00000000-0000-0000-0000-000000000007/' || g || '.jpg' from generate_series(1, 60) g;
+select pg_temp.expect_error($$insert into storage.objects (bucket_id, name) values ('listing-photos', '00000000-0000-0000-0000-000000000007/61.jpg')$$, 'a 61st upload in a day is refused');
+
+-- Reports and automatic hiding
+insert into public.listings (id, title, contact_phone) values ('a0000000-0000-0000-0000-0000000000aa', 'Suspicious sofa', '01001234567');
+select pg_temp.expect_error($$select public.report_post('listing', 'a0000000-0000-0000-0000-0000000000aa', 'mine')$$, 'cannot report your own post');
+select pg_temp.expect_error($$insert into public.reports (community_id, kind, target_id, reporter_id) values (current_setting('test.lotus')::uuid, 'listing', 'a0000000-0000-0000-0000-0000000000aa', auth.uid())$$, 'reports are written only through report_post');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+select public.report_post('listing', 'a0000000-0000-0000-0000-0000000000aa', 'Scam');
+select public.report_post('listing', 'a0000000-0000-0000-0000-0000000000aa', 'Scam again');
+select pg_temp.expect_error($$select * from public.list_reports()$$, 'members cannot list reports');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select public.report_post('listing', 'a0000000-0000-0000-0000-0000000000aa', null);
+select pg_temp.check((select count(*) from public.listings where id = 'a0000000-0000-0000-0000-0000000000aa') = 1, 'two reports do not hide a post');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.report_post('listing', 'a0000000-0000-0000-0000-0000000000aa', 'Leader agrees');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select pg_temp.check((select count(*) from public.listings where id = 'a0000000-0000-0000-0000-0000000000aa') = 0, 'three reporters hide the post from members');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check((select reports from public.list_reports() where target_id = 'a0000000-0000-0000-0000-0000000000aa') = 3, 'leaders see the report count');
+select pg_temp.check((select hidden from public.list_reports() where target_id = 'a0000000-0000-0000-0000-0000000000aa'), 'leaders see it was hidden');
+select public.resolve_reports('listing', 'a0000000-0000-0000-0000-0000000000aa', false);
+select pg_temp.check((select status from public.listings where id = 'a0000000-0000-0000-0000-0000000000aa') = 'available', 'a leader can keep a reported post');
+select pg_temp.check((select count(*) from public.list_reports()) = 0, 'keeping it clears its reports');
+select pg_temp.check((select count(*) from public.audit_log where action = 'show_post' and target_table = 'listing') = 1, 'showing a post is logged');
+select public.set_post_status('listing', 'a0000000-0000-0000-0000-0000000000aa', true);
+select pg_temp.check((select count(*) from public.audit_log where action = 'hide_post' and target_table = 'listing') = 1, 'hiding a listing is logged');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+update public.listings set status = 'available' where id = 'a0000000-0000-0000-0000-0000000000aa';
+reset role;
+select pg_temp.check((select status from public.listings where id = 'a0000000-0000-0000-0000-0000000000aa') = 'hidden', 'the seller cannot undo a hide');
+set role authenticated;
+insert into public.listings (title, contact_phone) values ('Own photo check', '01001234567');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect_error($$update public.listings set photo_paths = array['00000000-0000-0000-0000-000000000005/x.jpg'] where title = 'Own photo check'$$, 'a leader cannot put their photo on someone''s listing');
+
+-- Event guests: phone numbers only if the guest shares them
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into public.events (id, kind, title, starts_at) values ('e0000000-0000-0000-0000-0000000000ee', 'event', 'Lotus bazaar', now() + interval '7 days');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+select public.rsvp_event('e0000000-0000-0000-0000-0000000000ee', 'going');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.check((select phone from public.event_guests('e0000000-0000-0000-0000-0000000000ee') where full_name = 'Member H') is null, 'organizer does not see an unshared number');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check((select phone from public.event_guests('e0000000-0000-0000-0000-0000000000ee') where full_name = 'Member H') is not null, 'leaders still see it');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+select public.set_rsvp_share_phone('e0000000-0000-0000-0000-0000000000ee', true);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.check((select phone from public.event_guests('e0000000-0000-0000-0000-0000000000ee') where full_name = 'Member H') = '01111111118', 'organizer sees a shared number');
+
+-- Proofs are cleared 30 days after the decision
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check((select count(*) from public.expired_proofs()) = 0, 'a fresh proof is kept');
+reset role;
+update public.memberships set decided_at = now() - interval '31 days' where user_id = '00000000-0000-0000-0000-000000000008';
+set role authenticated;
+select pg_temp.check((select proof_path from public.expired_proofs()) = '00000000-0000-0000-0000-000000000008/proof.pdf', 'leaders find proofs older than 30 days');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.check((select count(*) from public.expired_proofs()) = 0, 'members do not');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select public.forget_proofs(array['00000000-0000-0000-0000-000000000008/proof.pdf']);
+reset role;
+select pg_temp.check((select proof_path from public.memberships where user_id = '00000000-0000-0000-0000-000000000008') is null, 'the proof is forgotten');
+set role authenticated;
+
+-- Batch 3: invite codes are for leaders only
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect_error($$select invite_code from public.communities$$, 'members cannot read invite codes');
+select pg_temp.check((select count(*) from public.communities where name = 'Lotus Towers') = 1, 'members still see their community');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.check(public.my_invite_code() is not null, 'leaders get the invite code');
+
+-- Leftover uploads
+reset role;
+insert into storage.objects (bucket_id, name, created_at) values
+  ('listing-photos', '00000000-0000-0000-0000-000000000007/old-unused.jpg', now() - interval '2 days'),
+  ('listing-photos', '00000000-0000-0000-0000-000000000007/new-unused.jpg', now()),
+  ('listing-photos', '00000000-0000-0000-0000-000000000007/in-use.jpg', now() - interval '2 days'),
+  ('listing-photos', '00000000-0000-0000-0000-000000000008/other-person.jpg', now() - interval '2 days');
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into public.listings (title, price_egp, contact_phone, photo_paths) values ('Lamp', 100, '01111111117', array['00000000-0000-0000-0000-000000000007/in-use.jpg']);
+select pg_temp.check((select array_agg(path) from public.my_orphan_files()) = array['00000000-0000-0000-0000-000000000007/old-unused.jpg'], 'only my old unused files are leftovers');
+
 select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.worker_trade_stats$$, 'anonymous visitors cannot read stats');
@@ -419,6 +629,25 @@ select pg_temp.expect_error($$select * from public.questions$$, 'anonymous visit
 select pg_temp.expect_error($$select * from public.listings$$, 'anonymous visitors cannot read listings');
 select pg_temp.expect_error($$select * from public.events$$, 'anonymous visitors cannot read events');
 select pg_temp.expect_error($$select * from public.community_by_invite('palm123')$$, 'anonymous visitors cannot look up invite codes');
+select pg_temp.expect_error($$select id from public.communities$$, 'anonymous visitors cannot list communities');
+select pg_temp.expect_error($$select id from public.trades$$, 'anonymous visitors cannot read trades');
+select pg_temp.expect_error($$select id from public.topics$$, 'anonymous visitors cannot read topics');
+select pg_temp.expect_error($$select * from public.my_orphan_files()$$, 'anonymous visitors cannot call privileged functions');
+select pg_temp.expect_error($$select public.is_admin()$$, 'not even small helpers');
+
+-- Consent history
+reset role;
+select pg_temp.check((select count(*) from public.consent_records where user_id = '00000000-0000-0000-0000-00000000000a') >= 1, 'signing up records the acceptance');
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.accept_terms('2026-12-beta');
+select pg_temp.check((select version from public.consent_records order by id desc limit 1) = '2026-12-beta', 'accepting again records the new version');
+select pg_temp.check(not exists (select 1 from public.consent_records where user_id <> '00000000-0000-0000-0000-000000000001'), 'people only see their own acceptances');
+select pg_temp.expect_error($$insert into public.consent_records (user_id, version) values ('00000000-0000-0000-0000-000000000001', 'fake')$$, 'nobody writes acceptances directly');
+select pg_temp.expect_error($$update public.consent_records set version = 'x'$$, 'nobody edits acceptances');
+select pg_temp.act_as('');
+set role anon;
+select pg_temp.expect_error($$select * from public.consent_records$$, 'anonymous visitors cannot read acceptances');
 
 reset role;
 \echo ALL CHECKS PASSED

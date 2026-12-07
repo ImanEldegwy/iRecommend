@@ -9,9 +9,11 @@ import { deleteEvent, setEventCancelled, setEventHidden, setTicketPaid } from ".
 import { RsvpPanel, type MyAnswer } from "./rsvp-panel";
 import { formatNumber } from "@/lib/i18n";
 import { whenLabel } from "../event-card";
+import { ReportButton } from "@/components/report-button";
+import { reportLabels } from "@/app/report-labels";
 
 type Guest = {
-  user_id: string; full_name: string; phone: string; building: string | null; member_type: string | null;
+  user_id: string; full_name: string; phone: string | null; building: string | null; member_type: string | null;
   status: "going" | "not_going"; adults: number; children: number; ticket_code: string | null; paid: boolean;
 };
 
@@ -141,7 +143,7 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
                       {g.ticket_code && <> · <span className="font-mono font-bold" dir="ltr">{g.ticket_code}</span></>}
                     </span>
                   </span>
-                  {g.status === "going" && (
+                  {g.status === "going" && g.phone && (
                     <a href={whatsappLink(g.phone)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-accent underline" dir="ltr">
                       {displayPhone(g.phone)}
                     </a>
@@ -192,6 +194,8 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
           </div>
         </section>
       )}
+
+      {!mine && <ReportButton kind="event" id={ev.id} path={`/events/${ev.id}`} t={reportLabels(t)} />}
 
       {isLeader && (
         <form action={setEventHidden}>

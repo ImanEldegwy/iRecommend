@@ -3,7 +3,8 @@ import { requireLogin } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
 import { signOut } from "@/app/actions";
 import { displayPhone, whatsappLink } from "@/lib/validation";
-import { decideCommunity, goToInvite, switchCommunity } from "./actions";
+import { decideCommunity, goToInvite, leaveCommunity, switchCommunity } from "./actions";
+import { DeleteAccount } from "@/components/delete-account";
 import { placeLabel, type CommunityKind } from "@/lib/places";
 
 type MyCommunity = {
@@ -38,8 +39,13 @@ type PendingCommunity = {
   child_name: string | null;
 };
 
-export default async function CommunitiesPage() {
-  const [{ supabase, profile }, { t, lang }] = await Promise.all([requireLogin(), getDict()]);
+export default async function CommunitiesPage({ searchParams }: PageProps<"/communities">) {
+  const [{ supabase, profile }, { t, lang }, params] = await Promise.all([requireLogin(), getDict(), searchParams]);
+  const errorMessage =
+    params.error === "last_leader" ? t.privacy.lastLeader
+    : params.error === "needs_leader" ? t.privacy.deleteNeedsLeader
+    : params.error ? t.errors.generic
+    : null;
   const isPlatformAdmin = profile?.role === "admin";
   const [{ data }, { data: pendingData }] = await Promise.all([
     profile ? supabase.rpc("my_communities") : Promise.resolve({ data: [] }),
@@ -64,6 +70,8 @@ export default async function CommunitiesPage() {
         <h1 className="text-2xl font-extrabold">{t.communities.title}</h1>
         <p className="text-sm text-muted">{t.communities.intro}</p>
       </div>
+
+      {errorMessage && <p className="card border-danger/40 text-sm font-semibold text-danger" role="alert">{errorMessage}</p>}
 
       {isPlatformAdmin && pending.length > 0 && (
         <section className="space-y-2">
@@ -102,8 +110,10 @@ export default async function CommunitiesPage() {
         {mine.map((c) => {
           const usable = c.community_status === "active" && c.status === "verified";
           const line = statusLine(c);
+          const canLeave = c.status === "verified" || c.status === "pending";
           return (
-            <article key={c.id} className={`card flex items-center justify-between gap-3 ${c.is_current ? "border-accent" : ""}`}>
+            <article key={c.id} className={`card space-y-2 ${c.is_current ? "border-accent" : ""}`}>
+             <div className="flex items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <p className="font-bold" dir="auto">
                   {t.kinds[c.kind].icon} {c.name}
@@ -125,6 +135,17 @@ export default async function CommunitiesPage() {
                     <button className="btn-ghost shrink-0">{t.communities.open}</button>
                   </form>
                 ))}
+             </div>
+              {canLeave && (
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-muted">{t.privacy.leaveButton}</summary>
+                  <form action={leaveCommunity} className="mt-2 space-y-2">
+                    <input type="hidden" name="community_id" value={c.id} />
+                    <p className="text-muted">{t.privacy.leaveHint}</p>
+                    <button className="btn-ghost w-full text-danger">{t.privacy.leaveConfirm}</button>
+                  </form>
+                </details>
+              )}
             </article>
           );
         })}
@@ -140,6 +161,8 @@ export default async function CommunitiesPage() {
       </section>
 
       <Link href="/communities/new" className="btn-ghost block w-full text-center">{t.communities.createLink}</Link>
+
+      {profile && <DeleteAccount t={t} />}
 
       <form action={signOut} className="text-center">
         <button className="text-sm text-muted underline">{t.signOut}</button>

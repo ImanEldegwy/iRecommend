@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
+import { ConsentCheckboxes } from "@/components/consent-checkboxes";
 import { COMMUNITY_KINDS, MEMBER_TYPES, type CommunityKind, type MemberType } from "@/lib/places";
 import { saveMembership } from "./actions";
 
@@ -28,6 +29,13 @@ export type MemberFormLabels = {
   subject: string;
   department: string;
   proof: string;
+  agree: string;
+  and: string;
+  policy: string;
+  terms: string;
+  guardian: string;
+  beta: string;
+  betaAgree: string;
 };
 
 /**
@@ -171,6 +179,15 @@ export function MemberForm({
           </div>
         )}
       </fieldset>
+
+      {school && memberType === "parent" && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="guardian_consent" value="yes" required className="mt-1 size-4 shrink-0 accent-accent" />
+          <span>{t.guardian}</span>
+        </label>
+      )}
+
+      {needsProfile && <ConsentCheckboxes t={t} />}
 
       <FormError message={state?.error} />
       <button className="btn w-full" disabled={pending}>{t.submit}</button>

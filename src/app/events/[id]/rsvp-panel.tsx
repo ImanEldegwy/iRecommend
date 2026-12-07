@@ -119,7 +119,10 @@ export function RsvpPanel({
           </div>
           {requiresTicket && price > 0 && adults + kids > 0 && <p className="font-extrabold">{total(adults + kids)}</p>}
           <button className="btn w-full" disabled={pending || adults + kids < 1}>{requiresTicket ? t.bookTickets : t.going}</button>
-          {requiresTicket && <p className="hint text-center">{t.sharedWithOrganizer}</p>}
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="share_phone" value="yes" defaultChecked={requiresTicket} className="mt-1 size-4 shrink-0 accent-accent" />
+            <span>{t.sharedWithOrganizer}</span>
+          </label>
         </form>
       )}
       <form action={action}>
