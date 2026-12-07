@@ -8,8 +8,11 @@ import type { Lang } from "@/lib/i18n";
  * without a code change: NEXT_PUBLIC_LEGAL_OPERATOR (company or person) and NEXT_PUBLIC_PRIVACY_EMAIL.
  * Have an Egyptian privacy lawyer review this text before a commercial launch.
  */
-export const LEGAL_VERSION = "2026-12";
-export const LEGAL_UPDATED = "2026-12-06";
+export const LEGAL_VERSION = "2026-12-beta";
+export const LEGAL_UPDATED = "2026-12-07";
+
+import { COPYRIGHT_YEAR } from "@/lib/beta";
+export { BETA, COPYRIGHT_YEAR } from "@/lib/beta";
 
 const operatorName = process.env.NEXT_PUBLIC_LEGAL_OPERATOR;
 const operatorFor = (lang: Lang) => operatorName || (lang === "ar" ? "فريق لمّة" : "the Lamma team");
@@ -202,6 +205,13 @@ export function termsOfUse(lang: Lang): LegalDoc {
           ],
         },
         {
+          title: "الملكية الفكرية",
+          body: [
+            `اسم لمّة وشعارها وتصميمها وبرمجتها وطريقة عملها ونصوصها ملك لـ ${operatorFor("ar")}، ومحمية بقانون حماية حقوق الملكية الفكرية المصري رقم 82 لسنة 2002. © ${COPYRIGHT_YEAR} لمّة. جميع الحقوق محفوظة.`,
+            "ممنوع تنسخ أو تقلد أو تعيد بيع أي جزء من لمّة، أو تحاول تفك برمجتها، أو تستخدم اسمها أو شعارها، من غير إذن مكتوب.",
+          ],
+        },
+        {
           title: "إنهاء الاستخدام",
           body: [
             "تقدر تخرج من أي مجتمع أو تمسح حسابك في أي وقت. وممكن نوقف حساب بيخالف الشروط دي.",
@@ -249,6 +259,13 @@ export function termsOfUse(lang: Lang): LegalDoc {
         ],
       },
       {
+        title: "Intellectual property",
+        body: [
+          `The Lamma name, logo, design, software, features and text belong to ${operatorFor("en")} and are protected by Egypt's Intellectual Property Rights Law No. 82 of 2002. © ${COPYRIGHT_YEAR} Lamma. All rights reserved.`,
+          "You may not copy, imitate or resell any part of Lamma, try to reverse-engineer it, or use its name or logo, without written permission.",
+        ],
+      },
+      {
         title: "Ending",
         body: ["You can leave any community or delete your account at any time. We may suspend an account that breaks these terms."],
       },
@@ -258,6 +275,103 @@ export function termsOfUse(lang: Lang): LegalDoc {
           "Lamma is provided \"as is\". We do our best to keep it available and secure. These terms are governed by the laws of Egypt.",
           contact("en"),
         ],
+      },
+    ],
+  };
+}
+
+/** The confidentiality agreement every tester accepts during private testing (a lightweight NDA). */
+export function betaAgreement(lang: Lang): LegalDoc {
+  if (lang === "ar") {
+    return {
+      title: "اتفاقية المختبرين والسرية",
+      intro: `لمّة لسه في مرحلة اختبار خاصة، وإنت من المدعوين يجربوها قبل ما تتطلق للناس. بقبولك الاتفاقية دي إنت بتتفق مع ${operatorFor("ar")} على الآتي.`,
+      sections: [
+        {
+          title: "المعلومات السرية",
+          body: [
+            "كل اللي بتشوفه في لمّة أثناء الاختبار سري: المميزات والشاشات والتصميم والنصوص والاسم والشعار، وأي خطط أو أفكار بنشاركها معاك.",
+            "متشاركش صور شاشة أو تسجيلات أو وصف للتطبيق أو روابط الدعوة مع أي حد مش من المختبرين، من غير إذن مكتوب مننا.",
+            "متنسخش لمّة أو تبني حاجة شبهها أو مبنية عليها، ومتساعدش حد تاني يعمل كده.",
+            "الكلام ده مش بيشمل معلومات منشورة للناس أصلًا، أو كنت تعرفها قبل الاختبار من مصدر تاني.",
+          ],
+        },
+        {
+          title: "ملاحظاتك",
+          body: [
+            "بنرحب بملاحظاتك وأفكارك. وإنت موافق إننا نستخدمها بحرية عشان نحسّن لمّة، من غير أي مقابل أو التزام عليك أو علينا.",
+          ],
+        },
+        {
+          title: "الملكية",
+          body: [
+            `لمّة وبرمجتها وتصميمها واسمها وشعارها ملك لـ ${operatorFor("ar")}. اشتراكك في الاختبار مش بيديك أي حق فيهم.`,
+          ],
+        },
+        {
+          title: "نسخة تجريبية",
+          body: [
+            "دي نسخة مبكرة: ممكن يكون فيها أخطاء، وممكن مميزات تتغير أو تتشال، وممكن نمسح بيانات الاختبار، وهنبلغك قبلها. متعتمدش عليها في حاجة مهمة.",
+          ],
+        },
+        {
+          title: "المدة",
+          body: [
+            "التزامك بالسرية بيبدأ من وقت قبولك، ويستمر لحد سنتين بعد ما الاختبار يخلص، ما عدا اللي إحنا ننشره للناس قبل كده.",
+            "تقدر توقف الاختبار في أي وقت بمسح حسابك، وإحنا ممكن ننهي الاختبار أو اشتراكك فيه في أي وقت. التزام السرية بيفضل زي ما هو مكتوب فوق.",
+          ],
+        },
+        {
+          title: "القانون",
+          body: [
+            "الاتفاقية دي بيحكمها القانون المصري، ومحاكم القاهرة هي المختصة بأي خلاف.",
+            contact("ar"),
+          ],
+        },
+      ],
+    };
+  }
+  return {
+    title: "Beta tester and confidentiality agreement",
+    intro: `Lamma is in private testing, and you were invited to try it before it is public. By accepting this agreement you agree with ${operatorFor("en")} to the following.`,
+    sections: [
+      {
+        title: "Confidential information",
+        body: [
+          "Everything you see in Lamma during the test is confidential: its features, screens, design, wording, name and logo, and any plans or ideas we share with you.",
+          "Don't share screenshots, recordings, descriptions of the app or invite links with anyone outside the test without our written permission.",
+          "Don't copy Lamma or build anything like it or based on it, and don't help anyone else do so.",
+          "This doesn't cover information that is already public, or that you knew before the test from another source.",
+        ],
+      },
+      {
+        title: "Your feedback",
+        body: [
+          "We welcome your feedback and ideas. You agree that we may use them freely to improve Lamma, with no payment or obligation either way.",
+        ],
+      },
+      {
+        title: "Ownership",
+        body: [
+          `Lamma, its software, design, name and logo belong to ${operatorFor("en")}. Taking part in the test gives you no rights in them.`,
+        ],
+      },
+      {
+        title: "A test version",
+        body: [
+          "This is an early version: it may have bugs, features may change or be removed, and test data may be reset, which we will tell you about first. Don't rely on it for anything important.",
+        ],
+      },
+      {
+        title: "How long it lasts",
+        body: [
+          "Your confidentiality promise starts when you accept and lasts until two years after the test ends, except for anything we make public earlier.",
+          "You can stop testing at any time by deleting your account, and we may end the test or your place in it at any time. The confidentiality promise continues as above.",
+        ],
+      },
+      {
+        title: "Law",
+        body: ["This agreement is governed by the laws of Egypt, and the courts of Cairo decide any dispute.", contact("en")],
       },
     ],
   };

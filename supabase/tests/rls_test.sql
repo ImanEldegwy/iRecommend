@@ -635,5 +635,19 @@ select pg_temp.expect_error($$select id from public.topics$$, 'anonymous visitor
 select pg_temp.expect_error($$select * from public.my_orphan_files()$$, 'anonymous visitors cannot call privileged functions');
 select pg_temp.expect_error($$select public.is_admin()$$, 'not even small helpers');
 
+-- Consent history
+reset role;
+select pg_temp.check((select count(*) from public.consent_records where user_id = '00000000-0000-0000-0000-00000000000a') >= 1, 'signing up records the acceptance');
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.accept_terms('2026-12-beta');
+select pg_temp.check((select version from public.consent_records order by id desc limit 1) = '2026-12-beta', 'accepting again records the new version');
+select pg_temp.check(not exists (select 1 from public.consent_records where user_id <> '00000000-0000-0000-0000-000000000001'), 'people only see their own acceptances');
+select pg_temp.expect_error($$insert into public.consent_records (user_id, version) values ('00000000-0000-0000-0000-000000000001', 'fake')$$, 'nobody writes acceptances directly');
+select pg_temp.expect_error($$update public.consent_records set version = 'x'$$, 'nobody edits acceptances');
+select pg_temp.act_as('');
+set role anon;
+select pg_temp.expect_error($$select * from public.consent_records$$, 'anonymous visitors cannot read acceptances');
+
 reset role;
 \echo ALL CHECKS PASSED

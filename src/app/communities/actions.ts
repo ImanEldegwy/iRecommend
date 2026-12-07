@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireLogin } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptMobile, text } from "@/lib/validation";
-import { LEGAL_VERSION } from "@/lib/legal";
+import { BETA, LEGAL_VERSION } from "@/lib/legal";
 
 export type FormState = { error?: string } | undefined;
 
@@ -56,6 +56,7 @@ export async function saveMembership(_prev: FormState, form: FormData): Promise<
     if (!fullName) return { error: t.errors.required };
     if (!phone) return { error: t.errors.phone };
     if (text(form, "consent") !== "yes") return { error: t.privacy.consentRequired };
+    if (BETA && text(form, "beta") !== "yes") return { error: t.privacy.betaRequired };
     const { error } = await supabase.from("profiles").insert({
       id: userId,
       full_name: fullName,
