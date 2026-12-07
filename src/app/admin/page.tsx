@@ -3,7 +3,9 @@ import { COMMUNITY_KINDS, placeLabel } from "@/lib/places";
 import { getDict, formatDate } from "@/lib/i18n";
 import { displayPhone, whatsappLink } from "@/lib/validation";
 import Link from "next/link";
-import { getTrades, signPhotos, tradeName } from "@/lib/data";
+import { getPendingEvents, getTrades, signPhotos, tradeName } from "@/lib/data";
+import { decideEvent } from "@/app/events/actions";
+import { whenLabel } from "@/app/events/event-card";
 import { formatNumber } from "@/lib/i18n";
 import { RatingBar, Stars } from "@/components/stars";
 import { headers } from "next/headers";
@@ -101,7 +103,7 @@ type Pending = {
 export default async function AdminPage() {
   const [{ supabase, community, userId }, { t, lang }, h] = await Promise.all([requireAdmin(), getDict(), headers()]);
   await clearExpiredProofs(supabase);
-  const [{ data }, { data: reviewData }, trades, { data: code }, { data: details }, { data: memberData }, { data: reportData }] = await Promise.all([
+  const [{ data }, { data: reviewData }, trades, { data: code }, { data: details }, { data: memberData }, { data: reportData }, pendingEvents] = await Promise.all([
     supabase.rpc("list_pending_owners"),
     supabase.rpc("list_pending_reviews"),
     getTrades(supabase),
@@ -109,6 +111,7 @@ export default async function AdminPage() {
     supabase.from("communities").select("name, city, description, theme, kind").eq("id", community.id).maybeSingle(),
     supabase.rpc("list_members"),
     supabase.rpc("list_reports"),
+    getPendingEvents(supabase, userId, true),
   ]);
   const reported = (reportData ?? []) as Reported[];
   const members = (memberData ?? []) as Member[];
@@ -227,6 +230,30 @@ export default async function AdminPage() {
             <Link href={`${REPORT_PATH[r.kind]}${r.link_id}`} className="btn-ghost text-center">{t.privacy.view}</Link>
             <button name="decision" value="keep" className="btn-ghost">{t.privacy.keep}</button>
             <button name="decision" value="hide" className="btn-ghost text-danger">{t.privacy.hideIt}</button>
+          </form>
+        </article>
+      ))}
+
+      <h2 id="events" className="pt-4 text-2xl font-extrabold">🎪 {t.admin.eventsTitle}</h2>
+      {pendingEvents.length === 0 && <p className="card text-muted">{t.admin.noEvents}</p>}
+      {pendingEvents.map((ev) => (
+        <article key={ev.id} className="card space-y-3">
+          <div className="space-y-1">
+            <span className="rounded-full bg-background px-2 py-0.5 text-xs font-bold">{ev.kind === "event" ? t.events.badgeEvent : t.events.badgeCampaign}</span>
+            <p className="text-lg font-bold" dir="auto">{ev.title}</p>
+            <p className="text-sm font-semibold">🗓️ {whenLabel(ev, t, lang)}</p>
+            {ev.location && <p className="text-sm" dir="auto">📍 {ev.location}</p>}
+            <p className="text-sm text-muted">{ev.author?.full_name}</p>
+            {ev.description && <p className="line-clamp-4 whitespace-pre-line text-sm" dir="auto">{ev.description}</p>}
+            <Link href={`/events/${ev.id}`} className="text-sm font-semibold text-accent underline">{t.admin.view}</Link>
+          </div>
+          <form action={decideEvent} className="space-y-2">
+            <input type="hidden" name="event_id" value={ev.id} />
+            <input className="field" name="note" maxLength={500} placeholder={t.admin.rejectNotePlaceholder} />
+            <div className="grid grid-cols-2 gap-2">
+              <button name="decision" value="approve" className="btn">✓ {t.admin.publish}</button>
+              <button name="decision" value="reject" className="btn-ghost text-danger">✕ {t.admin.reject}</button>
+            </div>
           </form>
         </article>
       ))}

@@ -5,7 +5,7 @@ import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { EVENT_FIELDS, getEventCounts, signPhotos, type CommunityEvent } from "@/lib/data";
 import { displayPhone, whatsappLink } from "@/lib/validation";
-import { deleteEvent, setEventCancelled, setEventHidden, setTicketPaid } from "../actions";
+import { decideEvent, deleteEvent, setEventCancelled, setEventHidden, setTicketPaid } from "../actions";
 import { RsvpPanel, type MyAnswer } from "./rsvp-panel";
 import { formatNumber } from "@/lib/i18n";
 import { whenLabel } from "../event-card";
@@ -63,10 +63,26 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
         <div className="space-y-3 p-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-background px-2 py-0.5 text-xs font-bold">{isEvent ? e.badgeEvent : e.badgeCampaign}</span>
-            {ev.status !== "visible" && (
-              <span className="rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-white">{ev.status === "hidden" ? e.hidden : e.cancelled}</span>
+            {ev.status === "pending" ? (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{e.pending}</span>
+            ) : ev.status !== "visible" && (
+              <span className="rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-white">
+                {ev.status === "hidden" ? e.hidden : ev.status === "rejected" ? e.rejected : e.cancelled}
+              </span>
             )}
           </div>
+          {ev.status === "pending" && mine && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">{e.pendingNote}</p>}
+          {ev.status === "rejected" && mine && <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger" dir="auto">{e.rejectedNote(ev.decision_note)}</p>}
+          {ev.status === "pending" && isLeader && (
+            <form action={decideEvent} className="space-y-2 rounded-xl border border-border p-3">
+              <input type="hidden" name="event_id" value={ev.id} />
+              <input className="field" name="note" maxLength={500} placeholder={t.admin.notePlaceholder} />
+              <div className="grid grid-cols-2 gap-2">
+                <button name="decision" value="approve" className="btn">✓ {t.admin.approve}</button>
+                <button name="decision" value="reject" className="btn-ghost text-danger">✕ {t.admin.reject}</button>
+              </div>
+            </form>
+          )}
           <h1 className="text-2xl font-extrabold" dir="auto">{ev.title}</h1>
           <p className="font-semibold">🗓️ {whenLabel(ev, t, lang)}</p>
           {ev.location && <p className="font-semibold" dir="auto">📍 {ev.location}</p>}
@@ -182,11 +198,11 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
         <section className="card flex flex-wrap items-center justify-between gap-3">
           <p className="font-bold">{e.yours}</p>
           <div className="flex flex-wrap gap-2">
-            <form action={setEventCancelled}>
+            {(ev.status === "visible" || ev.status === "cancelled") && <form action={setEventCancelled}>
               <input type="hidden" name="id" value={ev.id} />
               <input type="hidden" name="cancelled" value={ev.status === "cancelled" ? "0" : "1"} />
               <button className="btn-ghost">{ev.status === "cancelled" ? e.restore : e.cancel}</button>
-            </form>
+            </form>}
             <form action={deleteEvent}>
               <input type="hidden" name="id" value={ev.id} />
               <button className="btn-ghost text-danger">{e.delete}</button>
@@ -195,9 +211,9 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
         </section>
       )}
 
-      {!mine && <ReportButton kind="event" id={ev.id} path={`/events/${ev.id}`} t={reportLabels(t)} />}
+      {!mine && ev.status === "visible" && <ReportButton kind="event" id={ev.id} path={`/events/${ev.id}`} t={reportLabels(t)} />}
 
-      {isLeader && (
+      {isLeader && (ev.status === "visible" || ev.status === "hidden") && (
         <form action={setEventHidden}>
           <input type="hidden" name="id" value={ev.id} />
           <input type="hidden" name="hidden" value={ev.status === "hidden" ? "0" : "1"} />

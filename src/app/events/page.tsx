@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
-import { getActiveEvents, getEventCounts, signPhotos } from "@/lib/data";
+import { getActiveEvents, getEventCounts, getPendingEvents, signPhotos } from "@/lib/data";
 import { EventCard } from "./event-card";
 
 export default async function EventsPage({ searchParams }: PageProps<"/events">) {
-  const [{ supabase, isLeader }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const [{ supabase, isLeader, userId }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
   const tab = sp.tab === "campaigns" ? "campaigns" : "events";
-  const { events, campaigns } = await getActiveEvents(supabase, isLeader);
+  const [{ events, campaigns }, waiting] = await Promise.all([
+    getActiveEvents(supabase, isLeader),
+    getPendingEvents(supabase, userId, isLeader),
+  ]);
   const items = tab === "events" ? events : campaigns;
   const [photos, counts] = await Promise.all([
     signPhotos(supabase, items.flatMap((e) => (e.photo_path ? [e.photo_path] : [])), "event-photos"),
@@ -26,6 +29,30 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
         </div>
         <Link href={`/events/new?kind=${tab === "campaigns" ? "campaign" : "event"}`} className="btn shrink-0">＋ {t.events.addButton}</Link>
       </div>
+
+      {isLeader && waiting.length > 0 && (
+        <Link href="/admin#events" className="card flex items-center justify-between gap-2 border-amber-300 bg-amber-50 font-bold text-amber-900">
+          <span>⏳ {t.events.leaderPending(waiting.length)}</span>
+          <span aria-hidden>←</span>
+        </Link>
+      )}
+      {!isLeader && waiting.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="font-bold">⏳ {t.events.myPending}</h2>
+          <ul className="space-y-1">
+            {waiting.map((w) => (
+              <li key={w.id}>
+                <Link href={`/events/${w.id}`} className="card flex items-center justify-between gap-2 py-2.5">
+                  <span className="truncate font-semibold" dir="auto">{w.title}</span>
+                  <span className={`shrink-0 text-xs font-bold ${w.status === "rejected" ? "text-danger" : "text-amber-700"}`}>
+                    {w.status === "rejected" ? t.events.rejected : t.events.pending}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <nav className="flex gap-1 rounded-2xl bg-border/50 p-1">
         <Link href="/events" className={tabClass(tab === "events")}>🎪 {t.events.tabEvents} ({events.length})</Link>
