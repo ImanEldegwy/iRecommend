@@ -5,7 +5,8 @@ import { requireVerified } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptMobile, text } from "@/lib/validation";
 
-export type AddWorkerState = { error?: string; existingId?: string; existingName?: string } | undefined;
+export type Similar = { id: string; name: string; phone: string; match: "phone" | "name" };
+export type AddWorkerState = { error?: string; existingId?: string; existingName?: string; similar?: Similar[] } | undefined;
 
 export async function addWorker(_prev: AddWorkerState, form: FormData): Promise<AddWorkerState> {
   const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
@@ -20,6 +21,13 @@ export async function addWorker(_prev: AddWorkerState, form: FormData): Promise<
   // Same phone = same worker. Point the owner to the existing profile instead of creating a duplicate.
   const { data: existing } = await supabase.from("workers").select("id, name").eq("phone", phone).is("merged_into", null).maybeSingle();
   if (existing) return { error: t.addWorker.duplicate, existingId: existing.id, existingName: existing.name };
+
+  // A similar name (e.g. "أ. محمود السباك" vs "محمود السباك") may be the same person with another number.
+  // Show them first; the member confirms it's someone new to go ahead.
+  if (text(form, "confirm_new") !== "1") {
+    const { data: similar } = await supabase.rpc("similar_workers", { p_name: name, p_phone: phone });
+    if (similar && similar.length > 0) return { similar: similar as Similar[] };
+  }
 
   const { data: worker, error } = await supabase
     .from("workers")

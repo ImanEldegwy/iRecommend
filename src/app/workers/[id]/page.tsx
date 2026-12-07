@@ -31,12 +31,12 @@ type ReviewRow = {
 };
 
 export default async function WorkerPage({ params, searchParams }: PageProps<"/workers/[id]">) {
-  const [{ supabase, community, userId }, { t, lang }, { id }, sp] = await Promise.all([requireVerified(), getDict(), params, searchParams]);
+  const [{ supabase, community, userId, isLeader }, { t, lang }, { id }, sp] = await Promise.all([requireVerified(), getDict(), params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
 
   const { data: worker } = await supabase
     .from("workers")
-    .select("id, name, phone, created_at, merged_into, worker_trades(trade_id)")
+    .select("id, name, phone, created_at, created_by, merged_into, worker_trades(trade_id)")
     .eq("id", id)
     .maybeSingle();
   if (!worker) notFound();
@@ -88,7 +88,15 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
           <p className="text-sm text-muted">
             {workerTradeIds.map((tid: number) => `${tradeById.get(tid)?.icon ?? ""} ${tradeName(tradeById.get(tid), lang)}`).join(" · ")}
           </p>
-          <p className="text-xs text-muted">{t.worker.addedOn(formatDate(worker.created_at, lang, true))}</p>
+          <p className="text-xs text-muted">
+            {t.worker.addedOn(formatDate(worker.created_at, lang, true))}
+            {(isLeader || worker.created_by === userId) && (
+              <>
+                {" · "}
+                <Link href={`/workers/${id}/edit`} className="font-semibold text-accent underline">✎ {t.addWorker.edit}</Link>
+              </>
+            )}
+          </p>
         </div>
         <div className="flex gap-2">
           <a href={`tel:${worker.phone}`} className="btn flex-1" dir="ltr">📞 {displayPhone(worker.phone)}</a>
