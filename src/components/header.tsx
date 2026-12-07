@@ -4,6 +4,7 @@ import { getDict } from "@/lib/i18n";
 import { setLanguage } from "@/app/actions";
 import { TabLink, TopNavLink } from "@/components/nav-link";
 import { LogoMark } from "@/components/logo";
+import { BETA } from "@/lib/beta";
 
 /** Gets the viewer from the layout, which also needs it for the community theme. */
 export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof getViewer>> }) {
@@ -34,7 +35,14 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
           <Link href="/" aria-label={t.appName} className="flex min-w-0 items-center gap-2.5">
             <LogoMark size={38} id="hdr" />
             <span className="flex min-w-0 flex-col">
-              <span className="font-brand text-[1.4rem] font-extrabold leading-none tracking-tight">{t.appName}</span>
+              <span className="flex items-center gap-1.5">
+                <span className="font-brand text-[1.4rem] font-extrabold leading-none tracking-tight">{t.appName}</span>
+                {BETA && (
+                  <span className="rounded-full bg-accent/12 px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide text-accent ring-1 ring-accent/25">
+                    {t.privacy.betaBadge}
+                  </span>
+                )}
+              </span>
               {member && viewer.community && (
                 <span className="truncate text-[11px] font-semibold leading-tight text-muted" dir="auto">
                   {kindIcon} {viewer.community.name}

@@ -5,7 +5,6 @@ import { signOut } from "@/app/actions";
 import { displayPhone, whatsappLink } from "@/lib/validation";
 import { decideCommunity, goToInvite, leaveCommunity, switchCommunity } from "./actions";
 import { DeleteAccount } from "@/components/delete-account";
-import { LegalLinks } from "@/components/legal-links";
 import { placeLabel, type CommunityKind } from "@/lib/places";
 
 type MyCommunity = {
@@ -168,7 +167,6 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
       <form action={signOut} className="text-center">
         <button className="text-sm text-muted underline">{t.signOut}</button>
       </form>
-      <LegalLinks t={t} />
     </div>
   );
 }

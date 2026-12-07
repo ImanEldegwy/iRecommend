@@ -28,5 +28,7 @@ export function memberFormLabels(t: Dict, submit: string): MemberFormLabels {
     policy: t.privacy.policy,
     terms: t.privacy.terms,
     guardian: t.privacy.guardian,
+    beta: t.privacy.beta,
+    betaAgree: t.privacy.betaAgree,
   };
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n";
+import { BETA } from "@/lib/beta";
 
 export function LegalLinks({ t }: { t: Dict }) {
   return (
@@ -7,6 +8,12 @@ export function LegalLinks({ t }: { t: Dict }) {
       <Link href="/privacy" className="underline">{t.privacy.policy}</Link>
       {" · "}
       <Link href="/terms" className="underline">{t.privacy.terms}</Link>
+      {BETA && (
+        <>
+          {" · "}
+          <Link href="/beta" className="underline">{t.privacy.beta}</Link>
+        </>
+      )}
     </p>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Baloo_Bhaijaan_2, Cairo, Roboto } from "next/font/google";
 import { cookies } from "next/headers";
 import { Header } from "@/components/header";
+import { SiteFooter } from "@/components/site-footer";
 import { getDict } from "@/lib/i18n";
 import { canUseApp, getViewer, type Theme } from "@/lib/auth";
 import "./globals.css";
@@ -18,6 +19,8 @@ const THEME_COLOR: Record<Theme, string> = { classic: "#0f766e", crimson: "#2c2a
 export const metadata: Metadata = {
   title: "Lamma · لمّة",
   description: "Your community app: events, a neighbors marketplace, questions and trusted recommendations.",
+  // Private testing: don't let search engines index or preview any page.
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
@@ -29,7 +32,7 @@ export const viewport: Viewport = {
 const TEXT_SIZE: Record<string, string> = { md: "100%", lg: "112.5%", xl: "125%" };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [{ lang }, viewer, jar] = await Promise.all([getDict(), getViewer(), cookies()]);
+  const [{ lang, t }, viewer, jar] = await Promise.all([getDict(), getViewer(), cookies()]);
   const fontSize = TEXT_SIZE[jar.get("textsize")?.value ?? "md"] ?? "100%";
   // Members see their open community's look and feel; everyone else sees the classic one.
   const theme: Theme = canUseApp(viewer.community) ? (viewer.community?.theme ?? "classic") : "classic";
@@ -44,7 +47,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans">
         <meta name="theme-color" content={THEME_COLOR[theme]} />
         <Header viewer={viewer} />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-4 md:pb-10">{children}</main>
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-6 pt-4">{children}</main>
+        <SiteFooter t={t} />
       </body>
     </html>
   );

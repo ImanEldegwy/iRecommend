@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
+import { ConsentCheckboxes } from "@/components/consent-checkboxes";
 import { COMMUNITY_KINDS, MEMBER_TYPES, type CommunityKind, type MemberType } from "@/lib/places";
 import { saveMembership } from "./actions";
 
@@ -34,6 +34,8 @@ export type MemberFormLabels = {
   policy: string;
   terms: string;
   guardian: string;
+  beta: string;
+  betaAgree: string;
 };
 
 /**
@@ -185,17 +187,7 @@ export function MemberForm({
         </label>
       )}
 
-      {needsProfile && (
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="consent" value="yes" required className="mt-1 size-4 shrink-0 accent-accent" />
-          <span>
-            {t.agree}{" "}
-            <Link href="/privacy" target="_blank" className="font-semibold text-accent underline">{t.policy}</Link>{" "}
-            {t.and}{" "}
-            <Link href="/terms" target="_blank" className="font-semibold text-accent underline">{t.terms}</Link>
-          </span>
-        </label>
-      )}
+      {needsProfile && <ConsentCheckboxes t={t} />}
 
       <FormError message={state?.error} />
       <button className="btn w-full" disabled={pending}>{t.submit}</button>
