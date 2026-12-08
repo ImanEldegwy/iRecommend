@@ -108,7 +108,7 @@ export default async function AdminPage() {
     supabase.rpc("list_pending_reviews"),
     getTrades(supabase),
     supabase.rpc("my_invite_code"),
-    supabase.from("communities").select("name, city, description, theme, kind").eq("id", community.id).maybeSingle(),
+    supabase.from("communities").select("name, city, description, theme, kind, share_ratings").eq("id", community.id).maybeSingle(),
     supabase.rpc("list_members"),
     supabase.rpc("list_reports"),
     getPendingEvents(supabase, userId, true),
@@ -163,6 +163,13 @@ export default async function AdminPage() {
             <label className="label" htmlFor="c_description">{t.communities.description}</label>
             <textarea className="field" id="c_description" name="description" rows={3} maxLength={1000} defaultValue={details?.description ?? ""} />
           </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="share_ratings" value="1" defaultChecked={details?.share_ratings ?? true} className="mt-1 size-4 shrink-0 accent-accent" />
+            <span>
+              <span className="font-semibold">{t.admin.shareTitle}</span>
+              <span className="block text-muted">{t.admin.shareHint}</span>
+            </span>
+          </label>
           <fieldset>
             <legend className="label">{t.kinds.title}</legend>
             <div className="grid gap-2 sm:grid-cols-3">

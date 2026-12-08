@@ -144,12 +144,14 @@ const en = {
     edited: "edited",
     notFound: "Not found.",
     starsAfter: "Stars show after 3 neighbors review",
+    elsewhereStars: (avg: string, n: number) => `${avg} ★ from ${n} people in other communities on Lamma`,
+    elsewhereCount: (n: number) => `Also recommended in ${n} other ${n === 1 ? "community" : "communities"} on Lamma`,
   },
 
   addWorker: {
     title: "Recommend someone",
     name: "Name (a person, clinic or shop)",
-    phone: "Their mobile number",
+    phone: "Their phone number (mobile or landline)",
     trades: "What they do (choose at least one)",
     submit: "Add and write a review",
     duplicate: "This phone number is already listed. Here they are:",
@@ -169,6 +171,18 @@ const en = {
     mergeChoose: "Choose the one to keep",
     mergeConfirm: "I checked that they are the same person or place",
     mergeButton: "Merge",
+    linkTitle: "Other communities",
+    linked: "This number is matched with the same provider in other communities, so members here see their stars from elsewhere.",
+    keptApart: "This recommendation is kept apart from other communities.",
+    linkHint: "If several people share this number (an office or a shop), keep it apart so their reviews don't mix.",
+    keepApart: "Keep apart",
+    linkAgain: "Match with other communities again",
+  },
+
+  // Used on the server only (functions can't be passed to client components).
+  providers: {
+    elsewhere: (n: number, name: string) =>
+      `Recommended in ${n} other ${n === 1 ? "community" : "communities"} on Lamma as "${name}". We filled in what they use there; change anything that's different here.`,
   },
 
   review: {
@@ -440,6 +454,8 @@ const en = {
     newLink: "Make a new link (the old one stops working)",
     detailsTitle: "Community details",
     save: "Save",
+    shareTitle: "Share stars with other communities",
+    shareHint: "When on, members of other communities see the star average of providers recommended here (never the reviews or who wrote them), and your members see theirs.",
     themeTitle: "Look and feel",
     themeHint: "Colors, font and style that every member of this community sees.",
     themes: {
@@ -529,6 +545,7 @@ const en = {
     generic: "Something went wrong. Please try again.",
     required: "Please fill in all required fields.",
     phone: "Please enter a valid mobile number.",
+    anyPhone: "Please enter a valid Egyptian mobile or landline number.",
     description: "Please write at least 30 characters.",
     photos: "Please add at least one photo.",
     trades: "Please choose at least one trade.",
@@ -538,6 +555,10 @@ const en = {
 };
 
 export type Dict = typeof en;
+
+function arOtherCommunities(n: number) {
+  return n === 1 ? "مجتمع تاني" : n === 2 ? "مجتمعين تانيين" : `${n} مجتمعات تانية`;
+}
 
 const ar: Dict = {
   appName: "لمّة",
@@ -680,12 +701,14 @@ const ar: Dict = {
     edited: "معدّل",
     notFound: "غير موجود.",
     starsAfter: "تظهر النجوم بعد تقييم 3 جيران",
+    elsewhereStars: (avg: string, n: number) => `${avg} ★ من ${n} أشخاص في مجتمعات تانية على لمّة`,
+    elsewhereCount: (n: number) => `مترشّح كمان في ${arOtherCommunities(n)} على لمّة`,
   },
 
   addWorker: {
     title: "رشّح حد",
     name: "الاسم (شخص أو عيادة أو محل)",
-    phone: "رقم الموبايل",
+    phone: "رقم التليفون (موبايل أو أرضي)",
     trades: "بيعمل إيه؟ (اختر واحدة على الأقل)",
     submit: "أضف واكتب تقييمًا",
     duplicate: "هذا الرقم مسجل بالفعل. ده هو:",
@@ -705,6 +728,17 @@ const ar: Dict = {
     mergeChoose: "اختار اللي هيفضل",
     mergeConfirm: "اتأكدت إنهم نفس الشخص أو المكان",
     mergeButton: "ادمج",
+    linkTitle: "المجتمعات التانية",
+    linked: "الرقم ده مربوط بنفس مقدم الخدمة في مجتمعات تانية، فالأعضاء هنا بيشوفوا نجومه من هناك.",
+    keptApart: "الترشيح ده مفصول عن المجتمعات التانية.",
+    linkHint: "لو الرقم ده بيستخدمه أكتر من شخص (مكتب أو محل)، افصله عشان التقييمات ما تتخلطش.",
+    keepApart: "افصله",
+    linkAgain: "اربطه تاني بالمجتمعات التانية",
+  },
+
+  providers: {
+    elsewhere: (n: number, name: string) =>
+      `مترشّح في ${arOtherCommunities(n)} على لمّة باسم "${name}". ملّينا البيانات اللي بيستخدموها هناك، غيّر أي حاجة مختلفة هنا.`,
   },
 
   review: {
@@ -976,6 +1010,8 @@ const ar: Dict = {
     newLink: "أنشئ رابطًا جديدًا (الرابط القديم سيتوقف)",
     detailsTitle: "بيانات المجتمع",
     save: "حفظ",
+    shareTitle: "شارك النجوم مع المجتمعات التانية",
+    shareHint: "لما يكون مفعّل، أعضاء المجتمعات التانية يشوفوا متوسط نجوم مقدمي الخدمة المترشحين هنا (من غير التقييمات أو أسماء اللي كتبوها)، وأعضاءكم يشوفوا نجومهم.",
     themeTitle: "الشكل والألوان",
     themeHint: "الألوان والخط والطابع الذي يراه كل أعضاء هذا المجتمع.",
     themes: {
@@ -1065,6 +1101,7 @@ const ar: Dict = {
     generic: "حدث خطأ. حاول مرة أخرى.",
     required: "برجاء ملء كل الحقول المطلوبة.",
     phone: "برجاء إدخال رقم موبايل صحيح.",
+    anyPhone: "برجاء إدخال رقم موبايل أو أرضي مصري صحيح.",
     description: "برجاء كتابة 30 حرفًا على الأقل.",
     photos: "برجاء إضافة صورة واحدة على الأقل.",
     trades: "برجاء اختيار حرفة واحدة على الأقل.",

@@ -5,7 +5,7 @@ import { getDict } from "@/lib/i18n";
 import { CATEGORIES, CATEGORY_ICON, getTrades, tradeName } from "@/lib/data";
 import { displayPhone } from "@/lib/validation";
 import { EditWorkerForm } from "./edit-form";
-import { mergeWorker } from "./actions";
+import { mergeWorker, setWorkerLink } from "./actions";
 
 /** The person who added a recommendation, or a leader, fixes its details. Leaders also merge duplicates here. */
 export default async function EditWorkerPage({ params }: PageProps<"/workers/[id]/edit">) {
@@ -13,7 +13,7 @@ export default async function EditWorkerPage({ params }: PageProps<"/workers/[id
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { data: worker } = await supabase
     .from("workers")
-    .select("id, name, phone, created_by, merged_into, worker_trades(trade_id)")
+    .select("id, name, phone, created_by, merged_into, link_provider, worker_trades(trade_id)")
     .eq("id", id)
     .maybeSingle();
   if (!worker) notFound();
@@ -41,6 +41,17 @@ export default async function EditWorkerPage({ params }: PageProps<"/workers/[id
           trades: trades.filter((tr) => (tr.category ?? "home") === c).map((tr) => ({ id: tr.id, label: `${tr.icon} ${tradeName(tr, lang)}` })),
         })).filter((g) => g.trades.length > 0)}
       />
+
+      {isLeader && (
+        <form action={setWorkerLink} className="card space-y-3">
+          <h2 className="font-bold">🤝 {a.linkTitle}</h2>
+          <p className="text-sm">{worker.link_provider ? a.linked : a.keptApart}</p>
+          <p className="text-sm text-muted">{a.linkHint}</p>
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="link" value={worker.link_provider ? "0" : "1"} />
+          <button className="btn-ghost w-full">{worker.link_provider ? a.keepApart : a.linkAgain}</button>
+        </form>
+      )}
 
       {isLeader && (others ?? []).length > 0 && (
         <form action={mergeWorker} className="card space-y-3 border-danger/30">

@@ -22,10 +22,31 @@ export function normalizeEgyptMobile(raw: string): string | null {
   return local ? `+20${local}` : null;
 }
 
-/** For display: +201012345678 -> 0101 234 5678 */
+/**
+ * Normalizes an Egyptian mobile or landline number to +20 and the national number, the same way as
+ * public.normalize_phone() in the database: 01XXXXXXXXX -> +201XXXXXXXXX, 02 2345 6789 -> +20223456789,
+ * 03 456 7890 -> +2034567890. Returns null if it isn't a valid Egyptian number.
+ */
+export function normalizeEgyptPhone(raw: string): string | null {
+  let d = latinDigits(raw).replace(/[^0-9]/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("20") && d.length >= 10 && d.length <= 12) d = d.slice(2);
+  if (d.startsWith("0")) d = d.slice(1);
+  return /^1[0125]\d{8}$/.test(d) || /^[2-9]\d{7,8}$/.test(d) ? `+20${d}` : null;
+}
+
+/** Mobile numbers can be reached on WhatsApp; landlines can't. */
+export function isMobile(phone: string) {
+  return /^\+201\d{9}$/.test(phone);
+}
+
+/** For display: +201012345678 -> 0101 234 5678, +20223456789 -> 02 2345 6789, +2034567890 -> 03 456 7890 */
 export function displayPhone(phone: string) {
   const m = phone.match(/^\+20(\d{10})$/);
-  if (!m) return phone;
+  if (!m) {
+    const land = phone.match(/^\+20(2|3)(\d{3,4})(\d{4})$/) ?? phone.match(/^\+20([4-9]\d)(\d{3})(\d{4})$/);
+    return land ? `0${land[1]} ${land[2]} ${land[3]}` : phone;
+  }
   const local = `0${m[1]}`;
   return `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`;
 }

@@ -1,27 +1,53 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import type { Dict } from "@/lib/i18n";
-import { addWorker } from "./actions";
+import { addWorker, lookupElsewhere, type Elsewhere } from "./actions";
 import { displayPhone } from "@/lib/validation";
 
 type TradeGroup = { label: string; trades: { id: number; label: string }[] };
 
 export function AddWorkerForm({ t, groups }: { t: Dict["addWorker"]; groups: TradeGroup[] }) {
   const [state, action, pending] = useActionState(addWorker, undefined);
+  const formRef = useRef<HTMLFormElement>(null);
+  const lastLookup = useRef("");
+  const [elsewhere, setElsewhere] = useState<Elsewhere>(null);
+
+  // The number may already be recommended in other communities: offer the name and categories they use,
+  // filling only what the member hasn't typed or chosen yet.
+  async function checkElsewhere(phone: string) {
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 8 || digits === lastLookup.current) return;
+    lastLookup.current = digits;
+    const found = await lookupElsewhere(phone);
+    setElsewhere(found);
+    const form = formRef.current;
+    if (!found || !form) return;
+    const name = form.elements.namedItem("name") as HTMLInputElement | null;
+    if (name && !name.value.trim()) name.value = found.name;
+    const boxes = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="trades"]'));
+    if (!boxes.some((b) => b.checked)) {
+      for (const b of boxes) b.checked = found.tradeIds.includes(Number(b.value));
+    }
+  }
 
   return (
-    <form onSubmit={keepFormOnSubmit(action)} className="card space-y-4">
-      <div>
-        <label className="label" htmlFor="name">{t.name}</label>
-        <input className="field" id="name" name="name" required minLength={2} />
-      </div>
+    <form ref={formRef} onSubmit={keepFormOnSubmit(action)} className="card space-y-4">
       <div>
         <label className="label" htmlFor="phone">{t.phone}</label>
-        <input className="field" id="phone" name="phone" required inputMode="tel" dir="ltr" />
+        <input className="field" id="phone" name="phone" required inputMode="tel" dir="ltr" onBlur={(e) => checkElsewhere(e.currentTarget.value)} />
+      </div>
+      {elsewhere && (
+        <p role="status" className="rounded-xl border border-accent bg-accent-soft p-3 text-sm font-semibold">
+          🤝 {elsewhere.message}
+        </p>
+      )}
+      <div>
+        <label className="label" htmlFor="name">{t.name}</label>
+        <input className="field" id="name" name="name" required minLength={2} dir="auto" />
       </div>
       <fieldset>
         <legend className="label">{t.trades}</legend>
