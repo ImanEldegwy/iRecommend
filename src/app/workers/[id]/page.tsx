@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate, formatNumber } from "@/lib/i18n";
 import { getTrades, MIN_REVIEWERS_FOR_STARS, signPhotos, tradeName, type WorkerStats } from "@/lib/data";
-import { displayPhone, whatsappLink } from "@/lib/validation";
+import { displayPhone, isMobile, whatsappLink } from "@/lib/validation";
 import { RatingBar, Stars } from "@/components/stars";
 import { ReportButton } from "@/components/report-button";
 import { reportLabels } from "@/app/report-labels";
@@ -42,9 +42,13 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
   if (!worker) notFound();
   if (worker.merged_into) redirect(`/workers/${worker.merged_into}`);
 
-  const [trades, { data: statsData }] = await Promise.all([
+  const [trades, { data: statsData }, { data: elsewhere }] = await Promise.all([
     getTrades(supabase),
     supabase.from("worker_trade_stats").select("*").eq("worker_id", id),
+    // The same provider in other communities that share: a count, and stars once enough people rated them.
+    supabase
+      .rpc("provider_summary", { p_worker_id: id })
+      .maybeSingle<{ community_count: number; reviewer_count: number | null; overall: number | null }>(),
   ]);
   const stats = (statsData ?? []) as WorkerStats[];
   const workerTradeIds = worker.worker_trades.map((wt: { trade_id: number }) => wt.trade_id);
@@ -97,10 +101,20 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               </>
             )}
           </p>
+          {elsewhere && elsewhere.community_count > 0 && (
+            <p className="mt-1 text-sm font-semibold text-muted">
+              🤝{" "}
+              {elsewhere.overall != null && elsewhere.reviewer_count != null
+                ? t.worker.elsewhereStars(Number(elsewhere.overall).toFixed(1), elsewhere.reviewer_count)
+                : t.worker.elsewhereCount(elsewhere.community_count)}
+            </p>
+          )}
         </div>
         <div className="flex gap-2">
           <a href={`tel:${worker.phone}`} className="btn flex-1" dir="ltr">📞 {displayPhone(worker.phone)}</a>
-          <a href={whatsappLink(worker.phone)} target="_blank" rel="noopener noreferrer" className="btn-ghost">💬 {t.worker.whatsapp}</a>
+          {isMobile(worker.phone) && (
+            <a href={whatsappLink(worker.phone)} target="_blank" rel="noopener noreferrer" className="btn-ghost">💬 {t.worker.whatsapp}</a>
+          )}
         </div>
       </section>
 

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
-import { normalizeEgyptMobile, text } from "@/lib/validation";
+import { normalizeEgyptPhone, text } from "@/lib/validation";
 
 export type Similar = { id: string; name: string; phone: string; match: "phone" | "name" };
 export type AddWorkerState = { error?: string; existingId?: string; existingName?: string; similar?: Similar[] } | undefined;
@@ -12,10 +12,10 @@ export async function addWorker(_prev: AddWorkerState, form: FormData): Promise<
   const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
 
   const name = text(form, "name");
-  const phone = normalizeEgyptMobile(text(form, "phone"));
+  const phone = normalizeEgyptPhone(text(form, "phone"));
   const tradeIds = form.getAll("trades").map(Number).filter((n) => Number.isInteger(n) && n > 0);
   if (name.length < 2) return { error: t.errors.required };
-  if (!phone) return { error: t.errors.phone };
+  if (!phone) return { error: t.errors.anyPhone };
   if (tradeIds.length === 0) return { error: t.errors.trades };
 
   // Same phone = same worker. Point the owner to the existing profile instead of creating a duplicate.
@@ -42,4 +42,15 @@ export async function addWorker(_prev: AddWorkerState, form: FormData): Promise<
   if (tradeError) return { error: t.errors.generic };
 
   redirect(`/workers/${worker.id}/review?trade=${tradeIds[0]}`);
+}
+
+export type Elsewhere = { name: string; tradeIds: number[]; message: string } | null;
+
+/** While adding: is this number already recommended in other communities that share? Never says which. */
+export async function lookupElsewhere(rawPhone: string): Promise<Elsewhere> {
+  const [{ supabase }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
+  const phone = normalizeEgyptPhone(rawPhone);
+  if (!phone) return null;
+  const { data } = await supabase.rpc("provider_elsewhere", { p_phone: phone }).maybeSingle<{ name: string; trade_ids: number[]; community_count: number }>();
+  return data ? { name: data.name, tradeIds: data.trade_ids ?? [], message: t.providers.elsewhere(data.community_count, data.name) } : null;
 }

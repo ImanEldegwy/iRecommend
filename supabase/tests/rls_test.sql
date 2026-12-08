@@ -154,7 +154,7 @@ select pg_temp.check(not exists (select 1 from public.similar_workers('Mona', '0
 select pg_temp.expect_error($$select public.update_worker('10000000-0000-0000-0000-000000000001', 'Hacked', '01222222222', array[1])$$, 'only the person who added it or a leader can fix it');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select public.update_worker('10000000-0000-0000-0000-000000000001', 'Ahmed the plumber', '01222222223', array[1, 2]);
-select pg_temp.check((select phone from public.workers where id = '10000000-0000-0000-0000-000000000001') = '01222222223', 'the person who added it fixes the phone');
+select pg_temp.check((select phone from public.workers where id = '10000000-0000-0000-0000-000000000001') = '+201222222223', 'the person who added it fixes the phone');
 select pg_temp.check((select count(*) from public.worker_trades where worker_id = '10000000-0000-0000-0000-000000000001') = 2, 'and adds a category');
 select public.update_worker('10000000-0000-0000-0000-000000000001', 'Ahmed the plumber', '01222222222', array[2]);
 select pg_temp.check(exists (select 1 from public.worker_trades where worker_id = '10000000-0000-0000-0000-000000000001' and trade_id = 1), 'a category with reviews is kept');
@@ -713,6 +713,101 @@ select pg_temp.expect_error($$update public.consent_records set version = 'x'$$,
 select pg_temp.act_as('');
 set role anon;
 select pg_temp.expect_error($$select * from public.consent_records$$, 'anonymous visitors cannot read acceptances');
+
+-- 11. One provider, many communities
+reset role;
+select pg_temp.check(public.normalize_phone('٠١٠١٢٣٤٥٦٧٨') = '+201012345678', 'Arabic digits are read');
+select pg_temp.check(public.normalize_phone('0020 101-234-5678') = '+201012345678', 'international form is read');
+select pg_temp.check(public.normalize_phone('02 2345 6789') = '+20223456789', 'a Cairo landline is accepted');
+select pg_temp.check(public.normalize_phone('03 456 7890') = '+2034567890', 'an Alexandria landline is accepted');
+select pg_temp.check(public.normalize_phone('12345') is null, 'a short number is refused');
+insert into auth.users (id) select ('00000000-0000-0000-0000-0000000001' || g)::uuid from generate_series(10, 19) g;
+insert into public.profiles (id, full_name, phone, role, status, consented_at, consent_version)
+  select ('00000000-0000-0000-0000-0000000001' || g)::uuid, 'Person ' || g, '0100000' || g || '00', 'owner', 'verified', now(), '2026-12'
+  from generate_series(10, 19) g;
+insert into public.communities (id, name, status, invite_code, share_ratings) values
+  ('c1000000-0000-0000-0000-000000000001', 'Share One', 'active', 'share1', true),
+  ('c1000000-0000-0000-0000-000000000002', 'Share Two', 'active', 'share2', true),
+  ('c1000000-0000-0000-0000-000000000003', 'Share Three', 'active', 'share3', true),
+  ('c1000000-0000-0000-0000-000000000004', 'Keeps To Itself', 'active', 'share4', false);
+-- 110 leads Share One; 111 + 112 + 113 are in Share Two; 114 + 115 in Share Three; 116 in Keeps To Itself.
+insert into public.memberships (community_id, user_id, role, status, building, unit_number) values
+  ('c1000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000110', 'leader', 'verified', 'S1', '1'),
+  ('c1000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000117', 'member', 'verified', 'S1', '2'),
+  ('c1000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000111', 'leader', 'verified', 'S2', '1'),
+  ('c1000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000112', 'member', 'verified', 'S2', '2'),
+  ('c1000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000114', 'leader', 'verified', 'S3', '1'),
+  ('c1000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000115', 'member', 'verified', 'S3', '2'),
+  ('c1000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000116', 'leader', 'verified', 'S4', '1');
+update public.profiles set current_community_id = m.community_id from public.memberships m
+  where m.user_id = profiles.id and m.community_id::text like 'c1000000%';
+set role authenticated;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000111');
+insert into public.workers (id, name, phone) values ('11000000-0000-0000-0000-000000000002', 'Sayed electrician', '0101 234 5678');
+insert into public.worker_trades values ('11000000-0000-0000-0000-000000000002', 2);
+select pg_temp.check((select phone from public.workers where id = '11000000-0000-0000-0000-000000000002') = '+201012345678', 'phones are stored in one form');
+select pg_temp.check(not exists (select 1 from public.provider_elsewhere('01012345678')), 'nothing elsewhere yet');
+select pg_temp.expect_error($$insert into public.workers (name, phone) values ('Bad number', '12345')$$, 'a wrong number is refused');
+select pg_temp.expect_error($$select * from public.providers$$, 'members cannot read providers');
+select pg_temp.expect_error($$select * from public.provider_phones$$, 'members cannot read provider phones');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000114');
+insert into public.workers (id, name, phone) values ('11000000-0000-0000-0000-000000000003', 'Am Sayed', '00201012345678');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000116');
+insert into public.workers (id, name, phone) values ('11000000-0000-0000-0000-000000000004', 'Sayed', '+201012345678');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000110');
+select pg_temp.check((select name from public.provider_elsewhere('٠١٠١٢٣٤٥٦٧٨')) = 'Sayed electrician', 'adding: the provider''s name is offered');
+select pg_temp.check((select community_count from public.provider_elsewhere('01012345678')) = 2, 'adding: counted in the 2 sharing communities only');
+select pg_temp.check((select trade_ids from public.provider_elsewhere('01012345678')) = array[2], 'adding: categories are offered');
+insert into public.workers (id, name, phone) values ('11000000-0000-0000-0000-000000000001', 'Sayed the electrician', '+20 101 234 5678');
+insert into public.worker_trades values ('11000000-0000-0000-0000-000000000001', 2);
+insert into public.workers (id, name, phone) values ('11000000-0000-0000-0000-000000000005', 'Clinic', '02 2345 6789');
+select pg_temp.check((select phone from public.workers where id = '11000000-0000-0000-0000-000000000005') = '+20223456789', 'a landline can be recommended');
+reset role;
+select pg_temp.check((select count(distinct provider_id) from public.workers where id::text like '11000000-0000-0000-0000-00000000000_' and id <> '11000000-0000-0000-0000-000000000005') = 1, 'one provider behind all four listings');
+-- Reviews: two in Share Two, one in Share Three, one in the community that does not share.
+insert into public.reviews (worker_id, author_id, community_id, trade_id, job_date, rating_overall, price_level, description, would_hire_again, status) values
+  ('11000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000111', 'c1000000-0000-0000-0000-000000000002', 2, current_date - 30, 3, 'mid', 'Older review of the electrician, fine but slow work.', true, 'visible'),
+  ('11000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000111', 'c1000000-0000-0000-0000-000000000002', 2, current_date - 3, 5, 'mid', 'Rewired the kitchen, very careful and on time.', true, 'visible'),
+  ('11000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000112', 'c1000000-0000-0000-0000-000000000002', 2, current_date - 5, 4, 'mid', 'Fixed the lights in the garden, good price.', true, 'visible'),
+  ('11000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000112', 'c1000000-0000-0000-0000-000000000002', 2, current_date - 1, 1, 'mid', 'This one is still waiting for approval by a leader.', false, 'pending'),
+  ('11000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000116', 'c1000000-0000-0000-0000-000000000004', 2, current_date - 2, 1, 'mid', 'A review in the community that keeps to itself.', false, 'visible');
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000117');
+select pg_temp.check((select community_count from public.provider_summary('11000000-0000-0000-0000-000000000001')) = 2, 'page: recommended in 2 other communities');
+select pg_temp.check((select overall from public.provider_summary('11000000-0000-0000-0000-000000000001')) is null, 'page: no stars from a single community');
+reset role;
+insert into public.reviews (worker_id, author_id, community_id, trade_id, job_date, rating_overall, price_level, description, would_hire_again, status) values
+  ('11000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000115', 'c1000000-0000-0000-0000-000000000003', 2, current_date - 2, 3, 'mid', 'Came late but the work itself was done well.', true, 'visible');
+set role authenticated;
+select pg_temp.check((select reviewer_count from public.provider_summary('11000000-0000-0000-0000-000000000001')) = 3, 'page: each reviewer counts once, approved reviews only');
+select pg_temp.check((select overall from public.provider_summary('11000000-0000-0000-0000-000000000001')) = 4.0, 'page: stars are the average of latest reviews');
+select pg_temp.check(not exists (select 1 from public.provider_summary('11000000-0000-0000-0000-000000000002')), 'page: only for a recommendation in my community');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000116');
+select pg_temp.check(not exists (select 1 from public.provider_summary('11000000-0000-0000-0000-000000000004')), 'a community that does not share sees nothing from others');
+select pg_temp.check(not exists (select 1 from public.provider_elsewhere('01012345678')), 'nor when adding');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000117');
+select pg_temp.expect_error($$select public.set_worker_link('11000000-0000-0000-0000-000000000001', false)$$, 'members cannot unlink');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000110');
+select pg_temp.expect_error($$select public.set_worker_link('11000000-0000-0000-0000-000000000002', false)$$, 'leaders cannot unlink in another community');
+select public.set_worker_link('11000000-0000-0000-0000-000000000001', false);
+select pg_temp.check(not exists (select 1 from public.provider_summary('11000000-0000-0000-0000-000000000001')), 'a listing kept apart shows nothing from others');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000112');
+select pg_temp.check((select community_count from public.provider_summary('11000000-0000-0000-0000-000000000002')) = 1, 'and is not counted by others');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000110');
+select public.set_worker_link('11000000-0000-0000-0000-000000000001', true);
+select pg_temp.check((select community_count from public.provider_summary('11000000-0000-0000-0000-000000000001')) = 2, 'linking back restores it');
+reset role;
+select pg_temp.check((select provider_id from public.workers where id = '11000000-0000-0000-0000-000000000001') = (select provider_id from public.workers where id = '11000000-0000-0000-0000-000000000002'), 'linked back to the same provider');
+select set_config('test.clinic_provider', (select provider_id::text from public.workers where id = '11000000-0000-0000-0000-000000000005'), false);
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000110');
+select public.update_worker('11000000-0000-0000-0000-000000000005', 'Clinic', '02 2345 0000', array[1]);
+reset role;
+select pg_temp.check(not exists (select 1 from public.providers where id = current_setting('test.clinic_provider')::uuid), 'a provider nobody lists any more is removed');
+select pg_temp.check(exists (select 1 from public.provider_phones where phone = '+20223450000'), 'the new number has its provider');
+set role authenticated;
+select pg_temp.expect_error($$select public.update_worker('11000000-0000-0000-0000-000000000005', 'Clinic', '0101 234 5678', array[1])$$, 'cannot take another recommendation''s phone, in any form');
 
 reset role;
 \echo ALL CHECKS PASSED

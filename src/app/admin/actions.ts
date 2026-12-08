@@ -43,6 +43,7 @@ export async function updateCommunity(form: FormData) {
       name,
       city: text(form, "city") || null,
       description: text(form, "description") || null,
+      share_ratings: text(form, "share_ratings") === "1",
       ...(THEMES.includes(theme) ? { theme } : {}),
       ...(COMMUNITY_KINDS.includes(kind) ? { kind } : {}),
     })
