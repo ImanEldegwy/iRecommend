@@ -30,3 +30,16 @@ export async function setTextSize(formData: FormData) {
   (await cookies()).set("textsize", value, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   revalidatePath("/", "layout");
 }
+
+/**
+ * The community open right now, read fresh from the database. The header and theme come from the root
+ * layout, which the browser keeps across page changes; if the person switched community in another tab
+ * or on another device, CommunitySync compares the two and reloads so the header matches the content.
+ */
+export async function openCommunityId(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) return null;
+  const { data: community } = await supabase.rpc("open_community").maybeSingle<{ id: string }>();
+  return community?.id ?? null;
+}

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Baloo_Bhaijaan_2, Cairo, Roboto } from "next/font/google";
 import { cookies } from "next/headers";
 import { Header } from "@/components/header";
+import { CommunitySync } from "@/components/community-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { getDict } from "@/lib/i18n";
 import { canUseApp, getViewer, type Theme } from "@/lib/auth";
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans">
         <meta name="theme-color" content={THEME_COLOR[theme]} />
         <Header viewer={viewer} />
+        {viewer.userId && <CommunitySync communityId={viewer.community?.id ?? null} />}
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-6 pt-4">{children}</main>
         <SiteFooter t={t} />
       </body>
