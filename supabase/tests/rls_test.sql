@@ -809,5 +809,29 @@ select pg_temp.check(exists (select 1 from public.provider_phones where phone = 
 set role authenticated;
 select pg_temp.expect_error($$select public.update_worker('11000000-0000-0000-0000-000000000005', 'Clinic', '0101 234 5678', array[1])$$, 'cannot take another recommendation''s phone, in any form');
 
+-- 12. Adding a recommendation and its first review in one step
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000117');
+select set_config('test.w12', public.add_worker_with_review('Hany painter', '0111 222 3344', array[4, 5], 4, current_date - 3,
+  5, null, null, null, null, 'mid', 2500, 'Painted the whole flat in four days, clean and careful.', true,
+  array['00000000-0000-0000-0000-000000000117/a.jpg'], array[repeat('a', 64)])::text, false);
+select pg_temp.check((select count(*) from public.worker_trades where worker_id = current_setting('test.w12')::uuid) = 2, 'one step: categories saved');
+select pg_temp.check((select status from public.reviews where worker_id = current_setting('test.w12')::uuid and author_id = auth.uid()) = 'pending', 'one step: the review waits for approval');
+select pg_temp.check((select count(*) from public.review_photos ph join public.reviews r on r.id = ph.review_id where r.worker_id = current_setting('test.w12')::uuid) = 1, 'one step: photos saved');
+select pg_temp.expect_error($$select public.add_worker_with_review('Hany again', '01112223344', array[4], 4, current_date, 4, null, null, null, null, 'mid', null,
+  'Another try with the same phone number as before.', true, array['00000000-0000-0000-0000-000000000117/b.jpg'], array[repeat('b', 64)])$$, 'one step: a number already listed here is refused');
+select pg_temp.expect_error($$select public.add_worker_with_review('Short text', '01112229999', array[4], 4, current_date, 4, null, null, null, null, 'mid', null,
+  'Too short', true, array['00000000-0000-0000-0000-000000000117/c.jpg'], array[repeat('c', 64)])$$, 'one step: a bad review saves nothing');
+select pg_temp.check(not exists (select 1 from public.workers where phone = '+201112229999'), 'one step: no recommendation without its review');
+select pg_temp.expect_error($$select public.add_worker_with_review('Someone', '01112228888', array[4], 4, current_date, 4, null, null, null, null, 'mid', null,
+  'Using a photo from another member''s folder here.', true, array['00000000-0000-0000-0000-000000000110/x.jpg'], array[repeat('d', 64)])$$, 'one step: only my own photos');
+select pg_temp.expect_error($$select public.add_worker_with_review('No photo', '01112227777', array[4], 4, current_date, 4, null, null, null, null, 'mid', null,
+  'A review with no photo attached to it at all.', true, array[]::text[], array[]::text[])$$, 'one step: at least one photo');
+select pg_temp.expect_error($$select public.add_worker_with_review('Wrong trade', '01112226666', array[4], 9, current_date, 4, null, null, null, null, 'mid', null,
+  'The review category is not one of the chosen ones.', true, array['00000000-0000-0000-0000-000000000117/e.jpg'], array[repeat('e', 64)])$$, 'one step: review category must be one of the chosen');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000118');
+select pg_temp.expect_error($$select public.add_worker_with_review('Not a member', '01112225555', array[4], 4, current_date, 4, null, null, null, null, 'mid', null,
+  'Someone who is not a verified member tries this.', true, array['00000000-0000-0000-0000-000000000118/f.jpg'], array[repeat('f', 64)])$$, 'one step: members only');
+
 reset role;
 \echo ALL CHECKS PASSED

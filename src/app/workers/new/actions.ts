@@ -1,9 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { requireVerified } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptPhone, text } from "@/lib/validation";
+import { readReview } from "@/lib/review-input";
+import { removeMyOrphanFiles } from "@/lib/storage-cleanup";
 
 export type Similar = { id: string; name: string; phone: string; match: "phone" | "name" };
 export type AddWorkerState = { error?: string; existingId?: string; existingName?: string; similar?: Similar[] } | undefined;
@@ -29,28 +32,44 @@ export async function addWorker(_prev: AddWorkerState, form: FormData): Promise<
     if (similar && similar.length > 0) return { similar: similar as Similar[] };
   }
 
-  const { data: worker, error } = await supabase
-    .from("workers")
-    .insert({ name, phone, created_by: userId })
-    .select("id")
-    .single();
-  if (error || !worker) return { error: t.errors.generic };
+  // The recommendation and its first review are saved together, or not at all.
+  const read = readReview(form, userId, t);
+  if ("error" in read) return { error: read.error };
+  const r = read.review;
+  const tradeId = tradeIds[0];
+  const { data: workerId, error } = await supabase.rpc("add_worker_with_review", {
+    p_name: name, p_phone: phone, p_trade_ids: tradeIds, p_trade_id: tradeId, p_job_date: r.job_date,
+    p_rating_overall: r.rating_overall, p_rating_quality: r.rating_quality, p_rating_price: r.rating_price,
+    p_rating_punctuality: r.rating_punctuality, p_rating_cleanliness: r.rating_cleanliness,
+    p_price_level: r.price_level, p_amount_egp: r.amount_egp, p_description: r.description,
+    p_would_hire_again: r.would_hire_again, p_photo_paths: r.paths, p_photo_hashes: r.hashes,
+  });
+  if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
+  if (error?.message.includes("already listed")) return { error: t.addWorker.phoneTaken };
+  if (error || !workerId) return { error: t.errors.generic };
 
-  const { error: tradeError } = await supabase
-    .from("worker_trades")
-    .insert(tradeIds.map((trade_id) => ({ worker_id: worker.id, trade_id })));
-  if (tradeError) return { error: t.errors.generic };
-
-  redirect(`/workers/${worker.id}/review?trade=${tradeIds[0]}`);
+  revalidatePath("/workers");
+  await removeMyOrphanFiles(supabase);
+  redirect(`/workers/${workerId}?trade=${tradeId}&posted=1`);
 }
 
 export type Elsewhere = { name: string; tradeIds: number[]; message: string } | null;
+export type PhoneLookup = { here: { id: string; name: string } | null; elsewhere: Elsewhere };
 
-/** While adding: is this number already recommended in other communities that share? Never says which. */
-export async function lookupElsewhere(rawPhone: string): Promise<Elsewhere> {
+/**
+ * While adding, as soon as the phone is typed: is this number already recommended here (then the member
+ * reviews that one instead of filling the whole form), or in other communities that share (never says which)?
+ */
+export async function lookupPhone(rawPhone: string): Promise<PhoneLookup> {
   const [{ supabase }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
   const phone = normalizeEgyptPhone(rawPhone);
-  if (!phone) return null;
-  const { data } = await supabase.rpc("provider_elsewhere", { p_phone: phone }).maybeSingle<{ name: string; trade_ids: number[]; community_count: number }>();
-  return data ? { name: data.name, tradeIds: data.trade_ids ?? [], message: t.providers.elsewhere(data.community_count, data.name) } : null;
+  if (!phone) return { here: null, elsewhere: null };
+  const [{ data: here }, { data }] = await Promise.all([
+    supabase.from("workers").select("id, name").eq("phone", phone).is("merged_into", null).maybeSingle(),
+    supabase.rpc("provider_elsewhere", { p_phone: phone }).maybeSingle<{ name: string; trade_ids: number[]; community_count: number }>(),
+  ]);
+  return {
+    here: here ?? null,
+    elsewhere: data ? { name: data.name, tradeIds: data.trade_ids ?? [], message: t.providers.elsewhere(data.community_count, data.name) } : null,
+  };
 }

@@ -5,16 +5,22 @@ import { useActionState, useRef, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import type { Dict } from "@/lib/i18n";
-import { addWorker, lookupElsewhere, type Elsewhere } from "./actions";
+import { addWorker, lookupPhone, type PhoneLookup } from "./actions";
 import { displayPhone } from "@/lib/validation";
+import { ReviewFields, type Labels } from "../[id]/review/review-form";
 
 type TradeGroup = { label: string; trades: { id: number; label: string }[] };
 
-export function AddWorkerForm({ t, groups }: { t: Dict["addWorker"]; groups: TradeGroup[] }) {
+export function AddWorkerForm({ t, groups, review }: {
+  t: Dict["addWorker"];
+  groups: TradeGroup[];
+  review: { userId: string; thisMonth: string; maxPhotos: number; t: Labels };
+}) {
   const [state, action, pending] = useActionState(addWorker, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const lastLookup = useRef("");
-  const [elsewhere, setElsewhere] = useState<Elsewhere>(null);
+  const [lookup, setLookup] = useState<PhoneLookup>({ here: null, elsewhere: null });
+  const { here, elsewhere } = lookup;
 
   // The number may already be recommended in other communities: offer the name and categories they use,
   // filling only what the member hasn't typed or chosen yet.
@@ -22,8 +28,9 @@ export function AddWorkerForm({ t, groups }: { t: Dict["addWorker"]; groups: Tra
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 8 || digits === lastLookup.current) return;
     lastLookup.current = digits;
-    const found = await lookupElsewhere(phone);
-    setElsewhere(found);
+    const result = await lookupPhone(phone);
+    setLookup(result);
+    const found = result.here ? null : result.elsewhere;
     const form = formRef.current;
     if (!found || !form) return;
     const name = form.elements.namedItem("name") as HTMLInputElement | null;
@@ -40,7 +47,13 @@ export function AddWorkerForm({ t, groups }: { t: Dict["addWorker"]; groups: Tra
         <label className="label" htmlFor="phone">{t.phone}</label>
         <input className="field" id="phone" name="phone" required inputMode="tel" dir="ltr" onBlur={(e) => checkElsewhere(e.currentTarget.value)} />
       </div>
-      {elsewhere && (
+      {here && (
+        <div role="alert" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
+          <p className="font-bold">{t.duplicate}</p>
+          <Link href={`/workers/${here.id}/review`} className="btn w-full">✍️ {t.reviewExisting}: {here.name}</Link>
+        </div>
+      )}
+      {!here && elsewhere && (
         <p role="status" className="rounded-xl border border-accent bg-accent-soft p-3 text-sm font-semibold">
           🤝 {elsewhere.message}
         </p>
@@ -69,6 +82,13 @@ export function AddWorkerForm({ t, groups }: { t: Dict["addWorker"]; groups: Tra
           ))}
         </div>
       </fieldset>
+      <div className="space-y-5 border-t border-border pt-4">
+        <div>
+          <h2 className="text-lg font-extrabold">{t.experienceTitle}</h2>
+          <p className="hint mt-1">{t.experienceHint}</p>
+        </div>
+        <ReviewFields userId={review.userId} thisMonth={review.thisMonth} maxPhotos={review.maxPhotos} t={review.t} />
+      </div>
       <FormError message={state?.error} />
       {state?.similar && state.similar.length > 0 && (
         <div role="alert" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
