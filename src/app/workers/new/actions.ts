@@ -73,3 +73,12 @@ export async function lookupPhone(rawPhone: string): Promise<PhoneLookup> {
     elsewhere: data ? { name: data.name, tradeIds: data.trade_ids ?? [], message: t.providers.elsewhere(data.community_count, data.name) } : null,
   };
 }
+
+/** Step one of adding: recommendations here with a similar name, so the member can pick one before writing a review. */
+export async function findSimilar(name: string, rawPhone: string): Promise<Similar[]> {
+  const { supabase } = await requireVerified();
+  const phone = normalizeEgyptPhone(rawPhone);
+  if (name.trim().length < 2 || !phone) return [];
+  const { data } = await supabase.rpc("similar_workers", { p_name: name.trim(), p_phone: phone });
+  return (data ?? []) as Similar[];
+}
