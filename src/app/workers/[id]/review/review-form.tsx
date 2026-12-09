@@ -31,13 +31,36 @@ export function ReviewForm({ workerId, userId, trades, defaultTrade, thisMonth, 
 
   return (
     <form onSubmit={keepFormOnSubmit(action)} className="card space-y-5">
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="label" htmlFor="trade_id">{t.review.trade}</label>
-          <select className="field" id="trade_id" name="trade_id" defaultValue={defaultTrade} required>
-            {trades.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
-          </select>
-        </div>
+      <ReviewFields userId={userId} trades={trades} defaultTrade={defaultTrade} thisMonth={thisMonth} maxPhotos={maxPhotos} t={t} />
+      <FormError message={state?.error} />
+      <button className="btn w-full py-3 text-base" disabled={pending}>{t.review.submit}</button>
+    </form>
+  );
+}
+
+/**
+ * The review fields, shared by "Write a review" and "Recommend someone" (where the categories chosen above
+ * take the place of the trade select).
+ */
+export function ReviewFields({ userId, trades, defaultTrade, thisMonth, maxPhotos, t }: {
+  userId: string;
+  trades?: { id: number; label: string }[];
+  defaultTrade?: number;
+  thisMonth: string;
+  maxPhotos: number;
+  t: Labels;
+}) {
+  return (
+    <>
+      <div className={trades ? "grid grid-cols-2 gap-3" : ""}>
+        {trades && (
+          <div>
+            <label className="label" htmlFor="trade_id">{t.review.trade}</label>
+            <select className="field" id="trade_id" name="trade_id" defaultValue={defaultTrade} required>
+              {trades.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
+            </select>
+          </div>
+        )}
         <div>
           <label className="label" htmlFor="job_month">{t.review.jobDate}</label>
           <input className="field" id="job_month" name="job_month" type="month" max={thisMonth} defaultValue={thisMonth} required />
@@ -100,9 +123,6 @@ export function ReviewForm({ workerId, userId, trades, defaultTrade, thisMonth, 
           ))}
         </div>
       </fieldset>
-
-      <FormError message={state?.error} />
-      <button className="btn w-full py-3 text-base" disabled={pending}>{t.review.submit}</button>
-    </form>
+    </>
   );
 }
