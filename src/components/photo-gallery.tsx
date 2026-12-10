@@ -56,7 +56,7 @@ export function PhotoGallery({
         type="button"
         onClick={() => setOpen(0)}
         aria-label={labels.open}
-        className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-bold text-muted hover:text-foreground"
+        className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface px-3 text-xs font-semibold text-muted hover:bg-background hover:text-foreground"
       >
         {text ?? `📷 ${n}`}
       </button>

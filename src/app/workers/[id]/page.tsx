@@ -103,8 +103,10 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
   const photoUrls = await signPhotos(supabase, reviews.flatMap((r) => r.photos.map((p) => p.path)));
   const gallery = reviews.flatMap((r) => r.photos.map((p) => photoUrls.get(p.path)).filter(Boolean)) as string[];
 
-  // A short quote for the summary: the most helpful positive review with something to say.
-  const highlight = reviews.find((r) => r.would_hire_again && r.rating_overall >= 4 && r.description.trim().length >= 20);
+  // A short quote for the summary: the newest review with something to say.
+  const highlight = [...reviews]
+    .filter((r) => r.description.trim().length >= 20)
+    .sort((a, b) => b.job_date.localeCompare(a.job_date) || b.created_at.localeCompare(a.created_at))[0];
   const galleryLabels = {
     open: t.worker.openPhoto,
     close: t.worker.closePhoto,
@@ -263,7 +265,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               <blockquote className="text-[15px] font-semibold leading-relaxed" dir="auto">
                 {highlight.description.length > 180 ? `${highlight.description.slice(0, 180).trimEnd()}…` : highlight.description}
               </blockquote>
-              <p className="mt-1 text-xs text-muted">— {highlight.author?.full_name.split(" ")[0]}</p>
+              <p className="mt-1 text-xs text-muted">— {highlight.author?.full_name.split(" ")[0]} · {formatDate(highlight.job_date, lang)}</p>
             </figure>
           )}
           <Link href={`/workers/${id}/review?trade=${selected}`} className="btn w-full">✍️ {t.worker.writeReview}</Link>
@@ -316,7 +318,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
                 </span>
               </div>
               <p className="whitespace-pre-line border-s-4 border-accent-soft ps-3 leading-relaxed" dir="auto">{r.description}</p>
-              <footer className="flex flex-wrap items-center gap-3 border-t border-border pt-2">
+              <footer className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
                 {/* Photos are already in the strip at the top; here just a small button to view this review's. */}
                 {urls.length > 0 && <PhotoGallery urls={urls} labels={galleryLabels} variant="chip" />}
                 {r.author_id === userId ? (
@@ -324,7 +326,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
                 ) : (
                   <HelpfulButton reviewId={r.id} workerId={id} count={r.helpful_count} voted={voted.has(r.id)} label={t.worker.helpful} />
                 )}
-                {r.author_id !== userId && <ReportButton kind="review" id={r.id} path={`/workers/${id}`} t={reportLabels(t)} />}
+                {r.author_id !== userId && <ReportButton kind="review" id={r.id} path={`/workers/${id}`} t={reportLabels(t)} className="ms-auto" />}
               </footer>
             </article>
           );
