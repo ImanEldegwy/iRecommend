@@ -3,7 +3,7 @@ import { requireLogin } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
 import { signOut } from "@/app/actions";
 import { displayPhone, whatsappLink } from "@/lib/validation";
-import { decideCommunity, goToInvite, leaveCommunity, switchCommunity } from "./actions";
+import { decideCommunity, decideProviderRequest, goToInvite, leaveCommunity, setProviderHidden, switchCommunity } from "./actions";
 import { DeleteAccount } from "@/components/delete-account";
 import { placeLabel, type CommunityKind } from "@/lib/places";
 
@@ -39,6 +39,19 @@ type PendingCommunity = {
   child_name: string | null;
 };
 
+type ProviderRequest = {
+  id: string;
+  phone: string;
+  kind: string;
+  name: string;
+  message: string;
+  status: "open" | "done" | "rejected";
+  admin_note: string | null;
+  created_at: string;
+  hidden: boolean;
+  listings: { worker_id: string; worker_name: string; community: string; hidden: boolean; reviews: number }[];
+};
+
 export default async function CommunitiesPage({ searchParams }: PageProps<"/communities">) {
   const [{ supabase, profile }, { t, lang }, params] = await Promise.all([requireLogin(), getDict(), searchParams]);
   const errorMessage =
@@ -47,10 +60,13 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
     : params.error ? t.errors.generic
     : null;
   const isPlatformAdmin = profile?.role === "admin";
-  const [{ data }, { data: pendingData }] = await Promise.all([
+  const [{ data }, { data: pendingData }, { data: requestData }] = await Promise.all([
     profile ? supabase.rpc("my_communities") : Promise.resolve({ data: [] }),
     isPlatformAdmin ? supabase.rpc("list_pending_communities") : Promise.resolve({ data: [] }),
+    isPlatformAdmin ? supabase.rpc("list_provider_requests") : Promise.resolve({ data: [] }),
   ]);
+  const requests = (requestData ?? []) as ProviderRequest[];
+  const openRequests = requests.filter((r) => r.status === "open").length;
   const mine = (data ?? []) as MyCommunity[];
   const pending = (pendingData ?? []) as PendingCommunity[];
 
@@ -100,6 +116,68 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
                   <button name="decision" value="reject" className="btn-ghost text-danger">✕ {t.admin.reject}</button>
                 </div>
               </form>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {isPlatformAdmin && requests.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="font-bold">🧰 {t.communities.providerRequests(openRequests)}</h2>
+          <p className="text-xs text-muted">{t.communities.requestHow}</p>
+          {requests.map((r) => (
+            <article key={r.id} className={`card space-y-2 ${r.status === "open" ? "" : "opacity-70"}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">{t.communities.providerKinds[r.kind] ?? r.kind}</span>
+                {r.status !== "open" && (
+                  <span className="rounded-full bg-background px-2.5 py-0.5 text-xs font-bold">
+                    {r.status === "done" ? `✓ ${t.communities.requestDone}` : `✕ ${t.communities.requestRejected}`}
+                  </span>
+                )}
+                {r.hidden && <span className="rounded-full bg-danger/10 px-2.5 py-0.5 text-xs font-bold text-danger">🙈 {t.communities.hiddenNow}</span>}
+                <span className="ms-auto text-xs text-muted">{formatDate(r.created_at, lang, true)}</span>
+              </div>
+              <p className="font-bold" dir="auto">{r.name}</p>
+              <p className="flex flex-wrap gap-3 text-sm" dir="ltr">
+                <a href={`tel:${r.phone}`} className="font-semibold underline">📞 {displayPhone(r.phone)}</a>
+                <a href={whatsappLink(r.phone)} target="_blank" rel="noopener noreferrer" className="font-semibold underline">💬 WhatsApp</a>
+              </p>
+              {r.message && <p className="whitespace-pre-line rounded-xl bg-background p-3 text-sm" dir="auto">{r.message}</p>}
+              {r.listings.length === 0 ? (
+                <p className="text-sm text-muted">{t.communities.notListed}</p>
+              ) : (
+                <div className="text-sm">
+                  <p className="font-semibold">{t.communities.listedIn}:</p>
+                  <ul className="list-disc ps-5">
+                    {r.listings.map((l) => (
+                      <li key={l.worker_id}>
+                        <bdi>{l.worker_name}</bdi> · <bdi>{l.community}</bdi> · {t.communities.reviewsCount(l.reviews)}
+                        {l.hidden && ` · 🙈 ${t.communities.hiddenNow}`}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {r.admin_note && <p className="text-xs text-muted" dir="auto">📝 {r.admin_note}</p>}
+              {r.listings.length > 0 && (
+                <form action={setProviderHidden}>
+                  <input type="hidden" name="request_id" value={r.id} />
+                  <input type="hidden" name="hidden" value={r.hidden ? "0" : "1"} />
+                  <button className={`btn-ghost w-full text-sm ${r.hidden ? "" : "text-danger"}`}>
+                    {r.hidden ? `👁 ${t.communities.showAgain}` : `🙈 ${t.communities.hideEverywhere}`}
+                  </button>
+                </form>
+              )}
+              {r.status === "open" && (
+                <form action={decideProviderRequest} className="space-y-2">
+                  <input type="hidden" name="request_id" value={r.id} />
+                  <input className="field" name="note" maxLength={500} placeholder={t.admin.notePlaceholder} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <button name="status" value="done" className="btn">✓ {t.communities.markDone}</button>
+                    <button name="status" value="rejected" className="btn-ghost text-danger">✕ {t.admin.reject}</button>
+                  </div>
+                </form>
+              )}
             </article>
           ))}
         </section>

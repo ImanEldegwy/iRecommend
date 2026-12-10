@@ -207,6 +207,7 @@ export function StoryFields({ userId, thisMonth, maxPhotos, t, counter, category
         <p className={`hint ${counter && length >= 30 ? "text-accent" : ""}`}>
           {counter ? `${length >= 30 ? "✓ " : ""}${counter.replace("{n}", String(Math.min(length, 30)))}` : t.review.descriptionHint}
         </p>
+        <p className="hint">⚖️ {t.review.fairNote}</p>
       </div>
 
       <div>

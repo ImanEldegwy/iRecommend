@@ -860,5 +860,38 @@ select pg_temp.check((select count(*) from public.trade_price_ranges()) = 0, 'pr
 select pg_temp.act_as('00000000-0000-0000-0000-000000000118');
 select pg_temp.check((select count(*) from public.trade_price_ranges()) = 0, 'prices: members only');
 
+-- 14. Provider requests: anyone can ask; only platform admins see them and can hide the provider everywhere
+reset role;
+update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000110';
+set role anon;
+select public.submit_provider_request('0111 222 3344', 'Hany', 'remove', 'Please remove my number');
+select public.submit_provider_request('01099998888', 'Nobody', 'correct', '');
+select pg_temp.expect_error($$select public.submit_provider_request('123', 'Hany', 'remove', '')$$, 'provider request: phone must be valid');
+select pg_temp.expect_error($$select public.submit_provider_request('01112223344', 'Hany', 'delete', '')$$, 'provider request: kind must be known');
+select pg_temp.expect_error($$select * from public.provider_requests$$, 'provider request: anon cannot read requests');
+select pg_temp.expect_error($$select * from public.list_provider_requests()$$, 'provider request: anon cannot list');
+select public.submit_provider_request('01112223344', 'Hany', 'review', '');
+select public.submit_provider_request('+20 111 222 3344', 'Hany', 'correct', 'New number soon');
+select pg_temp.expect_error($$select public.submit_provider_request('01112223344', 'Hany', 'review', '')$$, 'provider request: 3 a day per number');
+reset role;
+select set_config('test.pr', (select id::text from public.provider_requests where kind = 'remove'), false);
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000117');
+select pg_temp.check((select count(*) from public.list_provider_requests()) = 0, 'provider request: members see nothing');
+select pg_temp.expect_error($$select * from public.provider_requests$$, 'provider request: members cannot read the table');
+select pg_temp.expect_error($$select public.set_provider_hidden(current_setting('test.pr')::uuid, true)$$, 'provider request: members cannot hide');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000110');
+select pg_temp.check((select count(*) from public.list_provider_requests()) = 4, 'provider request: platform admin sees all');
+select pg_temp.check((select jsonb_array_length(listings) from public.list_provider_requests() where id = current_setting('test.pr')::uuid) = 1, 'provider request: matched to the listing');
+select pg_temp.check((select count(*) from public.worker_trade_stats where worker_id = current_setting('test.w12')::uuid) > 0, 'hide: listed before');
+select pg_temp.check(public.set_provider_hidden(current_setting('test.pr')::uuid, true) = 1, 'hide: one listing hidden');
+select pg_temp.check((select count(*) from public.workers where id = current_setting('test.w12')::uuid) = 0, 'hide: page gone for members');
+select pg_temp.check((select count(*) from public.worker_trade_stats where worker_id = current_setting('test.w12')::uuid) = 0, 'hide: gone from lists and stars');
+select pg_temp.check((select hidden from public.list_provider_requests() where id = current_setting('test.pr')::uuid), 'hide: admin sees it hidden');
+select public.set_provider_hidden(current_setting('test.pr')::uuid, false);
+select pg_temp.check((select count(*) from public.workers where id = current_setting('test.w12')::uuid) = 1, 'hide: shown again');
+select public.decide_provider_request(current_setting('test.pr')::uuid, 'done', 'Called, confirmed');
+select pg_temp.check((select status from public.list_provider_requests() where id = current_setting('test.pr')::uuid) = 'done', 'provider request: marked done');
+
 reset role;
 \echo ALL CHECKS PASSED

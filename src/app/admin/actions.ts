@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getDict } from "@/lib/i18n";
 import { requireAdmin, THEMES, type Theme } from "@/lib/auth";
 import { text } from "@/lib/validation";
 import { COMMUNITY_KINDS, type CommunityKind } from "@/lib/places";
@@ -20,7 +21,10 @@ export async function decideReview(form: FormData) {
   const { supabase } = await requireAdmin();
   const reviewId = text(form, "review_id");
   const approve = text(form, "decision") === "approve";
-  const note = text(form, "note") || null;
+  // A quick reason (in the leader's language) goes before anything they typed.
+  const { t } = await getDict();
+  const quick = approve ? "" : (t.admin.rejectReasons[text(form, "reason")] ?? "");
+  const note = [quick, text(form, "note")].filter(Boolean).join(" ").slice(0, 500) || null;
 
   const { data: review } = await supabase.from("reviews").select("worker_id").eq("id", reviewId).maybeSingle();
   const { error } = await supabase.rpc("decide_review", { p_review_id: reviewId, p_approve: approve, p_note: note });

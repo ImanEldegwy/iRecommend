@@ -35,6 +35,11 @@ const CHIP_TINTS = [
 export default async function HomePage() {
   const [{ supabase, community, isLeader, profile }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
   const weekAgo = daysAgoIso(7);
+  // Platform admins: requests from providers waiting for an answer (they were promised one within 2 working days).
+  const openProviderRequests =
+    profile.role === "admin"
+      ? (((await supabase.rpc("list_provider_requests")).data ?? []) as { status: string }[]).filter((r) => r.status === "open").length
+      : 0;
 
   const [{ data: details }, { data: questionData }, { data: listingData }, active, topics, members, weekQuestions, newMembers, pending] = await Promise.all([
     supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
@@ -110,6 +115,11 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-8">
+      {openProviderRequests > 0 && (
+        <Link href="/communities" className="card flex items-center gap-2 border-danger/40 font-semibold text-danger">
+          🧰 {t.communities.providerRequests(openProviderRequests)} →
+        </Link>
+      )}
       {/* Welcome banner with the community's pulse */}
       <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-lg sm:p-7">
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.14)_1px,transparent_1px)] [background-size:16px_16px]" />
