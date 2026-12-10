@@ -117,6 +117,7 @@ const en = {
   categories: {
     home: "Home and finishing", health: "Doctors and health", learning: "Tutors and learning",
     shops: "Shops and food", transport: "Cars and drivers", household: "Help at home",
+    beauty: "Beauty and fitness", events: "Events and occasions",
   },
 
   worker: {
@@ -221,7 +222,15 @@ const en = {
     no: "No",
     submit: "Post review",
     detailsOptional: "Rate the details too (optional)",
-    phrases: "On time|Clean work|Fair price|Explains well|Polite and respectful|Fixed it the first time|Quick to reply|Good with children",
+    phrases: "Honest|Polite and respectful|Fair price|Quick to reply",
+    phrasesHome: "On time|Clean work|Fixed it the first time|Cleans up after the job|Gives a warranty|Good advice on materials",
+    phrasesHealth: "Listens well|Explains clearly|Accurate diagnosis|Short waiting time|Clean place|Easy to follow up with",
+    phrasesLearning: "Explains well|Patient|Good with children|Results showed|Sticks to the schedule|Keeps parents updated",
+    phrasesShops: "Fresh products|Good quality|Good variety|Fast delivery|Orders are always right|Friendly staff",
+    phrasesTransport: "Safe driving|Always on time|Clean car|Honest about repairs|Knows the roads|Fast service",
+    phrasesHousehold: "Trustworthy|Very clean|Kind with children|Respects privacy|Punctual|Good cooking",
+    phrasesBeauty: "Skilled hands|Clean tools|Understood what I wanted|On time|Good products|Comfortable place",
+    phrasesEvents: "Creative|Well organized|Delivered on time|High quality|Flexible|Worth the price",
     phrasesHint: "Tap to add, then say a little more:",
     posted: "Thanks! Your review was sent. It will appear for neighbors once an admin checks it.",
   },
@@ -692,6 +701,7 @@ const ar: Dict = {
   categories: {
     home: "صيانة وتشطيبات", health: "دكاترة وصحة", learning: "مدرسين وتعليم",
     shops: "محلات وأكل", transport: "عربيات وسواقين", household: "مساعدة في البيت",
+    beauty: "تجميل ورياضة", events: "مناسبات وحفلات",
   },
 
   worker: {
@@ -795,7 +805,15 @@ const ar: Dict = {
     no: "لا",
     submit: "انشر التقييم",
     detailsOptional: "قيّم التفاصيل كمان (اختياري)",
-    phrases: "ملتزم بالمواعيد|شغله نضيف|سعره معقول|بيشرح كويس|محترم وذوق|صلّح من أول مرة|بيرد بسرعة|شاطر مع الأطفال",
+    phrases: "أمين|محترم وذوق|سعره معقول|بيرد بسرعة",
+    phrasesHome: "ملتزم بالمواعيد|شغله نضيف|صلّح من أول مرة|بينضف بعد الشغل|بيدي ضمان|بينصح في الخامات",
+    phrasesHealth: "بيسمع كويس|بيشرح بوضوح|تشخيص دقيق|الانتظار قليل|المكان نضيف|سهل المتابعة معاه",
+    phrasesLearning: "بيشرح كويس|صبور|شاطر مع الأطفال|النتيجة باينة|ملتزم بالمواعيد|بيتابع مع الأهل",
+    phrasesShops: "المنتجات طازة|جودة كويسة|تشكيلة كويسة|التوصيل سريع|الطلبات مظبوطة|التعامل لطيف",
+    phrasesTransport: "سواقة آمنة|دايمًا في ميعاده|العربية نضيفة|صريح في التصليح|عارف الطرق|خدمة سريعة",
+    phrasesHousehold: "أمانة وثقة|نضافة ممتازة|حنية مع الأطفال|بتحترم الخصوصية|التزام بالمواعيد|أكل حلو",
+    phrasesBeauty: "إيده حلوة|أدوات نضيفة|فهم أنا عايز إيه|ملتزم بالمواعيد|منتجات كويسة|المكان مريح",
+    phrasesEvents: "مبدع|منظم جدًا|سلّم في الميعاد|جودة عالية|مرن|يستاهل سعره",
     phrasesHint: "دوس عشان تضيف، وبعدين اكتب تفاصيل أكتر:",
     posted: "شكرًا! تم إرسال تقييمك، وسيظهر للجيران بعد مراجعة الإدارة.",
   },
