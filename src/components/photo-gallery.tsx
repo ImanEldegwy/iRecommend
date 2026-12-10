@@ -13,10 +13,13 @@ export function PhotoGallery({
   urls,
   labels,
   variant = "strip",
+  text,
 }: {
   urls: string[];
   labels: GalleryLabels;
   variant?: "strip" | "chip";
+  /** Chip text; defaults to "📷 N". */
+  text?: string;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const touchX = useRef<number | null>(null);
@@ -55,7 +58,7 @@ export function PhotoGallery({
         aria-label={labels.open}
         className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-bold text-muted hover:text-foreground"
       >
-        📷 {n}
+        {text ?? `📷 ${n}`}
       </button>
     ) : (
       <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1">

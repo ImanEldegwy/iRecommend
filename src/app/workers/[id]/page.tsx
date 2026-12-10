@@ -130,9 +130,6 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
           <p className="text-sm text-muted">
             {workerTradeIds.map((tid: number) => `${tradeById.get(tid)?.icon ?? ""} ${tradeName(tradeById.get(tid), lang)}`).join(" · ")}
           </p>
-          <p className="text-sm font-semibold">
-            <a href={`tel:${worker.phone}`} dir="ltr" className="hover:underline">{displayPhone(worker.phone)}</a>
-          </p>
           <p className="text-xs text-muted">
             {t.worker.addedOn(formatDate(worker.created_at, lang, true))}
             {(isLeader || worker.created_by === userId) && (
@@ -273,15 +270,15 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
         </div>
       </section>
 
-      {gallery.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="font-bold">📸 {t.worker.photos} <span className="text-sm font-normal text-muted">({gallery.length})</span></h2>
-          <PhotoGallery urls={gallery} labels={galleryLabels} />
-        </section>
-      )}
 
       <section className="space-y-3">
-        <h2 className="font-bold">{t.worker.reviewsTitle}</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-bold">{t.worker.reviewsTitle}</h2>
+          {/* All photos of this trade, one small button: opens the full-screen viewer. */}
+          {gallery.length > 0 && (
+            <PhotoGallery urls={gallery} labels={galleryLabels} variant="chip" text={`📸 ${t.worker.photos} (${gallery.length})`} />
+          )}
+        </div>
         {reviews.length === 0 && <p className="card text-muted">{t.worker.noReviews}</p>}
         {reviews.map((r) => {
           const first = r.author?.full_name.split(" ")[0] ?? "";
