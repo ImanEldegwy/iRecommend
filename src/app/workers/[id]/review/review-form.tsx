@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import { PhotoPicker } from "@/components/photo-picker";
@@ -138,11 +138,15 @@ export function RatingFields({ t }: { t: Labels }) {
 }
 
 /** When, what happened, and photos. */
-/** Quick phrases that fit the category (no "good with children" for a supermarket), then ones that fit anyone. */
-function phrasesFor(t: Labels, category?: Category) {
-  const key = category ? (`phrases${category[0].toUpperCase()}${category.slice(1)}` as keyof Labels["review"]) : null;
+/**
+ * Quick phrases that fit the category (no "good with children" for a supermarket), then ones that fit anyone.
+ * When the reviewer would not use them again, the phrases are the negative ones.
+ */
+function phrasesFor(t: Labels, category?: Category, negative = false) {
+  const base = negative ? "phrasesNeg" : "phrases";
+  const key = category ? (`${base}${category[0].toUpperCase()}${category.slice(1)}` as keyof Labels["review"]) : null;
   const own = key && typeof t.review[key] === "string" ? (t.review[key] as string).split("|") : [];
-  return [...own, ...t.review.phrases.split("|")];
+  return [...own, ...(t.review[base as keyof Labels["review"]] as string).split("|")];
 }
 
 export function StoryFields({ userId, thisMonth, maxPhotos, t, counter, category }: {
@@ -157,7 +161,19 @@ export function StoryFields({ userId, thisMonth, maxPhotos, t, counter, category
   const [length, setLength] = useState(0);
   const area = useRef<HTMLTextAreaElement>(null);
   const [used, setUsed] = useState<string[]>([]);
-  const phrases = phrasesFor(t, category);
+  // Follows "Would you use them again?", which may sit in an earlier step of the same form.
+  const [negative, setNegative] = useState(false);
+  useEffect(() => {
+    const form = area.current?.form;
+    if (!form) return;
+    const read = () => setNegative((form.elements.namedItem("would_hire_again") as RadioNodeList | null)?.value === "no");
+    // Later in the same tick, so a "would use again" pre-selected from the stars is seen too.
+    const later = () => setTimeout(read, 0);
+    read();
+    form.addEventListener("change", later);
+    return () => form.removeEventListener("change", later);
+  }, []);
+  const phrases = phrasesFor(t, category, negative);
   function addPhrase(p: string) {
     const el = area.current!;
     const now = el.value.trim();
@@ -177,7 +193,7 @@ export function StoryFields({ userId, thisMonth, maxPhotos, t, counter, category
           {phrases.map((p) => (
             <button
               key={p} type="button" onClick={() => addPhrase(p)} disabled={used.includes(p)}
-              className="rounded-full border border-border bg-background px-3 py-1 text-sm font-semibold disabled:opacity-40"
+              className={`rounded-full border px-3 py-1 text-sm font-semibold disabled:opacity-40 ${negative ? "border-red-200 bg-red-50 text-red-900" : "border-border bg-background"}`}
             >
               + {p}
             </button>
