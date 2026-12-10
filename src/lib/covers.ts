@@ -16,6 +16,16 @@ export function coverGradient(id: string) {
 
 /** Words in a title (English or Arabic) mapped to a fitting emoji. First match wins. */
 const EMOJI_WORDS: [RegExp, string][] = [
+  // Things for sale come first, so "bookshelf" or "garden chairs" get the item, not the topic.
+  [/bicycle|bike|عجلة|دراجة/i, "🚲"],
+  [/fryer|kitchen|oven|قلاية|مطبخ|فرن/i, "🍳"],
+  [/shel(f|ves)|bookcase|مكتبة|رف/i, "📚"],
+  [/car seat|stroller|baby|عربية أطفال|كرسي عربية|بيبي/i, "🍼"],
+  [/chair|table|كرسي|ترابيزة/i, "🪑"],
+  [/fridge|washing machine|washer|ثلاجة|غسالة/i, "🧺"],
+  [/toy|lego|game|لعب|لعبة/i, "🧸"],
+  [/bed|mattress|سرير|مرتبة/i, "🛏️"],
+  [/lamp|light|أباجورة|نجفة|لمبة/i, "💡"],
   [/bazaar|market|بازار|سوق/i, "🛍️"],
   [/run|marathon|walk|جري|ماراثون|مشي/i, "🏃"],
   [/art|paint|exhibition|معرض|رسم|فن/i, "🎨"],
@@ -28,11 +38,6 @@ const EMOJI_WORDS: [RegExp, string][] = [
   [/tree|plant|garden|شجر|زرع|حديقة/i, "🌳"],
   [/d[ée]cor|furniture|sofa|ديكور|أثاث|عفش/i, "🛋️"],
   [/food|iftar|dinner|أكل|إفطار|عشاء/i, "🍽️"],
-  [/bicycle|bike|عجلة|دراجة/i, "🚲"],
-  [/fryer|kitchen|oven|قلاية|مطبخ|فرن/i, "🍳"],
-  [/shel(f|ves)|bookcase|مكتبة|رف/i, "🗄️"],
-  [/car seat|stroller|baby|عربية أطفال|كرسي عربية|بيبي/i, "🍼"],
-  [/chair|table|كرسي|ترابيزة/i, "🪑"],
   [/uniform|يونيفورم|زي/i, "👕"],
   [/calculator|آلة حاسبة/i, "🧮"],
   [/boots|shoes|حذاء|جزمة/i, "👟"],
