@@ -8,6 +8,8 @@ export function LegalLinks({ t }: { t: Dict }) {
       <Link href="/privacy" className="underline">{t.privacy.policy}</Link>
       {" · "}
       <Link href="/terms" className="underline">{t.privacy.terms}</Link>
+      {" · "}
+      <Link href="/providers" className="underline">{t.privacy.forProviders}</Link>
       {BETA && (
         <>
           {" · "}

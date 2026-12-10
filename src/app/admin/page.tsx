@@ -267,6 +267,12 @@ export default async function AdminPage() {
 
       <h1 className="pt-4 text-2xl font-extrabold">{t.admin.reviewsTitle}</h1>
       {reviews.length === 0 && <p className="card text-muted">{t.admin.noReviews}</p>}
+      {reviews.length > 0 && (
+        <details className="card border-accent/40 bg-accent-soft/40 text-sm" open>
+          <summary className="cursor-pointer font-bold">🧭 {t.admin.guideTitle}</summary>
+          <ul className="mt-2 list-disc space-y-1 ps-5">{t.admin.guide.map((g) => <li key={g}>{g}</li>)}</ul>
+        </details>
+      )}
       {reviews.map((r) => (
         <article key={r.id} className="card space-y-3">
           <div className="space-y-1">
@@ -308,6 +314,10 @@ export default async function AdminPage() {
           <p className="text-xs text-muted">{t.admin.requested(formatDate(r.edited_at ?? r.created_at, lang, true))}</p>
           <form action={decideReview} className="space-y-2">
             <input type="hidden" name="review_id" value={r.id} />
+            <select className="field" name="reason" defaultValue="" aria-label={t.admin.rejectReason}>
+              <option value="">{t.admin.rejectReason}…</option>
+              {Object.entries(t.admin.rejectReasons).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
             <input className="field" name="note" maxLength={500} placeholder={t.admin.rejectNotePlaceholder} />
             <div className="grid grid-cols-2 gap-2">
               <button name="decision" value="approve" className="btn">✓ {t.admin.publish}</button>

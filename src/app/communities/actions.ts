@@ -157,3 +157,27 @@ export async function deleteAccount(form: FormData) {
   await supabase.auth.signOut();
   redirect("/login?deleted=1");
 }
+
+/** Platform admins: hide every listing of a provider's number while a request is checked, or show it again. */
+export async function setProviderHidden(form: FormData) {
+  const { supabase } = await requireLogin();
+  const { error } = await supabase.rpc("set_provider_hidden", {
+    p_request_id: text(form, "request_id"),
+    p_hidden: text(form, "hidden") === "1",
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/communities");
+  revalidatePath("/workers");
+}
+
+export async function decideProviderRequest(form: FormData) {
+  const { supabase } = await requireLogin();
+  const status = text(form, "status");
+  const { error } = await supabase.rpc("decide_provider_request", {
+    p_request_id: text(form, "request_id"),
+    p_status: status === "done" || status === "rejected" ? status : "open",
+    p_note: text(form, "note") || null,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/communities");
+}

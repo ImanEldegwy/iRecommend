@@ -8,8 +8,8 @@ import type { Lang } from "@/lib/i18n";
  * without a code change: NEXT_PUBLIC_LEGAL_OPERATOR (company or person) and NEXT_PUBLIC_PRIVACY_EMAIL.
  * Have an Egyptian privacy lawyer review this text before a commercial launch.
  */
-export const LEGAL_VERSION = "2026-12-beta";
-export const LEGAL_UPDATED = "2026-12-07";
+export const LEGAL_VERSION = "2026-12-beta-2";
+export const LEGAL_UPDATED = "2026-12-10";
 
 import { COPYRIGHT_YEAR } from "@/lib/beta";
 export { BETA, COPYRIGHT_YEAR } from "@/lib/beta";
@@ -95,6 +95,15 @@ export function privacyPolicy(lang: Lang): LegalDoc {
           ],
         },
         {
+          title: "مقدمو الخدمة اللي الأعضاء بيرشحوهم",
+          body: [
+            "لما عضو يرشح حد اتعامل معاه (صنايعي، مدرس، سواق، دكتور...)، بنحفظ اسمه ورقمه والخدمات اللي بيقدمها، والتقييمات عنه.",
+            "بنستخدم البيانات دي عشان الجيران يلاقوا ناس اتجربت ويتواصلوا معاهم، وده بيعتمد على مصلحة مشروعة للأعضاء ولمقدم الخدمة نفسه، لأن الرقم ده رقم شغله.",
+            "البيانات دي بيشوفها الأعضاء الموثقين في المجتمع اللي رشحه بس، ومش متاحة للعامة. لو المجتمع موافق على المشاركة، مجتمعات تانية بتشوف بس متوسط النجوم وعدد المقيّمين، من غير أسماء أو تعليقات.",
+            "لو إنت مترشّح، تقدر من صفحة \"لمقدمي الخدمة\" تطلب تصحيح بياناتك أو حذفها أو مراجعة تقييم. هنتأكد إن الرقم رقمك ونرد خلال يومين عمل، ولحد ما نراجع ممكن نخفي ترشيحك.",
+          ],
+        },
+        {
           title: "التغييرات",
           body: [
             "لو غيّرنا حاجة مهمة في السياسة دي، هنطلب موافقتك تاني جوه التطبيق.",
@@ -164,6 +173,15 @@ export function privacyPolicy(lang: Lang): LegalDoc {
         ],
       },
       {
+        title: "Service providers recommended by members",
+        body: [
+          "When a member recommends someone they have worked with (a craftsman, tutor, driver, doctor…), we keep that person's name, number, the services they offer and the reviews about them.",
+          "We use this so neighbors can find people others have tried and contact them. This relies on the legitimate interest of members and of the provider, since the number is their work number.",
+          "These details are seen only by verified members of the community that recommended them, never by the public. If that community allows sharing, other communities see only the average stars and number of reviewers, without names or comments.",
+          "If you are listed, you can use the \"For service providers\" page to ask us to correct or delete your details or to check a review. We confirm the number is yours and answer within 2 working days, and we may hide your listing while we check.",
+        ],
+      },
+      {
         title: "Changes",
         body: ["If we change anything important in this policy, we will ask for your consent again in the app."],
       },
@@ -190,6 +208,7 @@ export function termsOfUse(lang: Lang): LegalDoc {
             "انشر بس تجاربك الحقيقية ومعلومات صحيحة. التقييمات لازم تكون عن شغل اتعمل فعلًا.",
             "ممنوع الإساءة أو التحرش أو التمييز أو الإعلانات المزعجة أو نشر بيانات حد تاني من غير إذنه، أو أي حاجة مخالفة للقانون.",
             "إنت صاحب اللي بتنشره، وبتدينا الإذن نعرضه لأعضاء مجتمعك جوه التطبيق.",
+            "التقييم رأيك الشخصي عن تجربتك إنت. اكتب اللي حصل فعلًا، ومتتهمش حد بجريمة ومتهينش حد. إنت المسؤول قانونيًا عن اللي بتكتبه، مش لمّة.",
           ],
         },
         {
@@ -202,6 +221,8 @@ export function termsOfUse(lang: Lang): LegalDoc {
           title: "السوق والفعاليات والترشيحات",
           body: [
             "البيع والشراء والحجز بيتم مباشرة بين الأعضاء. لمّة مش طرف في أي اتفاق أو دفع، ومش ضامنة لأي منتج أو خدمة أو شخص مرشح.",
+            "التقييمات بتعبر عن آراء الأعضاء اللي كتبوها، مش رأي لمّة. القادة بيراجعوها قبل النشر عشان يمنعوا الإساءة، لكن مش بيتأكدوا من كل تفصيلة فيها.",
+            "لو حد اتكتب عنه تقييم شايفه غلط أو مسيء، يقدر يبعتلنا من صفحة \"لمقدمي الخدمة\" أو أي عضو يقدر يبلّغ عنه، وبنتصرف بسرعة، وممكن نخفيه لحد ما نراجع.",
           ],
         },
         {
@@ -242,6 +263,7 @@ export function termsOfUse(lang: Lang): LegalDoc {
         title: "What you post",
         body: [
           "Post only your real experiences and accurate information. Reviews must be about work that was actually done.",
+          "A review is your personal opinion of your own experience. Describe what actually happened; do not accuse anyone of a crime or insult them. You, not Lamma, are legally responsible for what you write.",
           "No abuse, harassment, discrimination, spam, sharing someone else's details without their permission, or anything illegal.",
           "You own what you post, and you let us show it to your community's members in the app.",
         ],
@@ -256,6 +278,8 @@ export function termsOfUse(lang: Lang): LegalDoc {
         title: "Marketplace, events and recommendations",
         body: [
           "Buying, selling and booking happen directly between members. Lamma is not a party to any deal or payment, and does not guarantee any item, service or recommended person.",
+          "Reviews are the opinions of the members who wrote them, not Lamma's. Leaders check them before they are published to keep out abuse, but do not verify every detail.",
+          "Anyone who thinks a review about them is wrong or abusive can contact us from the \"For service providers\" page, and any member can report it. We act quickly and may hide it while we check.",
         ],
       },
       {
