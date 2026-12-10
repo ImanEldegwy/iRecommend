@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareChoice, type ShareProps } from "@/components/share-choice";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
@@ -18,6 +19,7 @@ type Props = {
   thisMonth: string;
   maxPhotos: number;
   t: Labels;
+  share?: ShareProps;
 };
 
 type StringKeys<T> = { [K in keyof T]: T[K] extends string ? K : never }[keyof T];
@@ -28,13 +30,14 @@ export type Labels = {
   errors: Pick<Dict["errors"], "generic">;
 };
 
-export function ReviewForm({ workerId, userId, trades, defaultTrade, thisMonth, maxPhotos, t }: Props) {
+export function ReviewForm({ workerId, userId, trades, defaultTrade, thisMonth, maxPhotos, t, share }: Props) {
   const [state, action, pending] = useActionState(createReview.bind(null, workerId), undefined);
 
   return (
     <form onSubmit={keepFormOnSubmit(action)} className="card space-y-5">
       <ReviewFields userId={userId} trades={trades} defaultTrade={defaultTrade} thisMonth={thisMonth} maxPhotos={maxPhotos} t={t} />
       <FormError message={state?.error} />
+      <ShareChoice share={share} />
       <button className="btn w-full py-3 text-base" disabled={pending}>{t.review.submit}</button>
     </form>
   );

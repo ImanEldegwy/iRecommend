@@ -6,6 +6,7 @@ import { requireAdmin, requireVerified } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { latinDigits, normalizeEgyptMobile, text } from "@/lib/validation";
 import { removeMyOrphanFiles } from "@/lib/storage-cleanup";
+import { chosenCommunities, shareListing } from "@/lib/share";
 
 export type ListingState = { error?: string } | undefined;
 
@@ -41,10 +42,11 @@ export async function createListing(_prev: ListingState, form: FormData): Promis
     .single();
   if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error || !data) return { error: t.errors.generic };
+  const shared = await shareListing(supabase, userId, data.id, photos, await chosenCommunities(supabase, form));
   revalidatePath("/market");
   revalidatePath("/");
   await removeMyOrphanFiles(supabase);
-  redirect(`/market/${data.id}`);
+  redirect(`/market/${data.id}${shared ? `?shared=${shared}` : ""}`);
 }
 
 const SELLER_STATUSES = ["available", "reserved", "sold"];

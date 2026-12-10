@@ -116,6 +116,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
   };
 
   const posted = sp.posted === "1";
+  const shared = Math.min(Number(sp.shared) || 0, 20);
   const contactBase = "flex flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-xs font-bold transition";
   const contactBtn = `${contactBase} border-border bg-surface hover:bg-background`;
 
@@ -124,6 +125,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
       {posted && (
         <p role="status" className="card border-accent bg-accent-soft font-semibold">
           ✓ {t.review.posted}
+          {shared > 0 && <span className="block text-sm">🔁 {t.share.done(shared)}</span>}
         </p>
       )}
       <section className="card space-y-3">

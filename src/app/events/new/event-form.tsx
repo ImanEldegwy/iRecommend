@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareChoice, type ShareProps } from "@/components/share-choice";
 import { useActionState, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
@@ -16,7 +17,7 @@ export type EventFormLabels = {
   needsTickets: string; ticketPrice: string; ticketInfo: string; ticketInfoPlaceholder: string;
 };
 
-export function EventForm({ t, userId, phone, defaultKind }: { t: EventFormLabels; userId: string; phone: string; defaultKind: "event" | "campaign" }) {
+export function EventForm({ t, userId, phone, defaultKind, share }: { t: EventFormLabels; userId: string; phone: string; defaultKind: "event" | "campaign"; share?: ShareProps }) {
   const [state, action, pending] = useActionState(createEvent, undefined);
   const [kind, setKind] = useState(defaultKind);
   const [kids, setKids] = useState(true);
@@ -119,6 +120,7 @@ export function EventForm({ t, userId, phone, defaultKind }: { t: EventFormLabel
         </div>
       </div>
       <FormError message={state?.error} />
+      <ShareChoice share={share} />
       <button className="btn w-full" disabled={pending}>{t.post}</button>
     </form>
   );

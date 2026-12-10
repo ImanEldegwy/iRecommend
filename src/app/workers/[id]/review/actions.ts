@@ -6,6 +6,7 @@ import { requireVerified } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { readReview } from "@/lib/review-input";
 import { removeMyOrphanFiles } from "@/lib/storage-cleanup";
+import { chosenCommunities, shareReview } from "@/lib/share";
 
 export type ReviewState = { error?: string } | undefined;
 
@@ -43,7 +44,8 @@ export async function createReview(workerId: string, _prev: ReviewState, form: F
   // A worker reviewed for a new trade gets that trade added to their profile.
   await supabase.from("worker_trades").upsert({ worker_id: workerId, trade_id: tradeId }, { ignoreDuplicates: true });
 
+  const shared = await shareReview(supabase, userId, review.id, paths, hashes, await chosenCommunities(supabase, form));
   revalidatePath(`/workers/${workerId}`);
   await removeMyOrphanFiles(supabase);
-  redirect(`/workers/${workerId}?trade=${tradeId}&posted=1`);
+  redirect(`/workers/${workerId}?trade=${tradeId}&posted=1${shared ? `&shared=${shared}` : ""}`);
 }

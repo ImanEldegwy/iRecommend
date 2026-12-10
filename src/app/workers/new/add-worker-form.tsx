@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareChoice, type ShareProps } from "@/components/share-choice";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { guessTrades } from "@/lib/trade-hints";
@@ -13,10 +14,11 @@ import { RatingFields, StoryFields, type Labels } from "../[id]/review/review-fo
 
 type TradeGroup = { key: Category; label: string; trades: { id: number; slug: string; label: string }[] };
 
-export function AddWorkerForm({ t, groups, review }: {
+export function AddWorkerForm({ t, groups, review, share }: {
   t: Dict["addWorker"];
   groups: TradeGroup[];
   review: { userId: string; thisMonth: string; maxPhotos: number; t: Labels };
+  share?: ShareProps;
 }) {
   const [state, action, pending] = useActionState(addWorker, undefined);
   const formRef = useRef<HTMLFormElement>(null);
@@ -307,6 +309,7 @@ export function AddWorkerForm({ t, groups, review }: {
 
       <div data-step="2" hidden={step !== 2} className="space-y-5">
         <StoryFields category={groups.find((g) => g.trades.some((x) => x.id === picked[0]))?.key} userId={review.userId} thisMonth={review.thisMonth} maxPhotos={review.maxPhotos} t={review.t} counter={t.chars} />
+        <ShareChoice share={share} />
       </div>
 
       {hint && <p role="alert" className="text-sm font-semibold text-danger">{hint}</p>}
