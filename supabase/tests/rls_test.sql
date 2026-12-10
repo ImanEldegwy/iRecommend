@@ -825,8 +825,13 @@ select pg_temp.expect_error($$select public.add_worker_with_review('Short text',
 select pg_temp.check(not exists (select 1 from public.workers where phone = '+201112229999'), 'one step: no recommendation without its review');
 select pg_temp.expect_error($$select public.add_worker_with_review('Someone', '01112228888', array[4], 4, current_date, 4, null, null, null, null, 'mid', null,
   'Using a photo from another member''s folder here.', true, array['00000000-0000-0000-0000-000000000110/x.jpg'], array[repeat('d', 64)])$$, 'one step: only my own photos');
-select pg_temp.expect_error($$select public.add_worker_with_review('No photo', '01112227777', array[4], 4, current_date, 4, null, null, null, null, 'mid', null,
-  'A review with no photo attached to it at all.', true, array[]::text[], array[]::text[])$$, 'one step: at least one photo');
+select set_config('test.w12b', public.add_worker_with_review('No photo', '01112227777', array[4], 4, current_date, 4, null, null, null, null, 'mid', null,
+  'A review with no photo attached to it at all.', true, array[]::text[], array[]::text[])::text, false);
+select pg_temp.check(exists (select 1 from public.reviews where worker_id = current_setting('test.w12b')::uuid), 'one step: photos are optional');
+select pg_temp.expect_error($$select public.add_worker_with_review('Seven photos', '01112227778', array[4], 4, current_date, 4, null, null, null, null, 'mid', null,
+  'Seven photos is one more than allowed for a review.', true,
+  array(select '00000000-0000-0000-0000-000000000117/p' || g || '.jpg' from generate_series(1, 7) g),
+  array(select repeat('a', 64) from generate_series(1, 7)))$$, 'one step: at most 6 photos');
 select pg_temp.expect_error($$select public.add_worker_with_review('Wrong trade', '01112226666', array[4], 9, current_date, 4, null, null, null, null, 'mid', null,
   'The review category is not one of the chosen ones.', true, array['00000000-0000-0000-0000-000000000117/e.jpg'], array[repeat('e', 64)])$$, 'one step: review category must be one of the chosen');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000118');
