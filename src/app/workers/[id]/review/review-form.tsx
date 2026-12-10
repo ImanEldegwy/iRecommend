@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import { PhotoPicker } from "@/components/photo-picker";
@@ -68,8 +68,19 @@ export function ReviewFields({ userId, trades, defaultTrade, thisMonth, maxPhoto
 
 /** Stars, "would you use them again" and price. The detail stars are folded away: most people skip them. */
 export function RatingFields({ t }: { t: Labels }) {
+  const box = useRef<HTMLDivElement>(null);
+  const hireTouched = useRef(false);
+  // A good or bad overall rating already says whether they'd use them again: pre-select it until the member picks.
+  function onChange(e: React.ChangeEvent<HTMLDivElement>) {
+    const target = e.target as unknown as HTMLInputElement;
+    if (target.name === "would_hire_again") hireTouched.current = true;
+    if (target.name !== "rating_overall" || hireTouched.current) return;
+    const stars = Number(target.value);
+    const pick = stars >= 4 ? "yes" : stars <= 2 ? "no" : null;
+    for (const r of box.current?.querySelectorAll<HTMLInputElement>('input[name="would_hire_again"]') ?? []) r.checked = r.value === pick;
+  }
   return (
-    <>
+    <div ref={box} onChange={onChange} className="space-y-5">
       <div className="space-y-2">
         <p className="label">{t.review.ratings}</p>
         <StarInput name="rating_overall" label={t.review.overall} />
@@ -118,7 +129,7 @@ export function RatingFields({ t }: { t: Labels }) {
         <label className="label" htmlFor="amount_egp">{t.review.amount}</label>
         <input className="field" id="amount_egp" name="amount_egp" inputMode="numeric" dir="ltr" />
       </div>
-    </>
+    </div>
   );
 }
 
@@ -132,11 +143,36 @@ export function StoryFields({ userId, thisMonth, maxPhotos, t, counter }: {
   counter?: string;
 }) {
   const [length, setLength] = useState(0);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [used, setUsed] = useState<string[]>([]);
+  const phrases = t.review.phrases.split("|");
+  function addPhrase(p: string) {
+    const el = area.current!;
+    const now = el.value.trim();
+    const comma = /[\u0600-\u06FF]/.test(p) ? "، " : ", ";
+    const next = now && comma === ", " ? p.charAt(0).toLowerCase() + p.slice(1) : p;
+    el.value = now ? `${now.replace(/[.،,]?$/, "")}${comma}${next}` : p;
+    setUsed((u) => [...u, p]);
+    setLength(el.value.trim().length);
+    el.focus();
+  }
   return (
     <>
       <div>
         <label className="label" htmlFor="description">{t.review.description}</label>
+        <p className="hint mb-1.5">{t.review.phrasesHint}</p>
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {phrases.map((p) => (
+            <button
+              key={p} type="button" onClick={() => addPhrase(p)} disabled={used.includes(p)}
+              className="rounded-full border border-border bg-background px-3 py-1 text-sm font-semibold disabled:opacity-40"
+            >
+              + {p}
+            </button>
+          ))}
+        </div>
         <textarea
+          ref={area}
           className="field min-h-32" id="description" name="description" required minLength={30} maxLength={4000} dir="auto"
           onInput={(e) => setLength(e.currentTarget.value.trim().length)}
         />

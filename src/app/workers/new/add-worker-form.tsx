@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { guessTrades } from "@/lib/trade-hints";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import type { Dict } from "@/lib/i18n";
@@ -9,7 +10,7 @@ import { addWorker, findSimilar, lookupPhone, type PhoneLookup, type Similar } f
 import { displayPhone } from "@/lib/validation";
 import { RatingFields, StoryFields, type Labels } from "../[id]/review/review-form";
 
-type TradeGroup = { label: string; trades: { id: number; label: string }[] };
+type TradeGroup = { label: string; trades: { id: number; slug: string; label: string }[] };
 
 export function AddWorkerForm({ t, groups, review }: {
   t: Dict["addWorker"];
@@ -29,8 +30,53 @@ export function AddWorkerForm({ t, groups, review }: {
   const [similar, setSimilar] = useState<Similar[]>([]);
   const [checking, setChecking] = useState(false);
   const similarFor = useRef("");
+  // Categories the member chose by hand are never overwritten by a guess from the name.
+  const pickedByHand = useRef(false);
+  const [guessed, setGuessed] = useState(false);
+  const [canPickContact, setCanPickContact] = useState(false);
+  useEffect(() => {
+    // Contact Picker API: Chrome on Android. Elsewhere the button stays hidden.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCanPickContact("contacts" in navigator && "ContactsManager" in window);
+  }, []);
+
+  function setTrades(ids: number[]) {
+    const boxes = formRef.current?.querySelectorAll<HTMLInputElement>('input[name="trades"]') ?? [];
+    for (const b of boxes) b.checked = ids.includes(Number(b.value));
+    setPicked(ids);
+    const first = groups.findIndex((g) => g.trades.some((x) => ids.includes(x.id)));
+    if (first >= 0) setGroup(first);
+  }
+
+  function guessFromName(name: string) {
+    if (pickedByHand.current) return;
+    const slugs = guessTrades(name);
+    const ids = allTrades.filter((x) => slugs.includes(x.slug)).map((x) => x.id).slice(0, 3);
+    setTrades(ids);
+    setGuessed(ids.length > 0);
+  }
+
+  async function pickContact() {
+    type Contact = { name?: string[]; tel?: string[] };
+    const nav = navigator as Navigator & { contacts: { select: (p: string[], o: object) => Promise<Contact[]> } };
+    try {
+      const [c] = await nav.contacts.select(["name", "tel"], { multiple: false });
+      const form = formRef.current;
+      if (!c || !form) return;
+      const phone = form.elements.namedItem("phone") as HTMLInputElement;
+      const name = form.elements.namedItem("name") as HTMLInputElement;
+      if (c.tel?.[0]) phone.value = c.tel[0];
+      if (c.name?.[0]) {
+        name.value = c.name[0];
+        guessFromName(name.value);
+      }
+      if (phone.value) await checkElsewhere(phone.value);
+    } catch {
+      // The member closed the picker.
+    }
+  }
   const stepNames = t.steps.split("|");
-  const allTrades = useMemo(() => groups.flatMap((g) => g.trades), [groups]);
+  const allTrades = groups.flatMap((g) => g.trades);
   const q = query.trim().toLowerCase();
   const visible = (id: number, gi: number) =>
     q ? allTrades.find((x) => x.id === id)!.label.toLowerCase().includes(q) : gi === group;
@@ -40,6 +86,8 @@ export function AddWorkerForm({ t, groups, review }: {
     const boxes = formRef.current?.querySelectorAll<HTMLInputElement>('input[name="trades"]') ?? [];
     setPicked(Array.from(boxes).filter((b) => b.checked).map((b) => Number(b.value)));
     setHint(null);
+    pickedByHand.current = true;
+    setGuessed(false);
   }
 
   /** Checks one step's fields; shows the first problem and returns false. */
@@ -136,9 +184,10 @@ export function AddWorkerForm({ t, groups, review }: {
     if (!found || !form) return;
     const name = form.elements.namedItem("name") as HTMLInputElement | null;
     if (name && !name.value.trim()) name.value = found.name;
-    const boxes = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="trades"]'));
-    if (!boxes.some((b) => b.checked)) {
-      for (const b of boxes) b.checked = found.tradeIds.includes(Number(b.value));
+    // What other communities chose beats a guess from the name, but never the member's own choice.
+    if (!pickedByHand.current && found.tradeIds.length > 0) {
+      setTrades(found.tradeIds);
+      setGuessed(false);
     }
   }
 
@@ -165,6 +214,9 @@ export function AddWorkerForm({ t, groups, review }: {
       </div>
 
       <div data-step="0" hidden={step !== 0} className="space-y-4">
+        {canPickContact && (
+          <button type="button" className="btn-ghost w-full" onClick={pickContact}>{t.fromContacts}</button>
+        )}
         <div>
           <label className="label" htmlFor="phone">{t.phone}</label>
           <input
@@ -186,7 +238,7 @@ export function AddWorkerForm({ t, groups, review }: {
         )}
         <div>
           <label className="label" htmlFor="name">{t.name}</label>
-          <input className="field" id="name" name="name" required minLength={2} dir="auto" />
+          <input className="field" id="name" name="name" required minLength={2} dir="auto" onInput={(e) => guessFromName(e.currentTarget.value)} />
         </div>
         <fieldset onChange={syncPicked} className="min-w-0">
           <legend className="label">{t.trades}</legend>
@@ -196,6 +248,7 @@ export function AddWorkerForm({ t, groups, review }: {
               {picked.map((id) => allTrades.find((x) => x.id === id)?.label).join(" · ")}
             </p>
           )}
+          {guessed && <p className="mb-2 text-sm font-semibold text-accent">✨ {t.guessed}</p>}
           <input
             className="field mb-2" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder={t.searchTrades} aria-label={t.searchTrades} dir="auto"
