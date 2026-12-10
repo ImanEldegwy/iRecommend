@@ -37,7 +37,7 @@ export function readReview(form: FormData, userId: string, t: Pick<Dict, "errors
     return { error: t.errors.required };
   }
   if (description.length < 30) return { error: t.errors.description };
-  if (paths.length < 1 || paths.length > MAX_PHOTOS || paths.length !== hashes.length) return { error: t.errors.photos };
+  if (paths.length > MAX_PHOTOS || paths.length !== hashes.length) return { error: t.errors.photos };
   // Photos must be ones this member uploaded to their own folder.
   if (paths.some((p) => !p.startsWith(`${userId}/`) || p.includes("..")) || hashes.some((h) => !/^[0-9a-f]{64}$/.test(h))) {
     return { error: t.errors.notAllowed };

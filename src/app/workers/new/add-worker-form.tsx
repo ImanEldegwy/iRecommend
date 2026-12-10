@@ -106,12 +106,6 @@ export function AddWorkerForm({ t, groups, review }: {
       setHint(t.rateOverall);
       return false;
     }
-    if (n === 2 && !box.querySelector('input[name="photo_path"]')) {
-      const d = box.querySelector<HTMLTextAreaElement>("textarea")!;
-      if (!d.checkValidity()) return d.reportValidity();
-      setHint(t.addPhoto);
-      return false;
-    }
     for (const f of box.querySelectorAll<HTMLInputElement>("input, textarea, select")) {
       if (!f.checkValidity()) {
         f.reportValidity();

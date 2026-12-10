@@ -31,7 +31,8 @@ export async function createReview(workerId: string, _prev: ReviewState, form: F
   if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error || !review) return { error: t.errors.generic };
 
-  const { error: photoError } = await supabase
+  // Photos are optional (Iman, 2026-12-10).
+  const { error: photoError } = paths.length === 0 ? { error: null } : await supabase
     .from("review_photos")
     .insert(paths.map((path, i) => ({ review_id: review.id, path, sha256: hashes[i] })));
   if (photoError) {
