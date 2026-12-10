@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { Header } from "@/components/header";
 import { CommunitySync } from "@/components/community-sync";
 import { SiteFooter } from "@/components/site-footer";
+import { ServiceWorker } from "@/components/service-worker";
 import { getDict } from "@/lib/i18n";
 import { canUseApp, getViewer, type Theme } from "@/lib/auth";
 import "./globals.css";
@@ -22,6 +23,9 @@ export const metadata: Metadata = {
   description: "Your community app: events, a neighbors marketplace, questions and trusted recommendations.",
   // Private testing: don't let search engines index or preview any page.
   robots: { index: false, follow: false },
+  applicationName: "Lamma",
+  appleWebApp: { capable: true, title: "Lamma", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-180.png" },
 };
 
 export const viewport: Viewport = {
@@ -51,6 +55,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {viewer.userId && <CommunitySync communityId={viewer.community?.id ?? null} />}
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-6 pt-4">{children}</main>
         <SiteFooter t={t} />
+        <ServiceWorker />
       </body>
     </html>
   );
