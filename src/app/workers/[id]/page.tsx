@@ -8,6 +8,7 @@ import { headers } from "next/headers";
 import { HelpfulButton, SaveButton } from "../toggles";
 import { displayPhone, isMobile, whatsappLink } from "@/lib/validation";
 import { RatingBar, Stars } from "@/components/stars";
+import { PhotoGallery } from "@/components/photo-gallery";
 import { ReportButton } from "@/components/report-button";
 import { reportLabels } from "@/app/report-labels";
 
@@ -102,6 +103,16 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
   const photoUrls = await signPhotos(supabase, reviews.flatMap((r) => r.photos.map((p) => p.path)));
   const gallery = reviews.flatMap((r) => r.photos.map((p) => photoUrls.get(p.path)).filter(Boolean)) as string[];
 
+  // A short quote for the summary: the most helpful positive review with something to say.
+  const highlight = reviews.find((r) => r.would_hire_again && r.rating_overall >= 4 && r.description.trim().length >= 20);
+  const galleryLabels = {
+    open: t.worker.openPhoto,
+    close: t.worker.closePhoto,
+    next: t.worker.nextPhoto,
+    prev: t.worker.prevPhoto,
+    photoOf: t.worker.photoOf,
+  };
+
   const posted = sp.posted === "1";
 
   return (
@@ -170,104 +181,143 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
         </div>
       )}
 
-      <section className="card space-y-3">
-        {rated ? (
-          <>
-            <div className="flex items-center gap-3">
-              <span className="text-4xl font-extrabold">{Number(s.overall).toFixed(1)}</span>
-              <div>
-                <Stars value={Number(s.overall)} size="text-xl" />
-                <p className="text-sm text-muted">{t.worker.reviewers(s.reviewer_count)} · {t.worker.reviews(s.review_count)}</p>
+      <section className="card overflow-hidden p-0">
+        <div className="relative bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white">
+          <span aria-hidden className="pointer-events-none absolute -end-6 -top-8 text-[8rem] leading-none opacity-10">
+            {selectedTrade?.icon ?? "★"}
+          </span>
+          <div className="relative flex items-center gap-4">
+            {rated ? (
+              <>
+                <div className="text-center">
+                  <div className="text-5xl font-extrabold leading-none">{Number(s.overall).toFixed(1)}</div>
+                  <div className="mt-1 text-lg tracking-tight" aria-label={`${Number(s.overall).toFixed(1)} / 5`}>
+                    <span className="text-amber-300">{"★".repeat(Math.round(Number(s.overall)))}</span>
+                    <span className="text-white/30">{"★".repeat(5 - Math.round(Number(s.overall)))}</span>
+                  </div>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-2xl font-extrabold">{t.worker.verdict(Number(s.overall))}</p>
+                  <p className="text-sm opacity-90">{t.worker.reviewers(s.reviewer_count)} · {t.worker.reviews(s.review_count)}</p>
+                </div>
+              </>
+            ) : (
+              <div className="min-w-0 flex-1">
+                <p className="text-2xl font-extrabold">{t.worker.newWorker(s?.review_count ?? 0)}</p>
+                <p className="text-sm opacity-90">
+                  {s && s.reviewer_count > 0 && `${t.worker.from} ${t.worker.reviewers(s.reviewer_count)} · `}
+                  {t.worker.starsAfter}
+                </p>
               </div>
-            </div>
+            )}
+            {s?.hire_again_pct != null && s.reviewer_count > 0 && (
+              <div className="shrink-0 text-center">
+                <div
+                  className="grid h-16 w-16 place-items-center rounded-full"
+                  style={{ background: `conic-gradient(#fff ${s.hire_again_pct * 3.6}deg, rgb(255 255 255 / 0.25) 0)` }}
+                >
+                  <div className="grid h-12 w-12 place-items-center rounded-full bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] text-sm font-extrabold">
+                    {s.hire_again_pct}%
+                  </div>
+                </div>
+                <p className="mt-1 max-w-20 text-[11px] leading-tight opacity-90">{t.worker.useAgain}</p>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="space-y-3 p-4">
+          {rated && (
             <div className="space-y-1.5">
               <RatingBar label={t.worker.quality} value={s.quality == null ? null : Number(s.quality)} />
               <RatingBar label={t.worker.priceFair} value={s.price == null ? null : Number(s.price)} />
               <RatingBar label={t.worker.punctuality} value={s.punctuality == null ? null : Number(s.punctuality)} />
               <RatingBar label={t.worker.cleanliness} value={s.cleanliness == null ? null : Number(s.cleanliness)} />
             </div>
-          </>
-        ) : (
-          <p className="text-muted">
-            {t.worker.newWorker(s?.review_count ?? 0)}
-            {s && s.reviewer_count > 0 && ` ${t.worker.from} ${t.worker.reviewers(s.reviewer_count)}`} · {t.worker.starsAfter}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2 text-sm">
-          {s?.price_level && <span className="rounded-full bg-accent-soft px-2.5 py-1 font-bold">{t.price[s.price_level]}</span>}
-          {priceRange && (
-            <span className="rounded-full bg-background px-2.5 py-1">
-              💰 {t.worker.priceRange(tradeName(selectedTrade, lang), formatNumber(priceRange.low, lang), formatNumber(priceRange.high, lang))}
-            </span>
           )}
-          {s?.typical_amount_egp != null && (
-            <span className="rounded-full bg-background px-2.5 py-1">{t.worker.typicalAmount(formatNumber(Number(s.typical_amount_egp), lang))}</span>
+          {(s?.price_level || priceRange || s?.typical_amount_egp != null) && (
+            <div className="flex flex-wrap gap-2 text-sm">
+              {s?.price_level && <span className="rounded-full bg-accent-soft px-2.5 py-1 font-bold">{t.price[s.price_level]}</span>}
+              {priceRange && (
+                <span className="rounded-full bg-background px-2.5 py-1">
+                  💰 {t.worker.priceRange(tradeName(selectedTrade, lang), formatNumber(priceRange.low, lang), formatNumber(priceRange.high, lang))}
+                </span>
+              )}
+              {s?.typical_amount_egp != null && (
+                <span className="rounded-full bg-background px-2.5 py-1">{t.worker.typicalAmount(formatNumber(Number(s.typical_amount_egp), lang))}</span>
+              )}
+            </div>
           )}
-          {s?.hire_again_pct != null && s.reviewer_count > 0 && (
-            <span className="rounded-full bg-background px-2.5 py-1">{t.worker.hireAgain(s.hire_again_pct)}</span>
+          {highlight && (
+            <figure className="relative rounded-2xl bg-background p-4 ps-10">
+              <span aria-hidden className="absolute start-3 top-1 font-serif text-5xl leading-none text-accent opacity-60">“</span>
+              <figcaption className="mb-1 text-xs font-bold uppercase tracking-wide text-accent">{t.worker.neighborsSay}</figcaption>
+              <blockquote className="text-[15px] font-semibold leading-relaxed" dir="auto">
+                {highlight.description.length > 180 ? `${highlight.description.slice(0, 180).trimEnd()}…` : highlight.description}
+              </blockquote>
+              <p className="mt-1 text-xs text-muted">— {highlight.author?.full_name.split(" ")[0]}</p>
+            </figure>
           )}
+          <Link href={`/workers/${id}/review?trade=${selected}`} className="btn w-full">✍️ {t.worker.writeReview}</Link>
         </div>
-        <Link href={`/workers/${id}/review?trade=${selected}`} className="btn w-full">✍️ {t.worker.writeReview}</Link>
       </section>
 
       {gallery.length > 0 && (
         <section className="space-y-2">
-          <h2 className="font-bold">{t.worker.photos}</h2>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-            {gallery.map((url) => (
-              <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="shrink-0">
-                {/* Signed, private URLs: next/image can't cache these, so a plain img is used. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" className="h-28 w-28 rounded-xl object-cover" loading="lazy" />
-              </a>
-            ))}
-          </div>
+          <h2 className="font-bold">📸 {t.worker.photos} <span className="text-sm font-normal text-muted">({gallery.length})</span></h2>
+          <PhotoGallery urls={gallery} labels={galleryLabels} />
         </section>
       )}
 
       <section className="space-y-3">
         <h2 className="font-bold">{t.worker.reviewsTitle}</h2>
         {reviews.length === 0 && <p className="card text-muted">{t.worker.noReviews}</p>}
-        {reviews.map((r) => (
-          <article key={r.id} className="card space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Stars value={r.rating_overall} />
+        {reviews.map((r) => {
+          const first = r.author?.full_name.split(" ")[0] ?? "";
+          const urls = r.photos.map((p) => photoUrls.get(p.path)).filter(Boolean) as string[];
+          return (
+            <article key={r.id} className="card space-y-3">
+              <header className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] font-extrabold text-white"
+                >
+                  {first.slice(0, 1).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold">
+                    {first} <span className="text-accent">✓</span>
+                  </p>
+                  <p className="truncate text-xs text-muted">
+                    {r.member?.status === "former" ? t.worker.formerOwner : t.worker.verifiedOwner(placeLabel(t, community.kind, r.member))}
+                    {" · "}
+                    {formatDate(r.job_date, lang)}
+                    {r.edited_at && ` · ${t.worker.edited}`}
+                  </p>
+                </div>
+              </header>
+              <div className="flex flex-wrap items-center gap-2">
+                <Stars value={r.rating_overall} size="text-lg" />
                 <span className="rounded-full bg-background px-2 py-0.5 text-xs font-bold">{t.price[r.price_level]}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                    r.would_hire_again ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
+                  }`}
+                >
+                  {r.would_hire_again ? `👍 ${t.worker.wouldHireAgain}` : `👎 ${t.worker.wouldNotHireAgain}`}
+                </span>
               </div>
-              <span className="text-xs text-muted">
-                {t.worker.jobDate}: {formatDate(r.job_date, lang)}
-                {r.edited_at && ` · ${t.worker.edited}`}
-              </span>
-            </div>
-            <p className="whitespace-pre-line" dir="auto">{r.description}</p>
-            {r.photos.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto">
-                {r.photos.map((p) => {
-                  const url = photoUrls.get(p.path);
-                  return url ? (
-                    <a key={p.path} href={url} target="_blank" rel="noopener noreferrer" className="shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt="" className="h-20 w-20 rounded-lg object-cover" loading="lazy" />
-                    </a>
-                  ) : null;
-                })}
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-              <span className="font-semibold text-accent">
-                ✓ {r.author?.full_name.split(" ")[0]} ·{" "}
-                {r.member?.status === "former" ? t.worker.formerOwner : t.worker.verifiedOwner(placeLabel(t, community.kind, r.member))}
-              </span>
-              <span>{r.would_hire_again ? `👍 ${t.worker.wouldHireAgain}` : `👎 ${t.worker.wouldNotHireAgain}`}</span>
-            </div>
-            <HelpfulButton
-              reviewId={r.id} workerId={id} count={r.helpful_count} voted={voted.has(r.id)}
-              label={t.worker.helpful} disabled={r.author_id === userId}
-            />
-            {r.author_id !== userId && <ReportButton kind="review" id={r.id} path={`/workers/${id}`} t={reportLabels(t)} />}
-          </article>
-        ))}
+              <p className="whitespace-pre-line border-s-4 border-accent-soft ps-3 leading-relaxed" dir="auto">{r.description}</p>
+              {urls.length > 0 && <PhotoGallery urls={urls} labels={galleryLabels} variant="grid" />}
+              <footer className="flex flex-wrap items-center gap-3 border-t border-border pt-2">
+                <HelpfulButton
+                  reviewId={r.id} workerId={id} count={r.helpful_count} voted={voted.has(r.id)}
+                  label={t.worker.helpful} disabled={r.author_id === userId}
+                />
+                {r.author_id !== userId && <ReportButton kind="review" id={r.id} path={`/workers/${id}`} t={reportLabels(t)} />}
+              </footer>
+            </article>
+          );
+        })}
       </section>
     </div>
   );
