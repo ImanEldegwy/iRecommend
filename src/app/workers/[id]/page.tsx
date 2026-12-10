@@ -114,6 +114,8 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
   };
 
   const posted = sp.posted === "1";
+  const contactBase = "flex flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-xs font-bold transition";
+  const contactBtn = `${contactBase} border-border bg-surface hover:bg-background`;
 
   return (
     <div className="space-y-4">
@@ -127,6 +129,9 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
           <h1 className="text-2xl font-extrabold">{worker.name}</h1>
           <p className="text-sm text-muted">
             {workerTradeIds.map((tid: number) => `${tradeById.get(tid)?.icon ?? ""} ${tradeName(tradeById.get(tid), lang)}`).join(" · ")}
+          </p>
+          <p className="text-sm font-semibold">
+            <a href={`tel:${worker.phone}`} dir="ltr" className="hover:underline">{displayPhone(worker.phone)}</a>
           </p>
           <p className="text-xs text-muted">
             {t.worker.addedOn(formatDate(worker.created_at, lang, true))}
@@ -153,16 +158,23 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
             </p>
           )}
         </div>
-        <div className="flex gap-2">
-          <a href={`tel:${worker.phone}`} className="btn flex-1" dir="ltr">📞 {displayPhone(worker.phone)}</a>
-          {isMobile(worker.phone) && (
-            <a href={whatsappLink(worker.phone)} target="_blank" rel="noopener noreferrer" className="btn-ghost">💬 {t.worker.whatsapp}</a>
+        <div className="grid grid-cols-4 gap-2">
+          <a href={`tel:${worker.phone}`} className={`${contactBase} border-accent bg-accent text-white hover:opacity-90 dark:text-black`}>
+            <span aria-hidden className="text-lg leading-none">📞</span>
+            <span>{t.worker.call}</span>
+          </a>
+          {isMobile(worker.phone) ? (
+            <a href={whatsappLink(worker.phone)} target="_blank" rel="noopener noreferrer" className={contactBtn}>
+              <span aria-hidden className="text-lg leading-none">💬</span>
+              <span>{t.worker.whatsapp}</span>
+            </a>
+          ) : (
+            <span aria-hidden />
           )}
-        </div>
-        <div className="flex gap-2">
-          <SaveButton workerId={id} initial={!!savedRow} labels={{ save: t.worker.save, saved: t.worker.saved }} />
-          <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="btn-ghost text-sm">
-            ↗ {t.worker.share}
+          <SaveButton workerId={id} initial={!!savedRow} labels={{ save: t.worker.saveShort, saved: t.worker.savedShort }} className={contactBtn} />
+          <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className={contactBtn}>
+            <span aria-hidden className="text-lg leading-none">↗</span>
+            <span>{t.worker.share}</span>
           </a>
         </div>
       </section>
@@ -310,10 +322,11 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               <footer className="flex flex-wrap items-center gap-3 border-t border-border pt-2">
                 {/* Photos are already in the strip at the top; here just a small button to view this review's. */}
                 {urls.length > 0 && <PhotoGallery urls={urls} labels={galleryLabels} variant="chip" />}
-                <HelpfulButton
-                  reviewId={r.id} workerId={id} count={r.helpful_count} voted={voted.has(r.id)}
-                  label={t.worker.helpful} disabled={r.author_id === userId}
-                />
+                {r.author_id === userId ? (
+                  r.helpful_count > 0 && <span className="text-xs font-semibold text-muted">👍 {t.worker.foundHelpful(r.helpful_count)}</span>
+                ) : (
+                  <HelpfulButton reviewId={r.id} workerId={id} count={r.helpful_count} voted={voted.has(r.id)} label={t.worker.helpful} />
+                )}
                 {r.author_id !== userId && <ReportButton kind="review" id={r.id} path={`/workers/${id}`} t={reportLabels(t)} />}
               </footer>
             </article>

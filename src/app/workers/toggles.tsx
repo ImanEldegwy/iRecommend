@@ -3,7 +3,9 @@
 import { useOptimistic, useTransition } from "react";
 import { toggleHelpful, toggleSaved } from "./extras-actions";
 
-export function SaveButton({ workerId, initial, labels }: { workerId: string; initial: boolean; labels: { save: string; saved: string } }) {
+export function SaveButton({ workerId, initial, labels, className = "btn-ghost text-sm" }: {
+  workerId: string; initial: boolean; labels: { save: string; saved: string }; className?: string;
+}) {
   const [saved, setSaved] = useOptimistic(initial);
   const [, start] = useTransition();
   return (
@@ -11,9 +13,10 @@ export function SaveButton({ workerId, initial, labels }: { workerId: string; in
       type="button"
       aria-pressed={saved}
       onClick={() => start(async () => { setSaved(!saved); await toggleSaved(workerId, !saved); })}
-      className={`btn-ghost text-sm ${saved ? "border-accent bg-accent-soft" : ""}`}
+      className={`${className} ${saved ? "border-accent bg-accent-soft text-accent" : ""}`}
     >
-      {saved ? `★ ${labels.saved}` : `☆ ${labels.save}`}
+      <span aria-hidden className="text-lg leading-none">{saved ? "★" : "☆"}</span>
+      <span>{saved ? labels.saved : labels.save}</span>
     </button>
   );
 }
