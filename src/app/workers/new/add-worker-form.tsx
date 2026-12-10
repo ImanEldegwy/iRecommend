@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { guessTrades } from "@/lib/trade-hints";
+import type { Category } from "@/lib/data";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import type { Dict } from "@/lib/i18n";
@@ -10,7 +11,7 @@ import { addWorker, findSimilar, lookupPhone, type PhoneLookup, type Similar } f
 import { displayPhone } from "@/lib/validation";
 import { RatingFields, StoryFields, type Labels } from "../[id]/review/review-form";
 
-type TradeGroup = { label: string; trades: { id: number; slug: string; label: string }[] };
+type TradeGroup = { key: Category; label: string; trades: { id: number; slug: string; label: string }[] };
 
 export function AddWorkerForm({ t, groups, review }: {
   t: Dict["addWorker"];
@@ -311,7 +312,7 @@ export function AddWorkerForm({ t, groups, review }: {
       </div>
 
       <div data-step="2" hidden={step !== 2} className="space-y-5">
-        <StoryFields userId={review.userId} thisMonth={review.thisMonth} maxPhotos={review.maxPhotos} t={review.t} counter={t.chars} />
+        <StoryFields category={groups.find((g) => g.trades.some((x) => x.id === picked[0]))?.key} userId={review.userId} thisMonth={review.thisMonth} maxPhotos={review.maxPhotos} t={review.t} counter={t.chars} />
       </div>
 
       {hint && <p role="alert" className="text-sm font-semibold text-danger">{hint}</p>}

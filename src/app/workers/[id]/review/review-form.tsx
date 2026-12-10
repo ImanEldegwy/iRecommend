@@ -6,12 +6,14 @@ import { FormError } from "@/components/form-error";
 import { PhotoPicker } from "@/components/photo-picker";
 import { StarInput } from "@/components/star-input";
 import type { Dict } from "@/lib/i18n";
+import type { Category } from "@/lib/data";
 import { createReview } from "./actions";
 
+type TradeOption = { id: number; label: string; category: Category };
 type Props = {
   workerId: string;
   userId: string;
-  trades: { id: number; label: string }[];
+  trades: TradeOption[];
   defaultTrade?: number;
   thisMonth: string;
   maxPhotos: number;
@@ -44,24 +46,26 @@ export function ReviewForm({ workerId, userId, trades, defaultTrade, thisMonth, 
  */
 export function ReviewFields({ userId, trades, defaultTrade, thisMonth, maxPhotos, t }: {
   userId: string;
-  trades?: { id: number; label: string }[];
+  trades?: TradeOption[];
   defaultTrade?: number;
   thisMonth: string;
   maxPhotos: number;
   t: Labels;
 }) {
+  const [tradeId, setTradeId] = useState(defaultTrade ?? trades?.[0]?.id);
+  const category = trades?.find((tr) => tr.id === tradeId)?.category;
   return (
     <>
       {trades && (
         <div>
           <label className="label" htmlFor="trade_id">{t.review.trade}</label>
-          <select className="field" id="trade_id" name="trade_id" defaultValue={defaultTrade} required>
+          <select className="field" id="trade_id" name="trade_id" defaultValue={defaultTrade} required onChange={(e) => setTradeId(Number(e.target.value))}>
             {trades.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
           </select>
         </div>
       )}
       <RatingFields t={t} />
-      <StoryFields userId={userId} thisMonth={thisMonth} maxPhotos={maxPhotos} t={t} />
+      <StoryFields userId={userId} thisMonth={thisMonth} maxPhotos={maxPhotos} t={t} category={category} />
     </>
   );
 }
@@ -134,7 +138,15 @@ export function RatingFields({ t }: { t: Labels }) {
 }
 
 /** When, what happened, and photos. */
-export function StoryFields({ userId, thisMonth, maxPhotos, t, counter }: {
+/** Quick phrases that fit the category (no "good with children" for a supermarket), then ones that fit anyone. */
+function phrasesFor(t: Labels, category?: Category) {
+  const key = category ? (`phrases${category[0].toUpperCase()}${category.slice(1)}` as keyof Labels["review"]) : null;
+  const own = key && typeof t.review[key] === "string" ? (t.review[key] as string).split("|") : [];
+  return [...own, ...t.review.phrases.split("|")];
+}
+
+export function StoryFields({ userId, thisMonth, maxPhotos, t, counter, category }: {
+  category?: Category;
   userId: string;
   thisMonth: string;
   maxPhotos: number;
@@ -145,7 +157,7 @@ export function StoryFields({ userId, thisMonth, maxPhotos, t, counter }: {
   const [length, setLength] = useState(0);
   const area = useRef<HTMLTextAreaElement>(null);
   const [used, setUsed] = useState<string[]>([]);
-  const phrases = t.review.phrases.split("|");
+  const phrases = phrasesFor(t, category);
   function addPhrase(p: string) {
     const el = area.current!;
     const now = el.value.trim();

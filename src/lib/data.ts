@@ -4,10 +4,10 @@ import type { Lang } from "@/lib/i18n";
 export type Trade = { id: number; slug: string; name_ar: string; name_en: string; icon: string; category?: Category };
 
 /** Groups for recommendations, in the order they are shown. Names are in the dictionary under `categories`. */
-export const CATEGORIES = ["home", "health", "learning", "shops", "transport", "household"] as const;
+export const CATEGORIES = ["home", "health", "learning", "shops", "transport", "household", "beauty", "events"] as const;
 export type Category = (typeof CATEGORIES)[number];
 export const CATEGORY_ICON: Record<Category, string> = {
-  home: "🛠️", health: "🩺", learning: "📚", shops: "🛒", transport: "🚗", household: "🧹",
+  home: "🛠️", health: "🩺", learning: "📚", shops: "🛒", transport: "🚗", household: "🧹", beauty: "💇", events: "🎉",
 };
 
 export type WorkerStats = {
