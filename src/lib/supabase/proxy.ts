@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/terms", "/beta", "/providers"];
+/** App files that must load without signing in: install manifest, offline page, Android app link. */
+const PUBLIC_FILES = ["/manifest.webmanifest", "/sw.js", "/offline.html", "/.well-known/assetlinks.json"];
 
 /** Refreshes the Supabase session on every request and sends signed-out visitors to /login. */
 export async function updateSession(request: NextRequest) {
@@ -28,7 +30,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+  const isPublic = PUBLIC_FILES.includes(path) || PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
   if (!signedIn && !isPublic) {
     const url = request.nextUrl.clone();
