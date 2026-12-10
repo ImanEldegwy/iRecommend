@@ -307,8 +307,9 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
                 </span>
               </div>
               <p className="whitespace-pre-line border-s-4 border-accent-soft ps-3 leading-relaxed" dir="auto">{r.description}</p>
-              {urls.length > 0 && <PhotoGallery urls={urls} labels={galleryLabels} variant="grid" />}
               <footer className="flex flex-wrap items-center gap-3 border-t border-border pt-2">
+                {/* Photos are already in the strip at the top; here just a small button to view this review's. */}
+                {urls.length > 0 && <PhotoGallery urls={urls} labels={galleryLabels} variant="chip" />}
                 <HelpfulButton
                   reviewId={r.id} workerId={id} count={r.helpful_count} voted={voted.has(r.id)}
                   label={t.worker.helpful} disabled={r.author_id === userId}
