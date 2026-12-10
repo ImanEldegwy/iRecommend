@@ -16,7 +16,7 @@ export function PhotoGallery({
 }: {
   urls: string[];
   labels: GalleryLabels;
-  variant?: "strip" | "grid";
+  variant?: "strip" | "chip";
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const touchX = useRef<number | null>(null);
@@ -48,22 +48,15 @@ export function PhotoGallery({
   if (n === 0) return null;
 
   const thumbs =
-    variant === "grid" ? (
-      <div className={`grid gap-1.5 ${n === 1 ? "grid-cols-1" : n === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
-        {urls.map((url, i) => (
-          <button
-            key={url}
-            type="button"
-            onClick={() => setOpen(i)}
-            aria-label={`${labels.open}: ${photoOf(i + 1)}`}
-            className={`group relative overflow-hidden rounded-xl bg-background ${n === 1 ? "aspect-[16/10]" : "aspect-square"}`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
-            <span className="absolute bottom-1.5 end-1.5 rounded-full bg-black/55 px-1.5 text-xs text-white opacity-80">⤢</span>
-          </button>
-        ))}
-      </div>
+    variant === "chip" ? (
+      <button
+        type="button"
+        onClick={() => setOpen(0)}
+        aria-label={labels.open}
+        className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-bold text-muted hover:text-foreground"
+      >
+        📷 {n}
+      </button>
     ) : (
       <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1">
         {urls.map((url, i) => (
