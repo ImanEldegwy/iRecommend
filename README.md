@@ -61,7 +61,7 @@ The last line printed should be `ALL CHECKS PASSED`.
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com) (pick the region closest to Egypt, for example Frankfurt). Run the migration with `npx supabase link` then `npx supabase db push`.
 2. **Turn on Google sign-in** in Supabase under Authentication > Sign In / Providers > Google, using an OAuth client from Google Cloud whose redirect URI is `https://YOUR-PROJECT.supabase.co/auth/v1/callback`. Add your site's `/auth/callback` URL under Authentication > URL Configuration.
-3. **Deploy to Vercel** by importing this GitHub repo and setting `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. **Deploy to Vercel** by importing this GitHub repo and setting `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (and optionally `ANTHROPIC_API_KEY` for answer summaries on the Ask form).
 4. **Make the first platform admin.** Platform admins approve new communities. Sign in once, start a community (which also creates your profile), then run this in the Supabase SQL editor with your email:
 
    ```sql
