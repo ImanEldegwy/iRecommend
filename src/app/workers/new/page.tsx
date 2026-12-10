@@ -29,7 +29,7 @@ export default async function NewWorkerPage() {
         }}
         groups={CATEGORIES.map((c) => ({
           label: `${CATEGORY_ICON[c]} ${t.categories[c]}`,
-          trades: trades.filter((tr) => (tr.category ?? "home") === c).map((tr) => ({ id: tr.id, label: `${tr.icon} ${tradeName(tr, lang)}` })),
+          trades: trades.filter((tr) => (tr.category ?? "home") === c).map((tr) => ({ id: tr.id, slug: tr.slug, label: `${tr.icon} ${tradeName(tr, lang)}` })),
         })).filter((g) => g.trades.length > 0)}
       />
     </div>
