@@ -35,9 +35,11 @@ export function HelpfulButton({ reviewId, workerId, count, voted, label, disable
         setState({ voted: !state.voted, count: state.count + (state.voted ? -1 : 1) });
         await toggleHelpful(reviewId, !state.voted, workerId);
       })}
-      className={`rounded-full border px-2.5 py-1 text-xs font-semibold disabled:opacity-60 ${state.voted ? "border-accent bg-accent-soft text-accent" : "border-border"}`}
+      className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition disabled:opacity-60 ${state.voted ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface text-muted hover:bg-background hover:text-foreground"}`}
     >
-      👍 {label}{state.count > 0 ? ` · ${state.count}` : ""}
+      <span aria-hidden>👍</span>
+      <span>{label}</span>
+      {state.count > 0 && <span className="rounded-full bg-background px-1.5 tabular-nums">{state.count}</span>}
     </button>
   );
 }
