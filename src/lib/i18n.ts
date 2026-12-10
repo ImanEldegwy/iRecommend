@@ -443,6 +443,17 @@ const en = {
     unhide: "Show again",
     yours: "Your listing",
     showSold: "Show sold items",
+    search: "Search the marketplace",
+    searchButton: "Search",
+    all: "All",
+    freeOnly: "🎁 Free",
+    tabAvailable: "For sale",
+    tabSold: "Sold",
+    sortNew: "Newest",
+    sortCheap: "Lowest price",
+    count: (n: number) => (n === 1 ? "1 item" : `${n} items`),
+    noMatch: "Nothing matches. Try other words or clear the filters.",
+    clear: "Clear filters",
     errorTitle: "Please write what you are selling (at least 3 characters).",
     errorPhone: "Please enter a valid Egyptian mobile number.",
     errorPrice: "Please enter a valid price.",
@@ -1120,6 +1131,17 @@ const ar: Dict = {
     unhide: "إظهار",
     yours: "إعلانك",
     showSold: "اعرض اللي اتباع",
+    search: "دوّر في السوق",
+    searchButton: "بحث",
+    all: "الكل",
+    freeOnly: "🎁 ببلاش",
+    tabAvailable: "للبيع",
+    tabSold: "اتباع",
+    sortNew: "الأحدث",
+    sortCheap: "الأرخص",
+    count: (n: number) => (n === 1 ? "حاجة واحدة" : n === 2 ? "حاجتين" : n <= 10 ? `${n} حاجات` : `${n} حاجة`),
+    noMatch: "مفيش حاجة مطابقة. جرّب كلمات تانية أو امسح الفلاتر.",
+    clear: "امسح الفلاتر",
     errorTitle: "اكتب بتبيع إيه (3 حروف على الأقل).",
     errorPhone: "اكتب رقم موبايل مصري صحيح.",
     errorPrice: "اكتب سعر صحيح.",
@@ -1486,6 +1508,20 @@ export function formatDate(date: string, lang: Lang, withDay = false) {
     month: "short",
     ...(withDay ? { day: "numeric" } : {}),
   }).format(new Date(date));
+}
+
+/** "2 days ago" / "قبل يومين", for listings and posts. */
+export function timeAgo(date: string, lang: Lang, now = Date.now()) {
+  const rtf = new Intl.RelativeTimeFormat(lang === "ar" ? "ar-EG" : "en", { numeric: "auto" });
+  const mins = Math.round((new Date(date).getTime() - now) / 60000);
+  if (mins > -60) return rtf.format(Math.min(mins, 0), "minute");
+  const hours = Math.round(mins / 60);
+  if (hours > -24) return rtf.format(hours, "hour");
+  const days = Math.round(hours / 24);
+  if (days > -30) return rtf.format(days, "day");
+  const months = Math.round(days / 30);
+  if (months > -12) return rtf.format(months, "month");
+  return rtf.format(Math.round(months / 12), "year");
 }
 
 export function formatNumber(n: number, lang: Lang) {
