@@ -194,9 +194,6 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
 
       <section className="card overflow-hidden p-0">
         <div className="relative bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white">
-          <span aria-hidden className="pointer-events-none absolute -end-6 -top-8 text-[8rem] leading-none opacity-10">
-            {selectedTrade?.icon ?? "★"}
-          </span>
           <div className="relative flex items-center gap-4">
             {rated ? (
               <>
@@ -221,7 +218,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
                 </p>
               </div>
             )}
-            {s?.hire_again_pct != null && s.reviewer_count > 0 && (
+            {rated && s.hire_again_pct != null && (
               <div className="shrink-0 text-center">
                 <div
                   className="grid h-16 w-16 place-items-center rounded-full"
@@ -247,14 +244,18 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
           )}
           {(s?.price_level || priceRange || s?.typical_amount_egp != null) && (
             <div className="flex flex-wrap gap-2 text-sm">
-              {s?.price_level && <span className="rounded-full bg-accent-soft px-2.5 py-1 font-bold">{t.price[s.price_level]}</span>}
+              {s?.price_level && (
+                <span className="rounded-full bg-background px-2.5 py-1">
+                  💵 {t.worker.priceLevel(t.price[s.price_level])}
+                </span>
+              )}
               {priceRange && (
                 <span className="rounded-full bg-background px-2.5 py-1">
                   💰 {t.worker.priceRange(tradeName(selectedTrade, lang), formatNumber(priceRange.low, lang), formatNumber(priceRange.high, lang))}
                 </span>
               )}
               {s?.typical_amount_egp != null && (
-                <span className="rounded-full bg-background px-2.5 py-1">{t.worker.typicalAmount(formatNumber(Number(s.typical_amount_egp), lang))}</span>
+                <span className="rounded-full bg-background px-2.5 py-1">🧾 {t.worker.typicalAmount(formatNumber(Number(s.typical_amount_egp), lang))}</span>
               )}
             </div>
           )}
@@ -265,7 +266,10 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               <blockquote className="text-[15px] font-semibold leading-relaxed" dir="auto">
                 {highlight.description.length > 180 ? `${highlight.description.slice(0, 180).trimEnd()}…` : highlight.description}
               </blockquote>
-              <p className="mt-1 text-xs text-muted">— {highlight.author?.full_name.split(" ")[0]} · {formatDate(highlight.job_date, lang)}</p>
+              <p className="mt-1 text-xs text-muted">
+                — {highlight.author?.full_name.split(" ")[0]} · {formatDate(highlight.job_date, lang)} ·{" "}
+                {highlight.would_hire_again ? `👍 ${t.worker.wouldHireAgain}` : `👎 ${t.worker.wouldNotHireAgain}`}
+              </p>
             </figure>
           )}
           <Link href={`/workers/${id}/review?trade=${selected}`} className="btn w-full">✍️ {t.worker.writeReview}</Link>
@@ -308,7 +312,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               </header>
               <div className="flex flex-wrap items-center gap-2">
                 <Stars value={r.rating_overall} size="text-lg" />
-                <span className="rounded-full bg-background px-2 py-0.5 text-xs font-bold">{t.price[r.price_level]}</span>
+                <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold">💵 {t.worker.priceLevel(t.price[r.price_level])}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                     r.would_hire_again ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
