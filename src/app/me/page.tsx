@@ -31,6 +31,17 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
     .order("created_at", { ascending: false })
     .returns<MyReview[]>();
   const reviews = data ?? [];
+  // Freshness: people I last reviewed more than 6 months ago (by my newest review of them for that service).
+  const sixMonthsAgo = new Date();
+  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+  const newest = new Map<string, MyReview>();
+  for (const r of reviews) {
+    if (r.status !== "visible") continue;
+    const key = `${r.worker_id}:${r.trade_id}`;
+    const cur = newest.get(key);
+    if (!cur || r.job_date > cur.job_date) newest.set(key, r);
+  }
+  const stale = [...newest.values()].filter((r) => new Date(r.job_date) < sixMonthsAgo).slice(0, 5);
   const textSize = (await cookies()).get("textsize")?.value ?? "md";
   const sizes = [
     { value: "md", label: t.me.textSizes.md, cls: "text-sm" },
@@ -134,6 +145,23 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
           ))}
         </form>
       </section>
+
+      {stale.length > 0 && (
+        <section className="card space-y-2 border-amber-300 bg-amber-50 text-amber-950">
+          <h2 className="font-bold">🕒 {t.me.stillGood}</h2>
+          <p className="text-sm">{t.me.stillGoodHint}</p>
+          <ul className="space-y-1.5">
+            {stale.map((r) => (
+              <li key={r.id}>
+                <Link href={`/workers/${r.worker_id}/review?trade=${r.trade_id}`} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold">
+                  <span dir="auto">{r.worker?.name}</span>
+                  <span className="text-accent">✍️ {t.me.freshReview}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="space-y-2">
         <h2 className="font-bold">{t.me.myReviews}</h2>

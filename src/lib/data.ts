@@ -152,3 +152,29 @@ export async function getEventCounts(supabase: SupabaseClient, ids: string[]) {
   const { data } = await supabase.rpc("event_counts", { p_event_ids: ids });
   return new Map(((data ?? []) as (EventCount & { event_id: string })[]).map((r) => [r.event_id, r]));
 }
+
+/** Badges: "Trusted by N" from this many different reviewers. */
+export const TRUSTED_BADGE_REVIEWERS = 5;
+
+/**
+ * The best-rated recommendation per service in the open community, for the "Top in …" badge.
+ * Only where at least two have stars, so a lone entry is not "top" by default.
+ */
+export async function getTopByTrade(supabase: SupabaseClient) {
+  const { data } = await supabase
+    .from("worker_trade_stats")
+    .select("worker_id, trade_id, overall, reviewer_count")
+    .gte("reviewer_count", MIN_REVIEWERS_FOR_STARS)
+    .not("overall", "is", null)
+    .order("overall", { ascending: false })
+    .order("reviewer_count", { ascending: false });
+  const rows = (data ?? []) as { worker_id: string; trade_id: number }[];
+  const count = new Map<number, number>();
+  const top = new Map<number, string>();
+  for (const r of rows) {
+    count.set(r.trade_id, (count.get(r.trade_id) ?? 0) + 1);
+    if (!top.has(r.trade_id)) top.set(r.trade_id, r.worker_id);
+  }
+  for (const [tradeId, n] of count) if (n < 2) top.delete(tradeId);
+  return top;
+}

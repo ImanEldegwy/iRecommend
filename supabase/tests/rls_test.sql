@@ -838,5 +838,27 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000118');
 select pg_temp.expect_error($$select public.add_worker_with_review('Not a member', '01112225555', array[4], 4, current_date, 4, null, null, null, null, 'mid', null,
   'Someone who is not a verified member tries this.', true, array['00000000-0000-0000-0000-000000000118/f.jpg'], array[repeat('f', 64)])$$, 'one step: members only');
 
+-- 13. Trusted list, helpful votes and price ranges
+reset role;
+update public.reviews set status = 'visible' where worker_id = current_setting('test.w12')::uuid;
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000110');
+insert into public.saved_workers (user_id, worker_id) values (auth.uid(), current_setting('test.w12')::uuid);
+select pg_temp.check((select count(*) from public.saved_workers) = 1, 'trusted list: saved');
+select pg_temp.expect_error($$insert into public.saved_workers (user_id, worker_id) values ('00000000-0000-0000-0000-000000000117', current_setting('test.w12')::uuid)$$, 'trusted list: only for myself');
+select set_config('test.r12', (select id::text from public.reviews where worker_id = current_setting('test.w12')::uuid limit 1), false);
+insert into public.review_votes (review_id, user_id) values (current_setting('test.r12')::uuid, auth.uid());
+select pg_temp.check((select helpful_count from public.reviews where id = current_setting('test.r12')::uuid) = 1, 'helpful: counted');
+select pg_temp.check((select status from public.reviews where id = current_setting('test.r12')::uuid) = 'visible', 'helpful: a vote does not send the review back for approval');
+select pg_temp.expect_error($$insert into public.review_votes (review_id, user_id) values (current_setting('test.r12')::uuid, auth.uid())$$, 'helpful: one vote each');
+delete from public.review_votes where review_id = current_setting('test.r12')::uuid;
+select pg_temp.check((select helpful_count from public.reviews where id = current_setting('test.r12')::uuid) = 0, 'helpful: vote taken back');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000117');
+select pg_temp.check((select count(*) from public.saved_workers) = 0, 'trusted list: private to its owner');
+select pg_temp.expect_error($$insert into public.review_votes (review_id, user_id) values (current_setting('test.r12')::uuid, auth.uid())$$, 'helpful: not on my own review');
+select pg_temp.check((select count(*) from public.trade_price_ranges()) = 0, 'prices: hidden until 3 people gave an amount');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000118');
+select pg_temp.check((select count(*) from public.trade_price_ranges()) = 0, 'prices: members only');
+
 reset role;
 \echo ALL CHECKS PASSED

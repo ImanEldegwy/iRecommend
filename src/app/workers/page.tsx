@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatNumber } from "@/lib/i18n";
-import { CATEGORIES, CATEGORY_ICON, getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, type Category, type WorkerStats } from "@/lib/data";
+import { CATEGORIES, CATEGORY_ICON, getTopByTrade, getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, TRUSTED_BADGE_REVIEWERS, type Category, type WorkerStats } from "@/lib/data";
+import { guessTrades } from "@/lib/trade-hints";
 import { latinDigits } from "@/lib/validation";
 import { Stars } from "@/components/stars";
 
@@ -18,7 +19,11 @@ function one(v: string | string[] | undefined) {
 
 export default async function WorkersPage({ searchParams }: PageProps<"/workers">) {
   const [{ supabase }, { t, lang }, params] = await Promise.all([requireVerified(), getDict(), searchParams]);
-  const trades = await getTrades(supabase);
+  const [trades, topByTrade, { data: prices }] = await Promise.all([
+    getTrades(supabase),
+    getTopByTrade(supabase),
+    supabase.rpc("trade_price_ranges"),
+  ]);
 
   const trade = Number(one(params.trade)) || null;
   const catParam = one(params.cat);
@@ -39,25 +44,50 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
   if (min) query = query.gte("overall", min).gte("reviewer_count", MIN_REVIEWERS_FOR_STARS);
   if (price) query = query.eq("price_level", price);
   if (q) {
+    // One box: a name, a phone number, or what they do ("سباك", "dentist").
     const phoneDigits = q.replace(/\D/g, "").replace(/^0/, "");
-    query = phoneDigits.length >= 4
-      ? query.or(`worker_name.ilike.%${q}%,worker_phone.ilike.%${phoneDigits}%`)
-      : query.ilike("worker_name", `%${q}%`);
+    const slugs = guessTrades(q);
+    const qTrades = trades.filter((tr) => slugs.includes(tr.slug) || tr.name_ar.includes(q) || tr.name_en.toLowerCase().includes(q.toLowerCase())).map((tr) => tr.id);
+    const parts = [`worker_name.ilike.%${q}%`];
+    if (phoneDigits.length >= 4) parts.push(`worker_phone.ilike.%${phoneDigits}%`);
+    if (qTrades.length) parts.push(`trade_id.in.(${qTrades.join(",")})`);
+    query = query.or(parts.join(","));
   }
   for (const s of SORTS[sort]) query = query.order(s.col, { ascending: s.asc, nullsFirst: false });
   const { data } = await query;
   const results = (data ?? []) as WorkerStats[];
   const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
 
+  // Nobody yet for a service or category: offer to ask the neighbors, with the question written for them.
+  const emptyWhat = trade ? tradeName(tradeById.get(trade), lang) : cat ? t.categories[cat] : q || null;
+  const askTopic = { home: "home", health: "health", learning: "schools", shops: "shopping", transport: "cars", household: "services", beauty: "services", events: "services" } as const;
+  const askQuery = new URLSearchParams({
+    title: emptyWhat ? t.search.askTitle(emptyWhat) : "",
+    ...(cat ? { topic: askTopic[cat] } : {}),
+    ...(trade ? { trade: String(trade) } : {}),
+  }).toString();
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0 text-2xl font-extrabold">{t.search.title}</h1>
-        <Link href="/workers/new" className="btn shrink-0 px-3 py-2 text-sm">＋ {t.nav.addWorker}</Link>
+        <div className="flex shrink-0 gap-2">
+          <Link href="/workers/saved" className="btn-ghost px-3 py-2 text-sm">★ {t.search.myList}</Link>
+          <Link href="/workers/new" className="btn px-3 py-2 text-sm">＋ {t.nav.addWorker}</Link>
+        </div>
       </div>
 
+      <form action="/workers" role="search" className="flex gap-2">
+        {cat && <input type="hidden" name="cat" value={cat} />}
+        <input
+          className="field flex-1" name="q" defaultValue={q} type="search" dir="auto"
+          placeholder={t.search.searchPlaceholder} aria-label={t.search.searchPlaceholder}
+        />
+        <button className="btn px-4">🔍</button>
+      </form>
+
       {/* Categories, then the services in the chosen one */}
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <ul className="grid grid-cols-4 gap-2 sm:grid-cols-8">
         {CATEGORIES.map((c) => (
           <li key={c}>
             <Link
@@ -90,10 +120,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
 
       <form className="card grid grid-cols-2 gap-3 sm:grid-cols-4" action="/workers">
         {cat && <input type="hidden" name="cat" value={cat} />}
-        <div className="col-span-2 sm:col-span-4">
-          <label className="label" htmlFor="q">{t.search.text}</label>
-          <input className="field" id="q" name="q" defaultValue={q} type="search" />
-        </div>
+        {q && <input type="hidden" name="q" value={q} />}
         <div>
           <label className="label" htmlFor="trade">{t.search.trade}</label>
           <select className="field" id="trade" name="trade" defaultValue={trade ?? ""}>
@@ -133,10 +160,24 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
         <button className="btn col-span-2 sm:col-span-4">{t.search.apply}</button>
       </form>
 
+      {(() => {
+        const pr = trade ? ((prices ?? []) as { trade_id: number; low: number; high: number }[]).find((p) => p.trade_id === trade) : null;
+        return pr ? (
+          <p className="card text-sm font-semibold">
+            💰 {t.worker.priceRange(tradeName(tradeById.get(trade!), lang), formatNumber(pr.low, lang), formatNumber(pr.high, lang))}
+          </p>
+        ) : null;
+      })()}
+
       {results.length === 0 ? (
         <div className="card space-y-3 text-center">
-          <p className="text-muted">{t.search.noResults}</p>
-          <Link href="/workers/new" className="btn">{t.search.addOne}</Link>
+          <p className="text-muted">{emptyWhat ? t.search.emptyFor(emptyWhat) : t.search.noResults}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {emptyWhat && (
+              <Link href={`/ask/new?${askQuery}`} className="btn">💬 {t.search.askNeighbors}</Link>
+            )}
+            <Link href="/workers/new" className={emptyWhat ? "btn-ghost" : "btn"}>{t.search.addOne}</Link>
+          </div>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -151,6 +192,9 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
                       <p className="truncate text-lg font-bold">{w.worker_name}</p>
                       <p className="text-sm text-muted">{tr?.icon} {tradeName(tr, lang)}</p>
                     </div>
+                    {topByTrade.get(w.trade_id) === w.worker_id ? (
+                      <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">🏆</span>
+                    ) : null}
                     {w.price_level && (
                       <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold">{t.price[w.price_level]}</span>
                     )}
@@ -163,8 +207,12 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
                         <span className="text-muted">· {t.worker.reviewers(w.reviewer_count)}</span>
                       </>
                     ) : (
-                      <span className="text-muted">{t.worker.newWorker(w.review_count)}</span>
+                      <span className="text-muted">
+                        {t.worker.newWorker(w.review_count)}
+                        {w.reviewer_count > 0 && ` ${t.worker.from} ${t.worker.reviewers(w.reviewer_count)}`}
+                      </span>
                     )}
+                    {w.reviewer_count >= TRUSTED_BADGE_REVIEWERS && <span className="font-semibold text-accent">🛡️</span>}
                     {w.hire_again_pct != null && w.reviewer_count > 0 && (
                       <span className="text-muted">· {t.worker.hireAgain(w.hire_again_pct)}</span>
                     )}

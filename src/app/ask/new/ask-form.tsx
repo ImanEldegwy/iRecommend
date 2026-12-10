@@ -17,7 +17,9 @@ type Labels = {
 
 type Option = { id: number; label: string };
 
-export function AskForm({ t, topics, homeTopicId, trades, defaultTopic }: {
+export function AskForm({ t, topics, homeTopicId, trades, defaultTopic, defaultTitle, defaultTrade }: {
+  defaultTitle?: string;
+  defaultTrade?: number;
   t: Labels;
   topics: Option[];
   homeTopicId: number | undefined;
@@ -30,7 +32,7 @@ export function AskForm({ t, topics, homeTopicId, trades, defaultTopic }: {
     <form onSubmit={keepFormOnSubmit(action)} className="card space-y-4">
       <div>
         <label className="label" htmlFor="title">{t.questionTitle}</label>
-        <input className="field" id="title" name="title" required minLength={5} maxLength={200} dir="auto" placeholder={t.questionTitlePlaceholder} />
+        <input className="field" id="title" name="title" required minLength={5} maxLength={200} dir="auto" placeholder={t.questionTitlePlaceholder} defaultValue={defaultTitle} />
       </div>
       <div>
         <label className="label" htmlFor="body">{t.details}</label>
@@ -50,7 +52,7 @@ export function AskForm({ t, topics, homeTopicId, trades, defaultTopic }: {
       {homeTopicId !== undefined && topic === String(homeTopicId) && (
         <div>
           <label className="label" htmlFor="trade_id">{t.trade}</label>
-          <select className="field" id="trade_id" name="trade_id" defaultValue="">
+          <select className="field" id="trade_id" name="trade_id" defaultValue={defaultTrade ?? ""}>
             <option value="">{t.noTrade}</option>
             {trades.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
           </select>
