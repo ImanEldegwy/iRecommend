@@ -22,8 +22,9 @@ function nowMs() {
   return Date.now();
 }
 
-export default async function EventPage({ params }: PageProps<"/events/[id]">) {
-  const [{ supabase, userId, isLeader, community }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
+export default async function EventPage({ params, searchParams }: PageProps<"/events/[id]">) {
+  const [{ supabase, userId, isLeader, community }, { t, lang }, { id }, sp] = await Promise.all([requireVerified(), getDict(), params, searchParams]);
+  const shared = Math.min(Number(sp.shared) || 0, 20);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { data: ev } = await supabase.from("events").select(EVENT_FIELDS).eq("id", id).maybeSingle<CommunityEvent>();
   if (!ev) notFound();
@@ -50,6 +51,9 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
     <div className="space-y-4">
       <Link href={isEvent ? "/events" : "/events?tab=campaigns"} className="text-sm font-semibold text-accent">← {e.title}</Link>
+      {shared > 0 && (
+        <p role="status" className="card border-accent bg-accent-soft font-semibold">🔁 {t.share.done(shared)}</p>
+      )}
 
       <article className="card overflow-hidden p-0">
         {photo ? (

@@ -10,8 +10,9 @@ import { priceLabel } from "../listing-card";
 import { ReportButton } from "@/components/report-button";
 import { reportLabels } from "@/app/report-labels";
 
-export default async function ListingPage({ params }: PageProps<"/market/[id]">) {
-  const [{ supabase, userId, isLeader, community }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
+export default async function ListingPage({ params, searchParams }: PageProps<"/market/[id]">) {
+  const [{ supabase, userId, isLeader, community }, { t, lang }, { id }, sp] = await Promise.all([requireVerified(), getDict(), params, searchParams]);
+  const shared = Math.min(Number(sp.shared) || 0, 20);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { data: listing } = await supabase.from("listings").select(LISTING_FIELDS).eq("id", id).maybeSingle<Listing>();
   if (!listing) notFound();
@@ -31,6 +32,9 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
   return (
     <div className="space-y-4">
       <Link href="/market" className="text-sm font-semibold text-accent">← {m.title}</Link>
+      {shared > 0 && (
+        <p role="status" className="card border-accent bg-accent-soft font-semibold">🔁 {t.share.done(shared)}</p>
+      )}
 
       {listing.photo_paths.length > 0 && (
         <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">

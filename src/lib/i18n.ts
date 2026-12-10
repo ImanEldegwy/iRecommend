@@ -410,6 +410,14 @@ const en = {
     notGoingLabel: "Not going",
   },
 
+  share: {
+    title: "Also post in",
+    hintReview: "Each community gets its own copy, which waits for its leaders' approval like any review.",
+    hintListing: "Each community gets its own copy. Mark each one sold separately.",
+    hintEvent: "Each community gets its own copy, which its leaders approve unless you lead it.",
+    done: (n: number) => (n === 1 ? "Also posted in 1 other community." : `Also posted in ${n} other communities.`),
+  },
+
   market: {
     title: "Marketplace",
     intro: "Buy, sell or give away things to your neighbors.",
@@ -1096,6 +1104,14 @@ const ar: Dict = {
     guestParty: (a: number, c: number) => (c ? `${a} كبار، ${c} أطفال` : `${a} كبار`),
     goingLabel: "حاضر",
     notGoingLabel: "مش حاضر",
+  },
+
+  share: {
+    title: "انشر كمان في",
+    hintReview: "كل مجتمع بياخد نسخة لوحده، وبتستنى موافقة قادته زي أي تقييم.",
+    hintListing: "كل مجتمع بياخد نسخة لوحده. علّم كل نسخة إنها اتباعت لوحدها.",
+    hintEvent: "كل مجتمع بياخد نسخة لوحده، وقادته يوافقوا عليها إلا لو إنت قائد فيه.",
+    done: (n: number) => (n === 1 ? "اتنشر كمان في مجتمع تاني." : `اتنشر كمان في ${n} مجتمعات تانية.`),
   },
 
   market: {

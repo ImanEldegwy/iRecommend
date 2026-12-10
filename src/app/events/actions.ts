@@ -6,6 +6,7 @@ import { requireAdmin, requireVerified } from "@/lib/auth";
 import { communityLocalToIso, getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptMobile, text } from "@/lib/validation";
 import { removeMyOrphanFiles } from "@/lib/storage-cleanup";
+import { chosenCommunities, shareEvent } from "@/lib/share";
 
 export type EventState = { error?: string } | undefined;
 
@@ -67,9 +68,10 @@ export async function createEvent(_prev: EventState, form: FormData): Promise<Ev
     .single();
   if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error || !data) return { error: t.errors.generic };
+  const shared = await shareEvent(supabase, userId, data.id, photo, await chosenCommunities(supabase, form));
   refresh();
   await removeMyOrphanFiles(supabase);
-  redirect(`/events/${data.id}`);
+  redirect(`/events/${data.id}${shared ? `?shared=${shared}` : ""}`);
 }
 
 export async function setEventCancelled(form: FormData) {

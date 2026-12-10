@@ -7,6 +7,7 @@ import { getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptPhone, text } from "@/lib/validation";
 import { readReview } from "@/lib/review-input";
 import { removeMyOrphanFiles } from "@/lib/storage-cleanup";
+import { chosenCommunities, shareReview } from "@/lib/share";
 
 export type Similar = { id: string; name: string; phone: string; match: "phone" | "name" };
 export type AddWorkerState = { error?: string; existingId?: string; existingName?: string; similar?: Similar[] } | undefined;
@@ -48,9 +49,18 @@ export async function addWorker(_prev: AddWorkerState, form: FormData): Promise<
   if (error?.message.includes("already listed")) return { error: t.addWorker.phoneTaken };
   if (error || !workerId) return { error: t.errors.generic };
 
+  // Also post the review in my other communities, if I ticked any.
+  const to = await chosenCommunities(supabase, form);
+  let shared = 0;
+  if (to.length) {
+    const { data: review } = await supabase
+      .from("reviews").select("id").eq("worker_id", workerId).eq("author_id", userId)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle<{ id: string }>();
+    if (review) shared = await shareReview(supabase, userId, review.id, r.paths, r.hashes, to);
+  }
   revalidatePath("/workers");
   await removeMyOrphanFiles(supabase);
-  redirect(`/workers/${workerId}?trade=${tradeId}&posted=1`);
+  redirect(`/workers/${workerId}?trade=${tradeId}&posted=1${shared ? `&shared=${shared}` : ""}`);
 }
 
 export type Elsewhere = { name: string; tradeIds: number[]; message: string } | null;

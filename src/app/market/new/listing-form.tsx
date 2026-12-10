@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareChoice, type ShareProps } from "@/components/share-choice";
 import { useActionState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
@@ -24,7 +25,7 @@ type Labels = {
   post: string;
 };
 
-export function ListingForm({ t, userId, phone }: { t: Labels; userId: string; phone: string }) {
+export function ListingForm({ t, userId, phone, share }: { t: Labels; userId: string; phone: string; share?: ShareProps }) {
   const [state, action, pending] = useActionState(createListing, undefined);
   return (
     <form onSubmit={keepFormOnSubmit(action)} className="card space-y-4">
@@ -60,6 +61,7 @@ export function ListingForm({ t, userId, phone }: { t: Labels; userId: string; p
         <p className="hint">{t.phoneHint}</p>
       </div>
       <FormError message={state?.error} />
+      <ShareChoice share={share} />
       <button className="btn w-full" disabled={pending}>{t.post}</button>
     </form>
   );

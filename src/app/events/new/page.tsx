@@ -2,9 +2,11 @@ import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { displayPhone } from "@/lib/validation";
 import { EventForm } from "./event-form";
+import { otherCommunities } from "@/lib/share";
 
 export default async function NewEventPage({ searchParams }: PageProps<"/events/new">) {
-  const [{ userId, profile, isLeader }, { t }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const [{ supabase, userId, profile, isLeader }, { t }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const others = await otherCommunities(supabase);
   const e = t.events;
   return (
     <div className="mx-auto max-w-lg space-y-4">
@@ -14,6 +16,7 @@ export default async function NewEventPage({ searchParams }: PageProps<"/events/
         userId={userId}
         phone={profile?.phone ? displayPhone(profile.phone) : ""}
         defaultKind={sp.kind === "campaign" ? "campaign" : "event"}
+        share={{ others, title: t.share.title, hint: t.share.hintEvent }}
         t={{
           kind: e.kind, kindEvent: e.kindEvent, kindCampaign: e.kindCampaign, itemTitle: e.itemTitle,
           eventPlaceholder: e.eventPlaceholder, campaignPlaceholder: e.campaignPlaceholder, photo: e.photo,

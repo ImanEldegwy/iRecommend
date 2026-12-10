@@ -893,5 +893,47 @@ select pg_temp.check((select count(*) from public.workers where id = current_set
 select public.decide_provider_request(current_setting('test.pr')::uuid, 'done', 'Called, confirmed');
 select pg_temp.check((select status from public.list_provider_requests() where id = current_setting('test.pr')::uuid) = 'done', 'provider request: marked done');
 
+-- 15. Share to my other communities: each copy follows that community's rules
+reset role;
+insert into public.memberships (community_id, user_id, role, status, building, unit_number) values
+  ('c1000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000117', 'member', 'verified', 'S2', '9');
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000117');
+select pg_temp.check(public.is_member_of('c1000000-0000-0000-0000-000000000002'), 'share: member of the second community');
+select pg_temp.check(not public.is_member_of('c1000000-0000-0000-0000-000000000004'), 'share: not a member of others');
+insert into public.listings (title, contact_phone, photo_paths) values ('Shared sofa', '01001234567', array['00000000-0000-0000-0000-000000000117/sofa.jpg']);
+select set_config('test.l15', (select id::text from public.listings where title = 'Shared sofa'), false);
+select set_config('test.l15b', public.share_listing(current_setting('test.l15')::uuid, 'c1000000-0000-0000-0000-000000000002',
+  array['00000000-0000-0000-0000-000000000117/sofa-copy.jpg'])::text, false);
+select pg_temp.expect_error($$select public.share_listing(current_setting('test.l15')::uuid, 'c1000000-0000-0000-0000-000000000004', '{}')$$, 'share: only to my communities');
+select pg_temp.expect_error($$select public.share_listing(current_setting('test.l15')::uuid, 'c1000000-0000-0000-0000-000000000001', '{}')$$, 'share: not into the same community');
+select pg_temp.expect_error($$select public.share_listing(current_setting('test.l15')::uuid, 'c1000000-0000-0000-0000-000000000002',
+  array['00000000-0000-0000-0000-000000000117/sofa.jpg'])$$, 'share: photos must be new copies');
+select pg_temp.expect_error($$select public.share_listing(current_setting('test.l15')::uuid, 'c1000000-0000-0000-0000-000000000002',
+  array['00000000-0000-0000-0000-000000000110/x.jpg'])$$, 'share: only my own photos');
+select pg_temp.check((select count(*) from public.listings where id = current_setting('test.l15b')::uuid) = 0, 'share: the copy is not in the open community');
+insert into public.events (kind, title) values ('campaign', 'Shared drive');
+select set_config('test.e15', (select id::text from public.events where title = 'Shared drive'), false);
+select set_config('test.e15b', public.share_event(current_setting('test.e15')::uuid, 'c1000000-0000-0000-0000-000000000002', null)::text, false);
+select set_config('test.w15', public.share_review(current_setting('test.r12')::uuid, 'c1000000-0000-0000-0000-000000000002', '{}', '{}')::text, false);
+select public.share_review(current_setting('test.r12')::uuid, 'c1000000-0000-0000-0000-000000000002', '{}', '{}');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000112');
+select pg_temp.check((select title from public.listings where id = current_setting('test.l15b')::uuid) = 'Shared sofa', 'share: listing copy in the other community');
+select pg_temp.check((select count(*) from public.events where id = current_setting('test.e15b')::uuid) = 0, 'share: event copy waits for that community''s leaders');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000111');
+select pg_temp.check((select status from public.events where id = current_setting('test.e15b')::uuid) = 'pending', 'share: leaders there see it pending');
+select pg_temp.check((select count(*) from public.workers where phone = '+201112223344') = 1, 'share: one provider listing there, not two');
+select pg_temp.check((select count(*) from public.reviews where worker_id = current_setting('test.w15')::uuid and author_id = '00000000-0000-0000-0000-000000000117' and status = 'pending') = 2,
+  'share: review copies wait for approval');
+select pg_temp.check(exists (select 1 from public.worker_trades where worker_id = current_setting('test.w15')::uuid and trade_id = 4), 'share: category carried over');
+select pg_temp.check((select community_id from public.workers where id = current_setting('test.w15')::uuid) = 'c1000000-0000-0000-0000-000000000002', 'share: provider listed in that community');
+reset role;
+update public.workers set hidden_at = now() where id = current_setting('test.w15')::uuid;
+set role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000117');
+select pg_temp.check(public.share_review(current_setting('test.r12')::uuid, 'c1000000-0000-0000-0000-000000000002', '{}', '{}') is null, 'share: skipped where the provider is hidden');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000112');
+select pg_temp.expect_error($$select public.share_listing(current_setting('test.l15')::uuid, 'c1000000-0000-0000-0000-000000000002', '{}')$$, 'share: only my own posts');
+
 reset role;
 \echo ALL CHECKS PASSED
