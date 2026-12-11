@@ -6,12 +6,14 @@ import { placeLabel } from "@/lib/places";
 import { removeTeamMember } from "../../actions";
 import { TicketList, type TicketRow } from "./ticket-list";
 import { TeamAdd } from "./team-add";
+import { InviteBox } from "./invite-box";
 
 type Guest = {
   user_id: string; full_name: string; phone: string | null; building: string | null; member_type: string | null;
   status: "going" | "not_going"; adults: number; children: number; ticket_code: string | null; paid: boolean;
   checked_in_at: string | null; note: string | null;
 };
+type InviteRow = { user_id: string; full_name: string; building: string | null; member_type: string | null; invited_by_name: string | null; answer: string };
 type TeamRow = { user_id: string; full_name: string; building: string | null; member_type: string | null; is_organizer: boolean };
 
 /** The organizer team's page: every booking with its code, payments, check-in at the door, and the team itself. */
@@ -19,13 +21,15 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
   const [{ supabase, userId, isLeader, community }, { t, lang }, { id }] = await Promise.all([requireVerified(), getDict(), params]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const e = t.events;
-  const [{ data: ev }, { data: guestData, error }, { data: teamData }] = await Promise.all([
-    supabase.from("events").select("id, title, author_id, kind, requires_ticket, ticket_price_egp").eq("id", id).maybeSingle<{
-      id: string; title: string; author_id: string; kind: string; requires_ticket: boolean; ticket_price_egp: number | null;
+  const [{ data: ev }, { data: guestData, error }, { data: teamData }, { data: inviteData }] = await Promise.all([
+    supabase.from("events").select("id, title, author_id, kind, status, requires_ticket, ticket_price_egp").eq("id", id).maybeSingle<{
+      id: string; title: string; author_id: string; kind: string; status: string; requires_ticket: boolean; ticket_price_egp: number | null;
     }>(),
     supabase.rpc("event_guests", { p_event_id: id }),
     supabase.rpc("event_team_list", { p_event_id: id }),
+    supabase.rpc("event_invites_list", { p_event_id: id }),
   ]);
+  const invites = (inviteData ?? []) as InviteRow[];
   if (!ev || error) notFound();
   const isEvent = ev.kind === "event";
   const canManage = ev.author_id === userId || isLeader;
@@ -71,6 +75,39 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
         {stat(e.statIn, `${formatNumber(arrived, lang)}/${formatNumber(people, lang)}`, "bg-background")}
       </div>}
 
+      {ev.status === "visible" && (
+        <InviteBox
+          eventId={ev.id}
+          t={{
+            title: e.inviteTitle, hint: e.inviteHint, placeholder: e.inviteSearch, noMatch: e.inviteNoMatch,
+            sendOne: e.inviteSend(1), send: e.inviteSend(1000).replace("1000", "{n}"),
+            doneOne: e.inviteDone(1), done: e.inviteDone(1000).replace("1000", "{n}"),
+          }}
+        />
+      )}
+      {invites.length > 0 && (
+        <details className="card">
+          <summary className="cursor-pointer font-bold">📨 {e.invitedList(invites.length)}</summary>
+          <ul className="mt-2 divide-y divide-border">
+            {invites.map((i) => (
+              <li key={i.user_id} className="flex items-center gap-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{i.full_name}</span>
+                  <span className="block truncate text-xs text-muted">
+                    {[placeLabel(t, community.kind, i), i.invited_by_name ? e.invitedBy(i.invited_by_name.split(" ")[0]) : ""].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+                  i.answer === "going" ? "bg-accent-soft text-accent" : i.answer === "not_going" ? "bg-danger/10 text-danger" : "bg-background text-muted"
+                }`}>
+                  {i.answer === "going" ? (isEvent ? e.answerGoing : e.answerHelping) : i.answer === "not_going" ? e.answerNot : e.answerNone}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       <TicketList
         eventId={ev.id}
         rows={rows}
@@ -88,9 +125,9 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
         </details>
       )}
 
-      <section className="card space-y-3">
-        <div>
-          <h2 className="text-lg font-extrabold">🤝 {e.team}</h2>
+      <details className="card space-y-3" open={team.length > 1}>
+        <summary className="cursor-pointer text-lg font-extrabold">🤝 {e.teamOptional}</summary>
+        <div className="mt-3">
           <p className="text-sm text-muted">{isEvent ? e.teamHint : e.teamHintCampaign}</p>
         </div>
         <ul className="divide-y divide-border">
@@ -120,7 +157,7 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
         {canManage && team.length < 11 && (
           <TeamAdd eventId={ev.id} t={{ title: e.teamAdd, placeholder: e.teamSearch, noMatch: e.teamNoMatch, add: e.teamAddBtn }} />
         )}
-      </section>
+      </details>
     </div>
   );
 }
