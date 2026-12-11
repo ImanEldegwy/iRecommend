@@ -6,13 +6,13 @@ import { whatsappLink } from "@/lib/validation";
 
 export type TicketRow = {
   userId: string; name: string; place: string; party: string; code: string | null;
-  paid: boolean; checkedIn: boolean; phone: string | null;
+  paid: boolean; checkedIn: boolean; phone: string | null; note: string | null;
 };
 
 type Labels = { search: string; noMatch: string; noGuests: string; paid: string; markPaid: string; checkIn: string; checkedIn: string; ticketCode: string };
 
 /** Bookings with their codes; search by code or name, mark paid and check people in. */
-export function TicketList({ eventId, rows, priced, t }: { eventId: string; rows: TicketRow[]; priced: boolean; t: Labels }) {
+export function TicketList({ eventId, rows, priced, campaign = false, t }: { eventId: string; rows: TicketRow[]; priced: boolean; campaign?: boolean; t: Labels }) {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const shown = needle
@@ -40,7 +40,8 @@ export function TicketList({ eventId, rows, priced, t }: { eventId: string; rows
               )}
               <span className="min-w-0 flex-1">
                 <span className="block font-bold">{r.name}</span>
-                <span className="block text-xs text-muted">{[r.place, r.party].filter(Boolean).join(" · ")}</span>
+                <span className="block text-xs text-muted">{(campaign ? [r.place] : [r.place, r.party]).filter(Boolean).join(" · ")}</span>
+                {r.note && <span className="mt-1 block rounded-lg bg-background px-2 py-1 text-sm" dir="auto">“{r.note}”</span>}
               </span>
               {r.phone && (
                 <a
@@ -49,7 +50,7 @@ export function TicketList({ eventId, rows, priced, t }: { eventId: string; rows
                 >💬</a>
               )}
             </div>
-            <div className={`grid gap-2 ${priced ? "grid-cols-2" : "grid-cols-1"}`}>
+            {!campaign && <div className={`grid gap-2 ${priced ? "grid-cols-2" : "grid-cols-1"}`}>
               {priced && (
                 <form action={setTicketPaid}>
                   <input type="hidden" name="id" value={eventId} />
@@ -68,7 +69,7 @@ export function TicketList({ eventId, rows, priced, t }: { eventId: string; rows
                   {r.checkedIn ? t.checkedIn : `🚪 ${t.checkIn}`}
                 </button>
               </form>
-            </div>
+            </div>}
           </li>
         ))}
       </ul>

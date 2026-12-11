@@ -10,7 +10,7 @@ import { TeamAdd } from "./team-add";
 type Guest = {
   user_id: string; full_name: string; phone: string | null; building: string | null; member_type: string | null;
   status: "going" | "not_going"; adults: number; children: number; ticket_code: string | null; paid: boolean;
-  checked_in_at: string | null;
+  checked_in_at: string | null; note: string | null;
 };
 type TeamRow = { user_id: string; full_name: string; building: string | null; member_type: string | null; is_organizer: boolean };
 
@@ -26,7 +26,8 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
     supabase.rpc("event_guests", { p_event_id: id }),
     supabase.rpc("event_team_list", { p_event_id: id }),
   ]);
-  if (!ev || ev.kind !== "event" || error) notFound();
+  if (!ev || error) notFound();
+  const isEvent = ev.kind === "event";
   const canManage = ev.author_id === userId || isLeader;
   const guests = (guestData ?? []) as Guest[];
   const team = (teamData ?? []) as TeamRow[];
@@ -46,6 +47,7 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
     paid: g.paid,
     checkedIn: !!g.checked_in_at,
     phone: g.phone,
+    note: g.note,
   }));
 
   const stat = (label: string, value: string, tone: string) => (
@@ -59,21 +61,22 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
     <div className="space-y-4">
       <Link href={`/events/${ev.id}`} className="text-sm font-semibold text-accent">← <span dir="auto">{ev.title}</span></Link>
       <div>
-        <h1 className="text-2xl font-extrabold">{e.ticketsTitle}</h1>
-        <p className="text-sm text-muted">{e.ticketsSummary(people, going.length)}</p>
+        <h1 className="text-2xl font-extrabold">{isEvent ? e.ticketsTitle : e.helpersTitle}</h1>
+        <p className="text-sm text-muted">{isEvent ? e.ticketsSummary(people, going.length) : e.helpersSummary(going.length)}</p>
       </div>
 
-      <div className={`grid gap-2 ${priced ? "grid-cols-3" : "grid-cols-2"}`}>
+      {isEvent && <div className={`grid gap-2 ${priced ? "grid-cols-3" : "grid-cols-2"}`}>
         {stat(e.statGoing, formatNumber(people, lang), "bg-accent-soft text-accent")}
         {priced && stat(e.statPaid, `${formatNumber(paid, lang)}/${formatNumber(going.length, lang)}`, "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100")}
         {stat(e.statIn, `${formatNumber(arrived, lang)}/${formatNumber(people, lang)}`, "bg-background")}
-      </div>
+      </div>}
 
       <TicketList
         eventId={ev.id}
         rows={rows}
         priced={priced}
-        t={{ search: e.searchTickets, noMatch: e.noTicketMatch, noGuests: e.noGuests, paid: e.paid, markPaid: e.markPaid, checkIn: e.checkIn, checkedIn: e.checkedIn, ticketCode: e.ticketCode }}
+        campaign={!isEvent}
+        t={{ search: isEvent ? e.searchTickets : e.teamSearch, noMatch: e.noTicketMatch, noGuests: isEvent ? e.noGuests : e.noHelpers, paid: e.paid, markPaid: e.markPaid, checkIn: e.checkIn, checkedIn: e.checkedIn, ticketCode: e.ticketCode }}
       />
 
       {notGoing.length > 0 && (
@@ -88,7 +91,7 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
       <section className="card space-y-3">
         <div>
           <h2 className="text-lg font-extrabold">🤝 {e.team}</h2>
-          <p className="text-sm text-muted">{e.teamHint}</p>
+          <p className="text-sm text-muted">{isEvent ? e.teamHint : e.teamHintCampaign}</p>
         </div>
         <ul className="divide-y divide-border">
           {team.map((m) => (

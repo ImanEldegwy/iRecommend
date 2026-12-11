@@ -26,6 +26,8 @@ export default async function NewEventPage({ searchParams }: PageProps<"/events/
           whoTitle: e.whoTitle, kidsQ: e.kidsQ, kidsYes: e.kidsYes, kidsNo: e.kidsNo, capacity: e.capacity,
           capacityHint: e.capacityHint, needsTickets: e.needsTickets, ticketPrice: e.ticketPrice,
           ticketInfo: e.ticketInfo, ticketInfoPlaceholder: e.ticketInfoPlaceholder,
+          stepWhat: e.stepWhat, stepWhen: e.stepWhen, stepWho: e.stepWho, stepHelp: e.stepHelp, stepContact: e.stepContact,
+          kindEventHint: e.kindEventHint, kindCampaignHint: e.kindCampaignHint, contactHint: e.contactHint,
           photoAdd: t.review.addPhotos, photoUploading: t.review.uploading, photoError: t.errors.generic,
         }}
       />
