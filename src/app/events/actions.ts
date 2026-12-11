@@ -210,3 +210,20 @@ export async function helpCampaign(_prev: EventState, form: FormData): Promise<E
   revalidatePath(`/events/${id}/tickets`);
   return undefined;
 }
+
+/** Neighbors the organizer team can invite, by name. */
+export async function findInviteCandidates(eventId: string, query: string): Promise<TeamCandidate[]> {
+  const { supabase } = await requireVerified();
+  if (query.trim().length < 2) return [];
+  const { data } = await supabase.rpc("invite_candidates", { p_event_id: eventId, p_query: query.trim().slice(0, 60) });
+  return (data ?? []) as TeamCandidate[];
+}
+
+/** Send invitations; each neighbor gets a notification. Returns how many were invited. */
+export async function inviteNeighbors(eventId: string, userIds: string[]): Promise<{ error?: string; count?: number }> {
+  const [{ supabase }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
+  const { data, error } = await supabase.rpc("invite_to_event", { p_event_id: eventId, p_user_ids: userIds.slice(0, 50) });
+  if (error) return { error: t.events.inviteError };
+  revalidatePath(`/events/${eventId}/tickets`);
+  return { count: (data as number) ?? 0 };
+}
