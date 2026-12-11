@@ -1,18 +1,18 @@
 import type { MetadataRoute } from "next";
 
-/** Makes Lamma installable, and is what the Android app (a Trusted Web Activity) is built from. */
+/** Makes El Lamma installable, and is what the Android app (a Trusted Web Activity) is built from. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Lamma · لمّة",
-    short_name: "Lamma",
+    name: "El Lamma · اللمّة",
+    short_name: "El Lamma",
     description: "Your community app: events, a neighbors marketplace, questions and trusted recommendations.",
     start_url: "/?source=app",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
     background_color: "#ffffff",
-    theme_color: "#E4572E",
+    theme_color: "#0F5E57",
     lang: "ar",
     dir: "auto",
     categories: ["social", "lifestyle"],

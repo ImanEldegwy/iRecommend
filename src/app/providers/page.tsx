@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { getDict } from "@/lib/i18n";
 import { ProviderForm } from "./provider-form";
 
-export const metadata: Metadata = { title: "Lamma · For service providers" };
+export const metadata: Metadata = { title: "El Lamma · For service providers" };
 
-/** Public page (no sign-in): someone who is recommended on Lamma asks to correct, remove or check a review. */
+/** Public page (no sign-in): someone who is recommended on El Lamma asks to correct, remove or check a review. */
 export default async function ProvidersPage() {
   const { t } = await getDict();
   const p = t.providerHelp;

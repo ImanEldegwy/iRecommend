@@ -7,7 +7,7 @@ export type ProviderRequestState = { ok?: boolean; error?: string } | undefined;
 
 const KINDS = ["correct", "remove", "review"] as const;
 
-/** A request from someone listed on Lamma. No account needed; the database checks the number and limits. */
+/** A request from someone listed on El Lamma. No account needed; the database checks the number and limits. */
 export async function submitProviderRequest(_prev: ProviderRequestState, form: FormData): Promise<ProviderRequestState> {
   const { t } = await getDict();
   // Hidden field that people never fill in: anything in it means a bot.

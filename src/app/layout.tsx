@@ -11,7 +11,7 @@ import "./globals.css";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo" });
 // Used by the "sage" community theme only, so it isn't preloaded.
-// The rounded display face for the Lamma name, in both scripts.
+// The rounded display face for the El Lamma name, in both scripts.
 const baloo = Baloo_Bhaijaan_2({ subsets: ["arabic", "latin"], weight: ["700", "800"], variable: "--font-baloo" });
 const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700", "900"], variable: "--font-roboto", preload: false });
 
@@ -19,12 +19,12 @@ const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700", "900"]
 const THEME_COLOR: Record<Theme, string> = { classic: "#0f766e", crimson: "#2c2a26", sage: "#629976" };
 
 export const metadata: Metadata = {
-  title: "Lamma · لمّة",
+  title: "El Lamma · اللمّة",
   description: "Your community app: events, a neighbors marketplace, questions and trusted recommendations.",
   // Private testing: don't let search engines index or preview any page.
   robots: { index: false, follow: false },
-  applicationName: "Lamma",
-  appleWebApp: { capable: true, title: "Lamma", statusBarStyle: "default" },
+  applicationName: "El Lamma",
+  appleWebApp: { capable: true, title: "El Lamma", statusBarStyle: "default" },
   icons: { apple: "/icons/apple-180.png" },
 };
 
