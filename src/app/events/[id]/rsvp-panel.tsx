@@ -91,47 +91,58 @@ export function RsvpPanel({
     );
   }
 
-  const options = (max: number, min = 0) => Array.from({ length: max - min + 1 }, (_, i) => i + min);
+  const minAdults = kidsAllowed ? 0 : 1;
+  const stepper = (label: string, name: string, value: number, set: (n: number) => void, min: number, max: number) => (
+    <div className="flex items-center justify-between gap-3 py-2">
+      <span className="font-semibold">{label}</span>
+      <div className="flex items-center gap-3">
+        <button
+          type="button" aria-label={`${label} −`} disabled={value <= min}
+          onClick={() => set(Math.max(min, value - 1))}
+          className="flex size-9 items-center justify-center rounded-full border border-border text-xl font-bold transition hover:border-accent disabled:opacity-30"
+        >−</button>
+        <output className="w-6 text-center text-lg font-extrabold" aria-live="polite">{value.toLocaleString(locale)}</output>
+        <button
+          type="button" aria-label={`${label} +`} disabled={value >= max}
+          onClick={() => set(Math.min(max, value + 1))}
+          className="flex size-9 items-center justify-center rounded-full border border-accent bg-accent-soft text-xl font-bold text-accent transition disabled:opacity-30"
+        >+</button>
+      </div>
+      <input type="hidden" name={name} value={value} />
+    </div>
+  );
 
   return (
     <section className="card space-y-3">
-      <p className="text-lg font-bold">{t.areYouGoing}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-lg font-extrabold">{t.areYouGoing}</p>
+        {editing && (
+          <button type="button" aria-label="✕" className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-background" onClick={() => setEditing(false)}>✕</button>
+        )}
+      </div>
       {full ? (
         <p className="font-semibold text-danger">{t.full}</p>
       ) : (
         <form action={action} className="space-y-3">
           {hidden("going")}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label" htmlFor="adults">{t.adults}</label>
-              <select className="field" id="adults" name="adults" value={adults} onChange={(e) => setAdults(Number(e.target.value))}>
-                {options(maxParty, kidsAllowed ? 0 : 1).map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </div>
-            {kidsAllowed && (
-              <div>
-                <label className="label" htmlFor="children">{t.kids}</label>
-                <select className="field" id="children" name="children" value={kids} onChange={(e) => setKids(Number(e.target.value))}>
-                  {options(Math.max(0, maxParty - adults)).map((n) => <option key={n} value={n}>{n}</option>)}
-                </select>
-              </div>
-            )}
+          <div className="divide-y divide-border rounded-2xl bg-background px-4">
+            {stepper(t.adults, "adults", adults, setAdults, minAdults, maxParty - kids)}
+            {kidsAllowed ? stepper(t.kids, "children", kids, setKids, 0, maxParty - adults) : <input type="hidden" name="children" value={0} />}
           </div>
-          {requiresTicket && price > 0 && adults + kids > 0 && <p className="font-extrabold">{total(adults + kids)}</p>}
-          <button className="btn w-full" disabled={pending || adults + kids < 1}>{requiresTicket ? t.bookTickets : t.going}</button>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="share_phone" value="yes" defaultChecked={requiresTicket} className="mt-1 size-4 shrink-0 accent-accent" />
+          {requiresTicket && price > 0 && adults + kids > 0 && <p className="text-end font-extrabold">{total(adults + kids)}</p>}
+          <button className="btn w-full" disabled={pending || adults + kids < 1}>
+            {requiresTicket ? t.bookTickets : t.going}
+          </button>
+          <label className="flex items-start gap-2 text-xs text-muted">
+            <input type="checkbox" name="share_phone" value="yes" defaultChecked={requiresTicket} className="mt-0.5 size-4 shrink-0 accent-accent" />
             <span>{t.sharedWithOrganizer}</span>
           </label>
         </form>
       )}
-      <form action={action}>
+      <form action={action} className="text-center">
         {hidden("not_going")}
-        <button className="btn-ghost w-full" disabled={pending}>{t.notGoing}</button>
+        <button className="text-sm font-semibold text-muted underline-offset-4 hover:underline" disabled={pending}>{t.notGoing}</button>
       </form>
-      {editing && (
-        <button type="button" className="w-full text-sm text-muted underline" onClick={() => setEditing(false)}>✕</button>
-      )}
       <FormError message={state?.error} />
     </section>
   );

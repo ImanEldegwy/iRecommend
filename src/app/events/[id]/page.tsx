@@ -7,8 +7,8 @@ import { EVENT_FIELDS, getEventCounts, signPhotos, type CommunityEvent } from "@
 import { displayPhone, whatsappLink } from "@/lib/validation";
 import { decideEvent, deleteEvent, setEventCancelled, setEventHidden, setTicketPaid } from "../actions";
 import { RsvpPanel, type MyAnswer } from "./rsvp-panel";
-import { formatNumber } from "@/lib/i18n";
-import { whenLabel } from "../event-card";
+import { dateParts, formatDate, formatDateTime, formatLongDate, formatNumber, formatTime } from "@/lib/i18n";
+import { coverEmoji, coverGradient } from "@/lib/covers";
 import { ReportButton } from "@/components/report-button";
 import { reportLabels } from "@/app/report-labels";
 
@@ -16,6 +16,16 @@ type Guest = {
   user_id: string; full_name: string; phone: string | null; building: string | null; member_type: string | null;
   status: "going" | "not_going"; adults: number; children: number; ticket_code: string | null; paid: boolean;
 };
+
+/** Google Calendar "add event" link (times in UTC). */
+function calendarLink(title: string, start: string, end: string | null, location: string | null) {
+  const iso = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const s = new Date(start);
+  const e = end ? new Date(end) : new Date(s.getTime() + 2 * 3600_000);
+  const q = new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${iso(s)}/${iso(e)}` });
+  if (location) q.set("location", location);
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
 
 /** Now, read outside render so the page stays pure. */
 function nowMs() {
@@ -56,25 +66,29 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
       )}
 
       <article className="card overflow-hidden p-0">
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" className="max-h-80 w-full object-cover" />
-        ) : (
-          <div className={`flex h-28 items-center justify-center text-5xl ${isEvent ? "bg-amber-100 dark:bg-amber-950" : "bg-rose-100 dark:bg-rose-950"}`}>
-            {isEvent ? "🎪" : "🤝"}
-          </div>
-        )}
-        <div className="space-y-3 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-background px-2 py-0.5 text-xs font-bold">{isEvent ? e.badgeEvent : e.badgeCampaign}</span>
+        <div className="relative">
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo} alt="" className="max-h-80 w-full object-cover" />
+          ) : (
+            <div aria-hidden className={`flex h-44 items-center justify-center bg-gradient-to-br ${coverGradient(ev.id)}`}>
+              <span className="flex size-24 items-center justify-center rounded-full bg-white/25 text-6xl shadow-inner backdrop-blur-sm">
+                {coverEmoji(ev.title, isEvent ? "🎪" : "🤝")}
+              </span>
+            </div>
+          )}
+          <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-gray-900 shadow-sm">{isEvent ? e.badgeEvent : e.badgeCampaign}</span>
             {ev.status === "pending" ? (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{e.pending}</span>
+              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 shadow-sm">{e.pending}</span>
             ) : ev.status !== "visible" && (
-              <span className="rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-white">
+              <span className="rounded-full bg-danger px-2.5 py-1 text-xs font-bold text-white shadow-sm">
                 {ev.status === "hidden" ? e.hidden : ev.status === "rejected" ? e.rejected : e.cancelled}
               </span>
             )}
           </div>
+        </div>
+        <div className="space-y-4 p-4 sm:p-5">
           {ev.status === "pending" && mine && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">{e.pendingNote}</p>}
           {ev.status === "rejected" && mine && <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger" dir="auto">{e.rejectedNote(ev.decision_note)}</p>}
           {ev.status === "pending" && isLeader && (
@@ -87,35 +101,105 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
               </div>
             </form>
           )}
-          <h1 className="text-2xl font-extrabold" dir="auto">{ev.title}</h1>
-          <p className="font-semibold">🗓️ {whenLabel(ev, t, lang)}</p>
-          {ev.location && <p className="font-semibold" dir="auto">📍 {ev.location}</p>}
+          <h1 className="text-2xl font-extrabold leading-snug sm:text-3xl" dir="auto">{ev.title}</h1>
+
+          <div className="space-y-3">
+            {isEvent && ev.starts_at ? (
+              <div className="flex items-center gap-3">
+                <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent-soft text-accent">
+                  <span className="text-lg font-extrabold leading-none">{dateParts(ev.starts_at, lang).day}</span>
+                  <span className="text-[11px] font-bold">{dateParts(ev.starts_at, lang).month}</span>
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-bold">{formatLongDate(ev.starts_at, lang)}</span>
+                  <span className="block text-sm text-muted" dir="auto">
+                    {!ev.ends_at
+                      ? e.from(formatTime(ev.starts_at, lang))
+                      : formatLongDate(ev.ends_at, lang) === formatLongDate(ev.starts_at, lang)
+                        ? `${formatTime(ev.starts_at, lang)} – ${formatTime(ev.ends_at, lang)}`
+                        : `${formatTime(ev.starts_at, lang)} – ${formatDateTime(ev.ends_at, lang)}`}
+                  </span>
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-xl">🗓️</span>
+                <span className="font-bold">{ev.ends_at ? e.until(formatDate(ev.ends_at, lang, true)) : e.ongoing}</span>
+              </div>
+            )}
+            {ev.location && (
+              <div className="flex items-center gap-3">
+                <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-xl">📍</span>
+                <span className="font-bold" dir="auto">{ev.location}</span>
+              </div>
+            )}
+          </div>
+
           {isEvent && (
-            <div className="flex flex-wrap gap-2 text-sm font-semibold">
-              <span className="rounded-full bg-accent-soft px-3 py-1 text-accent">{e.goingCount(count.people)}</span>
-              <span className="rounded-full bg-background px-3 py-1">{ev.children_allowed ? e.kidsYes : e.kidsNo}</span>
+            <div className="flex flex-wrap gap-2 text-xs font-bold">
+              <span className="rounded-full bg-accent-soft px-3 py-1.5 text-accent">{e.goingCount(count.people)}</span>
+              <span className="rounded-full bg-background px-3 py-1.5">{ev.children_allowed ? e.kidsYes : e.kidsNo}</span>
               {ev.requires_ticket ? (
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+                <span className="rounded-full bg-amber-100 px-3 py-1.5 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
                   {price > 0 ? e.ticketBadge(formatNumber(price, lang)) : e.freeTickets}
                 </span>
               ) : (
-                <span className="rounded-full bg-background px-3 py-1">{e.free}</span>
+                <span className="rounded-full bg-background px-3 py-1.5">{e.free}</span>
               )}
               {placesLeft !== null && (
-                <span className={`rounded-full px-3 py-1 ${placesLeft === 0 ? "bg-danger text-white" : "bg-background"}`}>
+                <span className={`rounded-full px-3 py-1.5 ${placesLeft === 0 ? "bg-danger text-white" : "bg-background"}`}>
                   {placesLeft === 0 ? e.full : e.placesLeft(placesLeft)}
                 </span>
               )}
             </div>
           )}
-          {ev.description && <p className="whitespace-pre-line" dir="auto">{ev.description}</p>}
-          {ev.how_to_help && (
-            <div className="rounded-xl bg-accent-soft/60 p-3">
-              <p className="text-sm font-bold">{e.howToHelp.replace(/ \(.*\)$/, "")}</p>
-              <p className="whitespace-pre-line" dir="auto">{ev.how_to_help}</p>
+
+          {isEvent && ev.starts_at && !over && ev.status === "visible" && (
+            <a
+              href={calendarLink(ev.title, ev.starts_at, ev.ends_at, ev.location)} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+            >📅 {e.addToCalendar}</a>
+          )}
+
+          {(ev.description || ev.how_to_help) && (
+            <div className="space-y-3 border-t border-border pt-4">
+              {ev.description && (
+                <div>
+                  <p className="mb-1 text-sm font-bold text-muted">{e.about}</p>
+                  <p className="whitespace-pre-line leading-relaxed" dir="auto">{ev.description}</p>
+                </div>
+              )}
+              {ev.how_to_help && (
+                <div className="rounded-xl bg-accent-soft/60 p-3">
+                  <p className="text-sm font-bold">{e.howToHelp.replace(/ \(.*\)$/, "")}</p>
+                  <p className="whitespace-pre-line" dir="auto">{ev.how_to_help}</p>
+                </div>
+              )}
             </div>
           )}
-          <p className="text-xs text-muted">✓ {e.by(ev.author?.full_name.split(" ")[0] ?? "", placeLabel(t, community.kind, ev.member))}</p>
+
+          <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-base font-extrabold text-white dark:text-black">
+              {(ev.author?.full_name ?? "?").trim().charAt(0).toUpperCase()}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-muted">{e.organizer}</span>
+              <span className="block truncate text-sm font-bold">
+                {ev.author?.full_name.split(" ")[0] ?? ""}<span className="font-normal text-muted"> · {placeLabel(t, community.kind, ev.member)}</span>
+              </span>
+            </span>
+            {ev.status === "visible" && ev.contact_phone && !mine && (
+              <a
+                href={`${whatsappLink(ev.contact_phone)}?text=${encodeURIComponent(ev.title)}`} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-95"
+              >💬 {e.whatsapp}</a>
+            )}
+            {ev.status === "visible" && ev.link_url && (
+              <a href={ev.link_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-sm font-bold transition hover:border-accent">
+                🔗 {e.openLink}
+              </a>
+            )}
+          </div>
         </div>
       </article>
 
@@ -183,19 +267,6 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
             </ul>
           )}
         </section>
-      )}
-
-      {(ev.contact_phone || ev.link_url) && ev.status === "visible" && (
-        <div className="flex flex-wrap gap-2">
-          {ev.contact_phone && !mine && (
-            <a href={`${whatsappLink(ev.contact_phone)}?text=${encodeURIComponent(ev.title)}`} target="_blank" rel="noopener noreferrer" className="btn flex-1">
-              💬 {e.contact} · <span dir="ltr">{displayPhone(ev.contact_phone)}</span>
-            </a>
-          )}
-          {ev.link_url && (
-            <a href={ev.link_url} target="_blank" rel="noopener noreferrer nofollow" className="btn-ghost flex-1">🔗 {e.openLink}</a>
-          )}
-        </div>
       )}
 
       {mine && ev.status !== "hidden" && (

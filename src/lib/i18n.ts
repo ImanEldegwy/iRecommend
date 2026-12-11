@@ -407,6 +407,12 @@ const en = {
     markUnpaid: "Mark not paid",
     guestParty: (a: number, c: number) => (c ? `${a} adults, ${c} children` : `${a} adults`),
     goingLabel: "Going",
+    organizer: "Organizer",
+    whatsapp: "WhatsApp",
+    howMany: "How many are coming?",
+    about: "About",
+    addToCalendar: "Add to calendar",
+    from: (time: string) => `From ${time}`,
     notGoingLabel: "Not going",
   },
 
@@ -1103,6 +1109,12 @@ const ar: Dict = {
     markUnpaid: "لم يدفع",
     guestParty: (a: number, c: number) => (c ? `${a} كبار، ${c} أطفال` : `${a} كبار`),
     goingLabel: "حاضر",
+    organizer: "المنظم",
+    whatsapp: "واتساب",
+    howMany: "كام فرد جايين؟",
+    about: "التفاصيل",
+    addToCalendar: "ضيفها للتقويم",
+    from: (time: string) => `من ${time}`,
     notGoingLabel: "مش حاضر",
   },
 
@@ -1556,6 +1568,16 @@ export function formatDateTime(date: string, lang: Lang) {
     minute: "2-digit",
     timeZone: COMMUNITY_TZ,
   }).format(new Date(date));
+}
+
+/** "6:00 PM" in the community's time zone. */
+export function formatTime(date: string, lang: Lang) {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", { hour: "numeric", minute: "2-digit", timeZone: COMMUNITY_TZ }).format(new Date(date));
+}
+
+/** "Friday 12 December" in the community's time zone. */
+export function formatLongDate(date: string, lang: Lang) {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: COMMUNITY_TZ }).format(new Date(date));
 }
 
 export function dateParts(date: string, lang: Lang) {
