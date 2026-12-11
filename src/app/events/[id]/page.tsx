@@ -4,18 +4,14 @@ import { notFound } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { EVENT_FIELDS, getEventCounts, signPhotos, type CommunityEvent } from "@/lib/data";
-import { displayPhone, whatsappLink } from "@/lib/validation";
-import { decideEvent, deleteEvent, setEventCancelled, setEventHidden, setTicketPaid } from "../actions";
+import { whatsappLink } from "@/lib/validation";
+import { decideEvent, deleteEvent, setEventCancelled, setEventHidden } from "../actions";
 import { RsvpPanel, type MyAnswer } from "./rsvp-panel";
 import { dateParts, formatDate, formatDateTime, formatLongDate, formatNumber, formatTime } from "@/lib/i18n";
 import { coverEmoji, coverGradient } from "@/lib/covers";
 import { ReportButton } from "@/components/report-button";
 import { reportLabels } from "@/app/report-labels";
 
-type Guest = {
-  user_id: string; full_name: string; phone: string | null; building: string | null; member_type: string | null;
-  status: "going" | "not_going"; adults: number; children: number; ticket_code: string | null; paid: boolean;
-};
 
 /** Google Calendar "add event" link (times in UTC). */
 function calendarLink(title: string, start: string, end: string | null, location: string | null) {
@@ -41,21 +37,23 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
   const mine = ev.author_id === userId;
   const e = t.events;
   const isEvent = ev.kind === "event";
-  const canSeeGuests = isEvent && (mine || isLeader);
-  const [photos, counts, { data: myAnswer }, { data: guestData }] = await Promise.all([
+  const [photos, counts, { data: myAnswer }, { data: teamRow }] = await Promise.all([
     signPhotos(supabase, ev.photo_path ? [ev.photo_path] : [], "event-photos"),
     getEventCounts(supabase, isEvent ? [ev.id] : []),
     isEvent
       ? supabase.from("event_rsvps").select("status, adults, children, ticket_code, paid").eq("event_id", ev.id).eq("user_id", userId).maybeSingle<NonNullable<MyAnswer>>()
       : Promise.resolve({ data: null }),
-    canSeeGuests ? supabase.rpc("event_guests", { p_event_id: ev.id }) : Promise.resolve({ data: [] }),
+    isEvent && !mine
+      ? supabase.from("event_team").select("event_id").eq("event_id", ev.id).eq("user_id", userId).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const onTeam = !!teamRow;
+  const canSeeGuests = isEvent && (mine || isLeader || onTeam);
   const photo = ev.photo_path ? photos.get(ev.photo_path) : undefined;
   const count = counts.get(ev.id) ?? { people: 0, households: 0, not_going: 0 };
   const placesLeft = ev.capacity === null ? null : Math.max(0, ev.capacity - count.people);
   const over = !!(ev.ends_at ?? ev.starts_at) && new Date((ev.ends_at ?? ev.starts_at)!).getTime() < nowMs();
   const price = ev.ticket_price_egp ?? 0;
-  const guests = (guestData ?? []) as Guest[];
   const party = (a: number, c: number) => e.guestParty(a, c);
 
   return (
@@ -227,46 +225,16 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
       )}
 
       {canSeeGuests && (
-        <section className="card space-y-3">
-          <div>
-            <h2 className="text-lg font-extrabold">📋 {e.guestsTitle}</h2>
-            <p className="text-sm text-muted">{e.guestsSummary(count.people, count.households, count.not_going)}</p>
-          </div>
-          {guests.length === 0 ? (
-            <p className="text-sm text-muted">{e.noGuests}</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {guests.map((g) => (
-                <li key={g.user_id} className={`flex flex-wrap items-center gap-2 py-2.5 ${g.status === "not_going" ? "opacity-60" : ""}`}>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{g.full_name}</span>
-                    <span className="block text-xs text-muted">
-                      {placeLabel(t, community.kind, g)}
-                      {" · "}
-                      {g.status === "going" ? party(g.adults, g.children) : e.notGoingLabel}
-                      {g.ticket_code && <> · <span className="font-mono font-bold" dir="ltr">{g.ticket_code}</span></>}
-                    </span>
-                  </span>
-                  {g.status === "going" && g.phone && (
-                    <a href={whatsappLink(g.phone)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-accent underline" dir="ltr">
-                      {displayPhone(g.phone)}
-                    </a>
-                  )}
-                  {g.status === "going" && ev.requires_ticket && price > 0 && (
-                    <form action={setTicketPaid}>
-                      <input type="hidden" name="id" value={ev.id} />
-                      <input type="hidden" name="user_id" value={g.user_id} />
-                      <input type="hidden" name="paid" value={g.paid ? "0" : "1"} />
-                      <button className={`rounded-full px-2.5 py-1 text-xs font-bold ${g.paid ? "bg-accent text-white dark:text-black" : "border border-border"}`}>
-                        {g.paid ? e.paid : e.markPaid}
-                      </button>
-                    </form>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <Link href={`/events/${ev.id}/tickets`} className="card flex items-center gap-3 transition hover:border-accent">
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-2xl dark:bg-amber-950">🎟️</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold">{e.ticketsTitle}</span>
+            <span className="block text-sm text-muted">
+              {onTeam && !mine && !isLeader ? e.teamYou : e.guestsSummary(count.people, count.households, count.not_going)}
+            </span>
+          </span>
+          <span aria-hidden className="text-xl text-muted">›</span>
+        </Link>
       )}
 
       {mine && ev.status !== "hidden" && (

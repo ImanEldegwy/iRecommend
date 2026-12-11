@@ -135,6 +135,50 @@ export async function setTicketPaid(form: FormData) {
   });
   if (error) throw new Error(error.message);
   revalidatePath(`/events/${id}`);
+  revalidatePath(`/events/${id}/tickets`);
+}
+
+/** The organizer team marks a booking as arrived (or undoes it). */
+export async function setTicketCheckedIn(form: FormData) {
+  const { supabase } = await requireVerified();
+  const id = text(form, "id");
+  const { error } = await supabase.rpc("set_ticket_checked_in", {
+    p_event_id: id,
+    p_user_id: text(form, "user_id"),
+    p_in: text(form, "in") === "1",
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath(`/events/${id}/tickets`);
+}
+
+export type TeamCandidate = { user_id: string; full_name: string; building: string | null; member_type: string | null };
+
+/** Neighbors the organizer can add to the team, by name. */
+export async function findTeamCandidates(eventId: string, query: string): Promise<TeamCandidate[]> {
+  const { supabase } = await requireVerified();
+  if (query.trim().length < 2) return [];
+  const { data } = await supabase.rpc("event_team_candidates", { p_event_id: eventId, p_query: query.trim().slice(0, 60) });
+  return (data ?? []) as TeamCandidate[];
+}
+
+export async function addTeamMember(eventId: string, userId: string): Promise<EventState> {
+  const [{ supabase }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
+  const { error } = await supabase.rpc("event_team_add", { p_event_id: eventId, p_user_id: userId });
+  if (error) return { error: t.events.teamError };
+  revalidatePath(`/events/${eventId}/tickets`);
+  return undefined;
+}
+
+/** The organizer removes a helper, or a helper leaves the team. */
+export async function removeTeamMember(form: FormData) {
+  const { supabase, userId } = await requireVerified();
+  const id = text(form, "id");
+  const who = text(form, "user_id");
+  const { error } = await supabase.rpc("event_team_remove", { p_event_id: id, p_user_id: who });
+  if (error) throw new Error(error.message);
+  revalidatePath(`/events/${id}`);
+  if (who === userId) redirect(`/events/${id}`);
+  revalidatePath(`/events/${id}/tickets`);
 }
 
 /** Leaders approve a member's event or campaign (it goes live) or reject it (only the author sees it). */
