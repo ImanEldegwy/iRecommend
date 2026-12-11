@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { EVENT_FIELDS, getEventCounts, signPhotos, type CommunityEvent } from "@/lib/data";
-import { whatsappLink } from "@/lib/validation";
+import { displayPhone, whatsappLink } from "@/lib/validation";
 import { decideEvent, deleteEvent, setEventCancelled, setEventHidden } from "../actions";
 import { RsvpPanel, type MyAnswer } from "./rsvp-panel";
+import { HelpPanel } from "./help-panel";
 import { dateParts, formatDate, formatDateTime, formatLongDate, formatNumber, formatTime } from "@/lib/i18n";
 import { coverEmoji, coverGradient } from "@/lib/covers";
 import { ReportButton } from "@/components/report-button";
@@ -39,16 +40,15 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
   const isEvent = ev.kind === "event";
   const [photos, counts, { data: myAnswer }, { data: teamRow }] = await Promise.all([
     signPhotos(supabase, ev.photo_path ? [ev.photo_path] : [], "event-photos"),
-    getEventCounts(supabase, isEvent ? [ev.id] : []),
-    isEvent
-      ? supabase.from("event_rsvps").select("status, adults, children, ticket_code, paid").eq("event_id", ev.id).eq("user_id", userId).maybeSingle<NonNullable<MyAnswer>>()
-      : Promise.resolve({ data: null }),
-    isEvent && !mine
+    getEventCounts(supabase, [ev.id]),
+    supabase.from("event_rsvps").select("status, adults, children, ticket_code, paid, note").eq("event_id", ev.id).eq("user_id", userId)
+      .maybeSingle<NonNullable<MyAnswer> & { note: string | null }>(),
+    !mine
       ? supabase.from("event_team").select("event_id").eq("event_id", ev.id).eq("user_id", userId).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
   const onTeam = !!teamRow;
-  const canSeeGuests = isEvent && (mine || isLeader || onTeam);
+  const canSeeGuests = mine || isLeader || onTeam;
   const photo = ev.photo_path ? photos.get(ev.photo_path) : undefined;
   const count = counts.get(ev.id) ?? { people: 0, households: 0, not_going: 0 };
   const placesLeft = ev.capacity === null ? null : Math.max(0, ev.capacity - count.people);
@@ -133,6 +133,11 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
             )}
           </div>
 
+          {!isEvent && (
+            <div className="flex flex-wrap gap-2 text-xs font-bold">
+              <span className="rounded-full bg-accent-soft px-3 py-1.5 text-accent">{e.helpersCount(count.households)}</span>
+            </div>
+          )}
           {isEvent && (
             <div className="flex flex-wrap gap-2 text-xs font-bold">
               <span className="rounded-full bg-accent-soft px-3 py-1.5 text-accent">{e.goingCount(count.people)}</span>
@@ -197,9 +202,26 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
                 🔗 {e.openLink}
               </a>
             )}
+            {mine && ev.status === "visible" && (
+              <p className="w-full rounded-xl bg-background px-3 py-2 text-xs text-muted">
+                💡 {ev.contact_phone ? e.repliesTo(displayPhone(ev.contact_phone)) : e.noContactNote}
+              </p>
+            )}
           </div>
         </div>
       </article>
+
+      {!isEvent && ev.status === "visible" && !mine && (
+        <HelpPanel
+          eventId={ev.id}
+          mine={myAnswer ? { note: myAnswer.note } : null}
+          over={!!ev.ends_at && new Date(ev.ends_at).getTime() < nowMs()}
+          t={{
+            title: e.helpTitle, btn: e.helpBtn, note: e.helpNote, notePlaceholder: e.helpNotePlaceholder, share: e.helpShare,
+            youHelp: e.youHelp, edit: e.helpEdit, undo: e.helpUndo, over: e.helpOver, count: e.helpersCount(count.households),
+          }}
+        />
+      )}
 
       {isEvent && ev.status === "visible" && (
         <RsvpPanel
@@ -226,11 +248,11 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
 
       {canSeeGuests && (
         <Link href={`/events/${ev.id}/tickets`} className="card flex items-center gap-3 transition hover:border-accent">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-2xl dark:bg-amber-950">🎟️</span>
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-2xl dark:bg-amber-950">{isEvent ? "🎟️" : "🙋"}</span>
           <span className="min-w-0 flex-1">
-            <span className="block font-extrabold">{e.ticketsTitle}</span>
+            <span className="block font-extrabold">{isEvent ? e.ticketsTitle : e.helpersTitle}</span>
             <span className="block text-sm text-muted">
-              {onTeam && !mine && !isLeader ? e.teamYou : e.guestsSummary(count.people, count.households, count.not_going)}
+              {onTeam && !mine && !isLeader ? e.teamYou : isEvent ? e.guestsSummary(count.people, count.households, count.not_going) : e.helpersSummary(count.households)}
             </span>
           </span>
           <span aria-hidden className="text-xl text-muted">›</span>

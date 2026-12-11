@@ -194,3 +194,19 @@ export async function decideEvent(form: FormData) {
   refresh(id);
   revalidatePath("/admin");
 }
+
+/** A member says they'll help a campaign (with an optional note), or takes it back. */
+export async function helpCampaign(_prev: EventState, form: FormData): Promise<EventState> {
+  const [{ supabase }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
+  const id = text(form, "id");
+  const { error } = await supabase.rpc("help_campaign", {
+    p_event_id: id,
+    p_help: text(form, "help") === "1",
+    p_note: text(form, "note").slice(0, 200) || null,
+    p_share_phone: text(form, "share_phone") === "yes",
+  });
+  if (error) return { error: t.events.helpError };
+  refresh(id);
+  revalidatePath(`/events/${id}/tickets`);
+  return undefined;
+}
