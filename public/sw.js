@@ -1,7 +1,7 @@
 // El Lamma service worker: only shows a friendly offline page when there is no connection.
 // Pages and data are never cached, so members always see fresh, private content.
 const OFFLINE = "/offline.html";
-const CACHE = "lamma-offline-v1";
+const CACHE = "lamma-offline-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/icons/icon-192.png"])));
