@@ -1,5 +1,5 @@
 /**
- * Lamma's mark: three arcs closing into a circle around a warm center, people gathering together.
+ * El Lamma's mark: three arcs closing into a circle around a warm center, people gathering together.
  * `id` keeps gradient ids unique when the logo shows more than once on a page.
  */
 export function LogoMark({ size = 36, id = "lm", className = "" }: { size?: number; id?: string; className?: string }) {

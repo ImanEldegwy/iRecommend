@@ -4,7 +4,7 @@ import type { Lang } from "@/lib/i18n";
  * The privacy policy and terms of use. Bump LEGAL_VERSION whenever their meaning changes:
  * everyone who agreed to an older version is asked to agree again.
  *
- * Who runs Lamma and how to reach them come from the environment, so they can be set in Vercel
+ * Who runs El Lamma and how to reach them come from the environment, so they can be set in Vercel
  * without a code change: NEXT_PUBLIC_LEGAL_OPERATOR (company or person) and NEXT_PUBLIC_PRIVACY_EMAIL.
  * Have an Egyptian privacy lawyer review this text before a commercial launch.
  */
@@ -15,7 +15,7 @@ import { COPYRIGHT_YEAR } from "@/lib/beta";
 export { BETA, COPYRIGHT_YEAR } from "@/lib/beta";
 
 const operatorName = process.env.NEXT_PUBLIC_LEGAL_OPERATOR;
-const operatorFor = (lang: Lang) => operatorName || (lang === "ar" ? "فريق لمّة" : "the Lamma team");
+const operatorFor = (lang: Lang) => operatorName || (lang === "ar" ? "فريق اللمّة" : "the El Lamma team");
 const email = process.env.NEXT_PUBLIC_PRIVACY_EMAIL || "";
 
 export type LegalSection = { title: string; body: string[] };
@@ -36,7 +36,7 @@ export function privacyPolicy(lang: Lang): LegalDoc {
   if (lang === "ar") {
     return {
       title: "سياسة الخصوصية",
-      intro: `لمّة تطبيق لمجتمعات السكن والمدارس، يديره ${operatorFor("ar")}. السياسة دي بتشرح البيانات اللي بنجمعها، وليه، وفين بتتحفظ، وحقوقك.`,
+      intro: `اللمّة تطبيق لمجتمعات السكن والمدارس، يديره ${operatorFor("ar")}. السياسة دي بتشرح البيانات اللي بنجمعها، وليه، وفين بتتحفظ، وحقوقك.`,
       sections: [
         {
           title: "البيانات اللي بنجمعها",
@@ -91,7 +91,7 @@ export function privacyPolicy(lang: Lang): LegalDoc {
         {
           title: "الأطفال",
           body: [
-            "لمّة للكبار بس. في المدارس، ولي الأمر هو اللي بيسجل، واسم الطفل بيتحفظ بموافقته وبيظهر للقادة بس.",
+            "اللمّة للكبار بس. في المدارس، ولي الأمر هو اللي بيسجل، واسم الطفل بيتحفظ بموافقته وبيظهر للقادة بس.",
           ],
         },
         {
@@ -114,7 +114,7 @@ export function privacyPolicy(lang: Lang): LegalDoc {
   }
   return {
     title: "Privacy policy",
-    intro: `Lamma is an app for residential and school communities, run by ${operatorFor("en")}. This policy explains what data we collect, why, where it is kept, and your rights.`,
+    intro: `El Lamma is an app for residential and school communities, run by ${operatorFor("en")}. This policy explains what data we collect, why, where it is kept, and your rights.`,
     sections: [
       {
         title: "What we collect",
@@ -169,7 +169,7 @@ export function privacyPolicy(lang: Lang): LegalDoc {
       {
         title: "Children",
         body: [
-          "Lamma is for adults. In schools, the parent or guardian signs up, and a child's name is kept with their consent and shown to leaders only.",
+          "El Lamma is for adults. In schools, the parent or guardian signs up, and a child's name is kept with their consent and shown to leaders only.",
         ],
       },
       {
@@ -193,7 +193,7 @@ export function termsOfUse(lang: Lang): LegalDoc {
   if (lang === "ar") {
     return {
       title: "شروط الاستخدام",
-      intro: `باستخدامك لـ لمّة، اللي يديرها ${operatorFor("ar")}، إنت موافق على الشروط دي.`,
+      intro: `باستخدامك تطبيق اللمّة، اللي يديرها ${operatorFor("ar")}، إنت موافق على الشروط دي.`,
       sections: [
         {
           title: "حسابك",
@@ -208,7 +208,7 @@ export function termsOfUse(lang: Lang): LegalDoc {
             "انشر بس تجاربك الحقيقية ومعلومات صحيحة. التقييمات لازم تكون عن شغل اتعمل فعلًا.",
             "ممنوع الإساءة أو التحرش أو التمييز أو الإعلانات المزعجة أو نشر بيانات حد تاني من غير إذنه، أو أي حاجة مخالفة للقانون.",
             "إنت صاحب اللي بتنشره، وبتدينا الإذن نعرضه لأعضاء مجتمعك جوه التطبيق.",
-            "التقييم رأيك الشخصي عن تجربتك إنت. اكتب اللي حصل فعلًا، ومتتهمش حد بجريمة ومتهينش حد. إنت المسؤول قانونيًا عن اللي بتكتبه، مش لمّة.",
+            "التقييم رأيك الشخصي عن تجربتك إنت. اكتب اللي حصل فعلًا، ومتتهمش حد بجريمة ومتهينش حد. إنت المسؤول قانونيًا عن اللي بتكتبه، مش اللمّة.",
           ],
         },
         {
@@ -220,16 +220,16 @@ export function termsOfUse(lang: Lang): LegalDoc {
         {
           title: "السوق والفعاليات والترشيحات",
           body: [
-            "البيع والشراء والحجز بيتم مباشرة بين الأعضاء. لمّة مش طرف في أي اتفاق أو دفع، ومش ضامنة لأي منتج أو خدمة أو شخص مرشح.",
-            "التقييمات بتعبر عن آراء الأعضاء اللي كتبوها، مش رأي لمّة. القادة بيراجعوها قبل النشر عشان يمنعوا الإساءة، لكن مش بيتأكدوا من كل تفصيلة فيها.",
+            "البيع والشراء والحجز بيتم مباشرة بين الأعضاء. اللمّة مش طرف في أي اتفاق أو دفع، ومش ضامنة لأي منتج أو خدمة أو شخص مرشح.",
+            "التقييمات بتعبر عن آراء الأعضاء اللي كتبوها، مش رأي اللمّة. القادة بيراجعوها قبل النشر عشان يمنعوا الإساءة، لكن مش بيتأكدوا من كل تفصيلة فيها.",
             "لو حد اتكتب عنه تقييم شايفه غلط أو مسيء، يقدر يبعتلنا من صفحة \"لمقدمي الخدمة\" أو أي عضو يقدر يبلّغ عنه، وبنتصرف بسرعة، وممكن نخفيه لحد ما نراجع.",
           ],
         },
         {
           title: "الملكية الفكرية",
           body: [
-            `اسم لمّة وشعارها وتصميمها وبرمجتها وطريقة عملها ونصوصها ملك لـ ${operatorFor("ar")}، ومحمية بقانون حماية حقوق الملكية الفكرية المصري رقم 82 لسنة 2002. © ${COPYRIGHT_YEAR} لمّة. جميع الحقوق محفوظة.`,
-            "ممنوع تنسخ أو تقلد أو تعيد بيع أي جزء من لمّة، أو تحاول تفك برمجتها، أو تستخدم اسمها أو شعارها، من غير إذن مكتوب.",
+            `اسم اللمّة وشعارها وتصميمها وبرمجتها وطريقة عملها ونصوصها ملك لـ ${operatorFor("ar")}، ومحمية بقانون حماية حقوق الملكية الفكرية المصري رقم 82 لسنة 2002. © ${COPYRIGHT_YEAR} اللمّة. جميع الحقوق محفوظة.`,
+            "ممنوع تنسخ أو تقلد أو تعيد بيع أي جزء من اللمّة، أو تحاول تفك برمجتها، أو تستخدم اسمها أو شعارها، من غير إذن مكتوب.",
           ],
         },
         {
@@ -241,7 +241,7 @@ export function termsOfUse(lang: Lang): LegalDoc {
         {
           title: "المسؤولية والقانون",
           body: [
-            "بنقدم لمّة \"زي ما هي\" وبنعمل أقصى جهدنا تكون متاحة وآمنة. الشروط دي بيحكمها القانون المصري.",
+            "بنقدم اللمّة \"زي ما هي\" وبنعمل أقصى جهدنا تكون متاحة وآمنة. الشروط دي بيحكمها القانون المصري.",
             contact("ar"),
           ],
         },
@@ -250,7 +250,7 @@ export function termsOfUse(lang: Lang): LegalDoc {
   }
   return {
     title: "Terms of use",
-    intro: `By using Lamma, run by ${operatorFor("en")}, you agree to these terms.`,
+    intro: `By using El Lamma, run by ${operatorFor("en")}, you agree to these terms.`,
     sections: [
       {
         title: "Your account",
@@ -263,7 +263,7 @@ export function termsOfUse(lang: Lang): LegalDoc {
         title: "What you post",
         body: [
           "Post only your real experiences and accurate information. Reviews must be about work that was actually done.",
-          "A review is your personal opinion of your own experience. Describe what actually happened; do not accuse anyone of a crime or insult them. You, not Lamma, are legally responsible for what you write.",
+          "A review is your personal opinion of your own experience. Describe what actually happened; do not accuse anyone of a crime or insult them. You, not El Lamma, are legally responsible for what you write.",
           "No abuse, harassment, discrimination, spam, sharing someone else's details without their permission, or anything illegal.",
           "You own what you post, and you let us show it to your community's members in the app.",
         ],
@@ -277,16 +277,16 @@ export function termsOfUse(lang: Lang): LegalDoc {
       {
         title: "Marketplace, events and recommendations",
         body: [
-          "Buying, selling and booking happen directly between members. Lamma is not a party to any deal or payment, and does not guarantee any item, service or recommended person.",
-          "Reviews are the opinions of the members who wrote them, not Lamma's. Leaders check them before they are published to keep out abuse, but do not verify every detail.",
+          "Buying, selling and booking happen directly between members. El Lamma is not a party to any deal or payment, and does not guarantee any item, service or recommended person.",
+          "Reviews are the opinions of the members who wrote them, not El Lamma's. Leaders check them before they are published to keep out abuse, but do not verify every detail.",
           "Anyone who thinks a review about them is wrong or abusive can contact us from the \"For service providers\" page, and any member can report it. We act quickly and may hide it while we check.",
         ],
       },
       {
         title: "Intellectual property",
         body: [
-          `The Lamma name, logo, design, software, features and text belong to ${operatorFor("en")} and are protected by Egypt's Intellectual Property Rights Law No. 82 of 2002. © ${COPYRIGHT_YEAR} Lamma. All rights reserved.`,
-          "You may not copy, imitate or resell any part of Lamma, try to reverse-engineer it, or use its name or logo, without written permission.",
+          `The El Lamma name, logo, design, software, features and text belong to ${operatorFor("en")} and are protected by Egypt's Intellectual Property Rights Law No. 82 of 2002. © ${COPYRIGHT_YEAR} El Lamma. All rights reserved.`,
+          "You may not copy, imitate or resell any part of El Lamma, try to reverse-engineer it, or use its name or logo, without written permission.",
         ],
       },
       {
@@ -296,7 +296,7 @@ export function termsOfUse(lang: Lang): LegalDoc {
       {
         title: "Liability and law",
         body: [
-          "Lamma is provided \"as is\". We do our best to keep it available and secure. These terms are governed by the laws of Egypt.",
+          "El Lamma is provided \"as is\". We do our best to keep it available and secure. These terms are governed by the laws of Egypt.",
           contact("en"),
         ],
       },
@@ -309,27 +309,27 @@ export function betaAgreement(lang: Lang): LegalDoc {
   if (lang === "ar") {
     return {
       title: "اتفاقية المختبرين والسرية",
-      intro: `لمّة لسه في مرحلة اختبار خاصة، وإنت من المدعوين يجربوها قبل ما تتطلق للناس. بقبولك الاتفاقية دي إنت بتتفق مع ${operatorFor("ar")} على الآتي.`,
+      intro: `اللمّة لسه في مرحلة اختبار خاصة، وإنت من المدعوين يجربوها قبل ما تتطلق للناس. بقبولك الاتفاقية دي إنت بتتفق مع ${operatorFor("ar")} على الآتي.`,
       sections: [
         {
           title: "المعلومات السرية",
           body: [
-            "كل اللي بتشوفه في لمّة أثناء الاختبار سري: المميزات والشاشات والتصميم والنصوص والاسم والشعار، وأي خطط أو أفكار بنشاركها معاك.",
+            "كل اللي بتشوفه في اللمّة أثناء الاختبار سري: المميزات والشاشات والتصميم والنصوص والاسم والشعار، وأي خطط أو أفكار بنشاركها معاك.",
             "متشاركش صور شاشة أو تسجيلات أو وصف للتطبيق أو روابط الدعوة مع أي حد مش من المختبرين، من غير إذن مكتوب مننا.",
-            "متنسخش لمّة أو تبني حاجة شبهها أو مبنية عليها، ومتساعدش حد تاني يعمل كده.",
+            "متنسخش اللمّة أو تبني حاجة شبهها أو مبنية عليها، ومتساعدش حد تاني يعمل كده.",
             "الكلام ده مش بيشمل معلومات منشورة للناس أصلًا، أو كنت تعرفها قبل الاختبار من مصدر تاني.",
           ],
         },
         {
           title: "ملاحظاتك",
           body: [
-            "بنرحب بملاحظاتك وأفكارك. وإنت موافق إننا نستخدمها بحرية عشان نحسّن لمّة، من غير أي مقابل أو التزام عليك أو علينا.",
+            "بنرحب بملاحظاتك وأفكارك. وإنت موافق إننا نستخدمها بحرية عشان نحسّن اللمّة، من غير أي مقابل أو التزام عليك أو علينا.",
           ],
         },
         {
           title: "الملكية",
           body: [
-            `لمّة وبرمجتها وتصميمها واسمها وشعارها ملك لـ ${operatorFor("ar")}. اشتراكك في الاختبار مش بيديك أي حق فيهم.`,
+            `اللمّة وبرمجتها وتصميمها واسمها وشعارها ملك لـ ${operatorFor("ar")}. اشتراكك في الاختبار مش بيديك أي حق فيهم.`,
           ],
         },
         {
@@ -357,27 +357,27 @@ export function betaAgreement(lang: Lang): LegalDoc {
   }
   return {
     title: "Beta tester and confidentiality agreement",
-    intro: `Lamma is in private testing, and you were invited to try it before it is public. By accepting this agreement you agree with ${operatorFor("en")} to the following.`,
+    intro: `El Lamma is in private testing, and you were invited to try it before it is public. By accepting this agreement you agree with ${operatorFor("en")} to the following.`,
     sections: [
       {
         title: "Confidential information",
         body: [
-          "Everything you see in Lamma during the test is confidential: its features, screens, design, wording, name and logo, and any plans or ideas we share with you.",
+          "Everything you see in El Lamma during the test is confidential: its features, screens, design, wording, name and logo, and any plans or ideas we share with you.",
           "Don't share screenshots, recordings, descriptions of the app or invite links with anyone outside the test without our written permission.",
-          "Don't copy Lamma or build anything like it or based on it, and don't help anyone else do so.",
+          "Don't copy El Lamma or build anything like it or based on it, and don't help anyone else do so.",
           "This doesn't cover information that is already public, or that you knew before the test from another source.",
         ],
       },
       {
         title: "Your feedback",
         body: [
-          "We welcome your feedback and ideas. You agree that we may use them freely to improve Lamma, with no payment or obligation either way.",
+          "We welcome your feedback and ideas. You agree that we may use them freely to improve El Lamma, with no payment or obligation either way.",
         ],
       },
       {
         title: "Ownership",
         body: [
-          `Lamma, its software, design, name and logo belong to ${operatorFor("en")}. Taking part in the test gives you no rights in them.`,
+          `El Lamma, its software, design, name and logo belong to ${operatorFor("en")}. Taking part in the test gives you no rights in them.`,
         ],
       },
       {

@@ -4,7 +4,7 @@ import { getViewer } from "@/lib/auth";
 export type Lang = "ar" | "en";
 
 const en = {
-  appName: "Lamma",
+  appName: "El Lamma",
   tagline: "Where neighbors get together",
   signInWithGoogle: "Continue with Google",
   signInNote: "Only verified members of a community can see what its neighbors share.",
@@ -158,7 +158,7 @@ const en = {
     lastUsed: (d: string) => `Last used ${d}`,
     share: "Share",
     shareText: (name: string, trade: string, phone: string, rating: string, link: string) =>
-      `${name} (${trade}) ${phone}${rating ? ` · ${rating}` : ""}\nRecommended on Lamma: ${link}`,
+      `${name} (${trade}) ${phone}${rating ? ` · ${rating}` : ""}\nRecommended on El Lamma: ${link}`,
     save: "Save to my list",
     saved: "In my list",
     helpful: "Helpful",
@@ -174,8 +174,8 @@ const en = {
     nextPhoto: "Next photo",
     prevPhoto: "Previous photo",
     priceRange: (trade: string, low: string, high: string) => `${trade} here usually costs ${low}–${high} EGP`,
-    elsewhereStars: (avg: string, n: number) => `${avg} ★ from ${n} people in other communities on Lamma`,
-    elsewhereCount: (n: number) => `Also recommended in ${n} other ${n === 1 ? "community" : "communities"} on Lamma`,
+    elsewhereStars: (avg: string, n: number) => `${avg} ★ from ${n} people in other communities on El Lamma`,
+    elsewhereCount: (n: number) => `Also recommended in ${n} other ${n === 1 ? "community" : "communities"} on El Lamma`,
   },
 
   addWorker: {
@@ -227,7 +227,7 @@ const en = {
   // Used on the server only (functions can't be passed to client components).
   providers: {
     elsewhere: (n: number, name: string) =>
-      `Recommended in ${n} other ${n === 1 ? "community" : "communities"} on Lamma as "${name}". We filled in what they use there; change anything that's different here.`,
+      `Recommended in ${n} other ${n === 1 ? "community" : "communities"} on El Lamma as "${name}". We filled in what they use there; change anything that's different here.`,
   },
 
   review: {
@@ -442,7 +442,7 @@ const en = {
     statuses: { available: "Available", reserved: "Reserved", sold: "Sold", hidden: "Hidden by a leader" } as Record<string, string>,
     by: (name: string, place: string) => `${name}, ${place}`,
     contact: "Contact on WhatsApp",
-    whatsappText: (title: string) => `Hi, is "${title}" still available? (seen on Lamma)`,
+    whatsappText: (title: string) => `Hi, is "${title}" still available? (seen on El Lamma)`,
     markAvailable: "Mark available",
     markReserved: "Mark reserved",
     markSold: "Mark sold",
@@ -476,7 +476,7 @@ const en = {
   },
   communities: {
     title: "My communities",
-    intro: "Lamma brings together neighbors in the same compound, neighborhood or school.",
+    intro: "El Lamma brings together neighbors in the same compound, neighborhood or school.",
     none: "You're not in a community yet. Join one with an invite link, or start one for your compound.",
     open: "Open",
     current: "Open now",
@@ -485,7 +485,7 @@ const en = {
     memberRejected: "✕ Not approved",
     memberFormer: "Former member",
     memberSuspended: "Suspended",
-    communityPending: "⏳ Waiting for Lamma to approve this community",
+    communityPending: "⏳ Waiting for El Lamma to approve this community",
     communityRejected: "✕ This community was not approved",
     note: "Note",
     joinTitle: "Join a community",
@@ -493,7 +493,7 @@ const en = {
     codeLabel: "Invite code or link",
     continue: "Continue",
     createTitle: "Start a new community",
-    createIntro: "For your compound, neighborhood or school. Lamma checks every new community, then you become its leader and invite your neighbors.",
+    createIntro: "For your compound, neighborhood or school. El Lamma checks every new community, then you become its leader and invite your neighbors.",
     createLink: "＋ Start a new community",
     name: "Community name",
     namePlaceholder: "For example: Palm Hills, building owners",
@@ -550,7 +550,7 @@ const en = {
     inviteTitle: "Invite neighbors",
     inviteIntro: "Share this link with your neighbors. Everyone who joins waits for a leader's approval.",
     shareWhatsapp: "Share on WhatsApp",
-    inviteMessage: (name: string, link: string) => `Join ${name} on Lamma: ${link}`,
+    inviteMessage: (name: string, link: string) => `Join ${name} on El Lamma: ${link}`,
     newLink: "Make a new link (the old one stops working)",
     detailsTitle: "Community details",
     save: "Save",
@@ -603,11 +603,11 @@ const en = {
 
   providerHelp: {
     title: "For service providers",
-    intro: "On Lamma, neighbors and parents recommend people they have worked with: craftsmen, tutors, drivers, doctors and more. Your name, number and reviews are seen only by verified members of the community that recommended you, never by the public.",
+    intro: "On El Lamma, neighbors and parents recommend people they have worked with: craftsmen, tutors, drivers, doctors and more. Your name, number and reviews are seen only by verified members of the community that recommended you, never by the public.",
     howTitle: "If you are listed, you can ask us to:",
     how: [
       "Correct your name, number or the services you offer.",
-      "Remove you from Lamma.",
+      "Remove you from El Lamma.",
       "Look at a review about you that you think is unfair or untrue.",
     ],
     stepsTitle: "What happens next",
@@ -633,15 +633,15 @@ const en = {
     agree: "I have read and agree to the",
     and: "and the",
     consentTitle: "Before you continue",
-    consentIntro: "Please read Lamma's privacy policy and terms of use, and agree to them to keep using the app.",
-    consentIntroBeta: "Lamma is in private testing. Please read the tester agreement, privacy policy and terms of use, and agree to them to keep using the app.",
+    consentIntro: "Please read El Lamma's privacy policy and terms of use, and agree to them to keep using the app.",
+    consentIntroBeta: "El Lamma is in private testing. Please read the tester agreement, privacy policy and terms of use, and agree to them to keep using the app.",
     consentButton: "I agree",
     consentRequired: "Please agree to the privacy policy and terms to continue.",
     beta: "Beta tester agreement",
-    betaAgree: "I agree to keep Lamma confidential and not to share screenshots or details outside the test, as set out in the",
+    betaAgree: "I agree to keep El Lamma confidential and not to share screenshots or details outside the test, as set out in the",
     betaRequired: "Please agree to the beta tester agreement to continue.",
     betaBadge: "Beta",
-    copyright: (year: number) => `© ${year} Lamma. All rights reserved.`,
+    copyright: (year: number) => `© ${year} El Lamma. All rights reserved.`,
     confidential: "Confidential beta. Please don't share screenshots or details outside the test.",
     guardian: "I am the child's parent or legal guardian, and I agree that the community leaders may see my child's name to confirm my membership.",
     guardianRequired: "Please confirm you are the child's parent or guardian.",
@@ -702,7 +702,7 @@ function arOtherCommunities(n: number) {
 }
 
 const ar: Dict = {
-  appName: "لمّة",
+  appName: "اللمّة",
   tagline: "لمّة الجيران في مكان واحد",
   signInWithGoogle: "الدخول بحساب جوجل",
   signInNote: "ما يشاركه الجيران متاح فقط للأعضاء الموثقين في مجتمعهم.",
@@ -856,7 +856,7 @@ const ar: Dict = {
     lastUsed: (d: string) => `آخر تعامل ${d}`,
     share: "شارك",
     shareText: (name: string, trade: string, phone: string, rating: string, link: string) =>
-      `${name} (${trade}) ${phone}${rating ? ` · ${rating}` : ""}\nترشيح من لمّة: ${link}`,
+      `${name} (${trade}) ${phone}${rating ? ` · ${rating}` : ""}\nترشيح من اللمّة: ${link}`,
     save: "احفظ في قائمتي",
     saved: "في قائمتي",
     helpful: "مفيد",
@@ -872,8 +872,8 @@ const ar: Dict = {
     nextPhoto: "الصورة التالية",
     prevPhoto: "الصورة السابقة",
     priceRange: (trade: string, low: string, high: string) => `${trade} هنا عادةً من ${low} لـ ${high} جنيه`,
-    elsewhereStars: (avg: string, n: number) => `${avg} ★ من ${n} أشخاص في مجتمعات تانية على لمّة`,
-    elsewhereCount: (n: number) => `مترشّح كمان في ${arOtherCommunities(n)} على لمّة`,
+    elsewhereStars: (avg: string, n: number) => `${avg} ★ من ${n} أشخاص في مجتمعات تانية على اللمّة`,
+    elsewhereCount: (n: number) => `مترشّح كمان في ${arOtherCommunities(n)} على اللمّة`,
   },
 
   addWorker: {
@@ -924,7 +924,7 @@ const ar: Dict = {
 
   providers: {
     elsewhere: (n: number, name: string) =>
-      `مترشّح في ${arOtherCommunities(n)} على لمّة باسم "${name}". ملّينا البيانات اللي بيستخدموها هناك، غيّر أي حاجة مختلفة هنا.`,
+      `مترشّح في ${arOtherCommunities(n)} على اللمّة باسم "${name}". ملّينا البيانات اللي بيستخدموها هناك، غيّر أي حاجة مختلفة هنا.`,
   },
 
   review: {
@@ -1138,7 +1138,7 @@ const ar: Dict = {
     statuses: { available: "متاح", reserved: "محجوز", sold: "اتباع", hidden: "مخفي من قائد المجتمع" } as Record<string, string>,
     by: (name: string, place: string) => `${name}، ${place}`,
     contact: "كلّمه على واتساب",
-    whatsappText: (title: string) => `أهلاً، "${title}" لسه متاح؟ (شفته على لمّة)`,
+    whatsappText: (title: string) => `أهلاً، "${title}" لسه متاح؟ (شفته على اللمّة)`,
     markAvailable: "متاح تاني",
     markReserved: "محجوز",
     markSold: "اتباع",
@@ -1172,7 +1172,7 @@ const ar: Dict = {
   },
   communities: {
     title: "مجتمعاتي",
-    intro: "لمّة بتجمع الجيران في نفس الكمبوند أو الحي أو المدرسة.",
+    intro: "اللمّة بتجمع الجيران في نفس الكمبوند أو الحي أو المدرسة.",
     none: "أنت لست في أي مجتمع بعد. انضم برابط دعوة، أو ابدأ مجتمعًا لكمبوندك.",
     open: "افتح",
     current: "مفتوح الآن",
@@ -1181,7 +1181,7 @@ const ar: Dict = {
     memberRejected: "✕ لم تتم الموافقة",
     memberFormer: "عضو سابق",
     memberSuspended: "موقوف",
-    communityPending: "⏳ في انتظار موافقة لمّة على هذا المجتمع",
+    communityPending: "⏳ في انتظار موافقة اللمّة على هذا المجتمع",
     communityRejected: "✕ لم تتم الموافقة على هذا المجتمع",
     note: "ملاحظة",
     joinTitle: "انضم لمجتمع",
@@ -1189,7 +1189,7 @@ const ar: Dict = {
     codeLabel: "كود الدعوة أو الرابط",
     continue: "متابعة",
     createTitle: "ابدأ مجتمعًا جديدًا",
-    createIntro: "لكمبوندك أو حيّك أو مدرستك. فريق لمّة يراجع كل مجتمع جديد، ثم تصبح مسؤوله وتدعو جيرانك.",
+    createIntro: "لكمبوندك أو حيّك أو مدرستك. فريق اللمّة يراجع كل مجتمع جديد، ثم تصبح مسؤوله وتدعو جيرانك.",
     createLink: "＋ ابدأ مجتمعًا جديدًا",
     name: "اسم المجتمع",
     namePlaceholder: "مثال: ملاك بالم هيلز",
@@ -1246,7 +1246,7 @@ const ar: Dict = {
     inviteTitle: "ادعُ جيرانك",
     inviteIntro: "شارك هذا الرابط مع جيرانك. كل من ينضم ينتظر موافقة مسؤول المجتمع.",
     shareWhatsapp: "شارك على واتساب",
-    inviteMessage: (name: string, link: string) => `انضم إلى ${name} على لمّة: ${link}`,
+    inviteMessage: (name: string, link: string) => `انضم إلى ${name} على اللمّة: ${link}`,
     newLink: "أنشئ رابطًا جديدًا (الرابط القديم سيتوقف)",
     detailsTitle: "بيانات المجتمع",
     save: "حفظ",
@@ -1299,11 +1299,11 @@ const ar: Dict = {
 
   providerHelp: {
     title: "لمقدمي الخدمة",
-    intro: "على لمّة، الجيران وأولياء الأمور بيرشحوا ناس اتعاملوا معاهم: صنايعية، مدرسين، سواقين، دكاترة وغيرهم. اسمك ورقمك والتقييمات عنك بيشوفها بس الأعضاء الموثقين في المجتمع اللي رشحك، ومش متاحة للعامة.",
+    intro: "على اللمّة، الجيران وأولياء الأمور بيرشحوا ناس اتعاملوا معاهم: صنايعية، مدرسين، سواقين، دكاترة وغيرهم. اسمك ورقمك والتقييمات عنك بيشوفها بس الأعضاء الموثقين في المجتمع اللي رشحك، ومش متاحة للعامة.",
     howTitle: "لو إنت مترشّح، تقدر تطلب مننا:",
     how: [
       "نصحح اسمك أو رقمك أو الخدمات اللي بتقدمها.",
-      "نشيلك من لمّة.",
+      "نشيلك من اللمّة.",
       "نراجع تقييم عنك شايف إنه ظالم أو مش صحيح.",
     ],
     stepsTitle: "اللي هيحصل بعد كده",
@@ -1329,15 +1329,15 @@ const ar: Dict = {
     agree: "قرأت وأوافق على",
     and: "و",
     consentTitle: "قبل ما تكمل",
-    consentIntro: "برجاء قراءة سياسة الخصوصية وشروط استخدام لمّة والموافقة عليهم عشان تكمل استخدام التطبيق.",
-    consentIntroBeta: "لمّة لسه في مرحلة اختبار خاصة. برجاء قراءة اتفاقية المختبرين وسياسة الخصوصية وشروط الاستخدام والموافقة عليهم عشان تكمل.",
+    consentIntro: "برجاء قراءة سياسة الخصوصية وشروط استخدام اللمّة والموافقة عليهم عشان تكمل استخدام التطبيق.",
+    consentIntroBeta: "اللمّة لسه في مرحلة اختبار خاصة. برجاء قراءة اتفاقية المختبرين وسياسة الخصوصية وشروط الاستخدام والموافقة عليهم عشان تكمل.",
     consentButton: "أوافق",
     consentRequired: "برجاء الموافقة على سياسة الخصوصية والشروط عشان تكمل.",
     beta: "اتفاقية المختبرين والسرية",
-    betaAgree: "أوافق على الحفاظ على سرية لمّة وعدم مشاركة صور الشاشة أو التفاصيل خارج الاختبار، زي ما هو مكتوب في",
+    betaAgree: "أوافق على الحفاظ على سرية اللمّة وعدم مشاركة صور الشاشة أو التفاصيل خارج الاختبار، زي ما هو مكتوب في",
     betaRequired: "برجاء الموافقة على اتفاقية المختبرين عشان تكمل.",
     betaBadge: "تجريبي",
-    copyright: (year: number) => `© ${year} لمّة. جميع الحقوق محفوظة.`,
+    copyright: (year: number) => `© ${year} اللمّة. جميع الحقوق محفوظة.`,
     confidential: "نسخة تجريبية سرية. برجاء عدم مشاركة صور الشاشة أو التفاصيل خارج الاختبار.",
     guardian: "أنا ولي أمر الطفل، وأوافق إن قادة المجتمع يشوفوا اسم طفلي للتأكد من عضويتي.",
     guardianRequired: "برجاء التأكيد إنك ولي أمر الطفل.",
