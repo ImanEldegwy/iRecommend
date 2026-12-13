@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { placeLabel } from "@/lib/places";
 import { notFound } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
@@ -38,7 +39,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
   const mine = ev.author_id === userId;
   const e = t.events;
   const isEvent = ev.kind === "event";
-  const [photos, counts, { data: myAnswer }, { data: teamRow }] = await Promise.all([
+  const [photos, counts, { data: myAnswer }, { data: teamRow }, { data: invite }, hdrs] = await Promise.all([
     signPhotos(supabase, ev.photo_path ? [ev.photo_path] : [], "event-photos"),
     getEventCounts(supabase, [ev.id]),
     supabase.from("event_rsvps").select("status, adults, children, ticket_code, paid, note").eq("event_id", ev.id).eq("user_id", userId)
@@ -46,8 +47,15 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
     !mine
       ? supabase.from("event_team").select("event_id").eq("event_id", ev.id).eq("user_id", userId).maybeSingle()
       : Promise.resolve({ data: null }),
+    !mine
+      ? supabase.from("event_invites").select("inviter:profiles!event_invites_invited_by_fkey(full_name)").eq("event_id", ev.id).eq("user_id", userId)
+          .maybeSingle<{ inviter: { full_name: string } | null }>()
+      : Promise.resolve({ data: null }),
+    headers(),
   ]);
   const onTeam = !!teamRow;
+  const link = `https://${hdrs.get("host")}/events/${ev.id}`;
+  const shareText = e.shareEventText(ev.title, isEvent && ev.starts_at ? formatDateTime(ev.starts_at, lang) : "", link);
   const canSeeGuests = mine || isLeader || onTeam;
   const photo = ev.photo_path ? photos.get(ev.photo_path) : undefined;
   const count = counts.get(ev.id) ?? { people: 0, households: 0, not_going: 0 };
@@ -59,6 +67,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
   return (
     <div className="space-y-4">
       <Link href={isEvent ? "/events" : "/events?tab=campaigns"} className="text-sm font-semibold text-accent">← {e.title}</Link>
+      {invite && !myAnswer && ev.status === "visible" && (
+        <p role="status" className="card border-accent bg-accent-soft font-bold">{e.invitedYou(invite.inviter?.full_name.split(" ")[0] ?? "")}</p>
+      )}
       {shared > 0 && (
         <p role="status" className="card border-accent bg-accent-soft font-semibold">🔁 {t.share.done(shared)}</p>
       )}
@@ -257,6 +268,17 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
           </span>
           <span aria-hidden className="text-xl text-muted">›</span>
         </Link>
+      )}
+
+      {ev.status === "visible" && (
+        <div className="grid grid-cols-2 gap-2">
+          {canSeeGuests && (
+            <Link href={`/events/${ev.id}/tickets#invite`} className="btn">{e.inviteBtn}</Link>
+          )}
+          <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className={`btn-ghost ${canSeeGuests ? "" : "col-span-2"}`}>
+            {e.shareWhatsapp}
+          </a>
+        </div>
       )}
 
       {mine && ev.status !== "hidden" && (
