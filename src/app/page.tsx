@@ -92,7 +92,7 @@ export default async function HomePage() {
     { href: "/workers", icon: "⭐", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
   ];
   const pulse = [
-    { n: members.count ?? 0, label: t.home.pulse.members, icon: "👥", href: null },
+    { n: members.count ?? 0, label: t.home.pulse.members, icon: "👥", href: "/neighbors" },
     { n: upcoming.length, label: t.home.pulse.events, icon: "🎪", href: "/events" },
     { n: listings.length, label: t.home.pulse.listings, icon: "🛍️", href: "/market" },
     { n: weekQuestions.count ?? 0, label: t.home.pulse.questions, icon: "💬", href: "/ask" },
@@ -291,7 +291,7 @@ function tickerItems(p: {
     })),
     p.campaigns.map((e) => ({ icon: "🤝", text: t.home.tickerCampaign(e.title), href: `/events/${e.id}` })),
   ];
-  const items: TickerItem[] = p.newMembers > 0 ? [{ icon: "👋", text: t.home.tickerNeighbors(p.newMembers) }] : [];
+  const items: TickerItem[] = p.newMembers > 0 ? [{ icon: "👋", text: t.home.tickerNeighbors(p.newMembers), href: "/neighbors" }] : [];
   // Take one from each lane in turn so the strip doesn't show three listings in a row.
   for (let i = 0; lanes.some((l) => i < l.length); i++) {
     for (const lane of lanes) if (lane[i]) items.push(lane[i]);
