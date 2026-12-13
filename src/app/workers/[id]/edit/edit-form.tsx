@@ -4,13 +4,16 @@ import { useActionState } from "react";
 import { FormError } from "@/components/form-error";
 import type { Dict } from "@/lib/i18n";
 import { updateWorker } from "./actions";
+import { LevelChips, type LevelLabels } from "@/components/level-chips";
 
 type TradeGroup = { label: string; trades: { id: number; label: string }[] };
 
-export function EditWorkerForm({ t, groups, worker }: {
+export function EditWorkerForm({ t, groups, worker, levels }: {
   t: Dict["addWorker"];
   groups: TradeGroup[];
-  worker: { id: string; name: string; phone: string; tradeIds: number[] };
+  worker: { id: string; name: string; phone: string; tradeIds: number[]; levels: string[]; curricula: string[] };
+  /** Shown for teachers and courses only. */
+  levels?: LevelLabels;
 }) {
   const [state, action, pending] = useActionState(updateWorker, undefined);
   return (
@@ -44,6 +47,12 @@ export function EditWorkerForm({ t, groups, worker }: {
           ))}
         </div>
       </fieldset>
+      {levels && (
+        <>
+          <input type="hidden" name="has_levels" value="1" />
+          <LevelChips t={levels} levels={worker.levels} curricula={worker.curricula} />
+        </>
+      )}
       <FormError message={state?.error} />
       {state?.saved && <p role="status" className="text-sm font-semibold text-accent">✓ {t.saved}</p>}
       <button className="btn w-full" disabled={pending}>{t.save}</button>

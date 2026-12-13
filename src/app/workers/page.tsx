@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatNumber } from "@/lib/i18n";
-import { CATEGORIES, CATEGORY_ICON, getTopByTrade, getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, TRUSTED_BADGE_REVIEWERS, type Category, type WorkerStats } from "@/lib/data";
+import { CATEGORIES, CATEGORY_ICON, getTopByTrade, getTrades, GRADE_LEVELS, LEVEL_CATEGORIES, MIN_REVIEWERS_FOR_STARS, tradeName, TRUSTED_BADGE_REVIEWERS, type Category, type GradeLevel, type WorkerStats } from "@/lib/data";
 import { guessTrades } from "@/lib/trade-hints";
 import { latinDigits } from "@/lib/validation";
 import { Stars } from "@/components/stars";
@@ -38,9 +38,18 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
   // Keep only letters, digits and spaces so the text can't break the filter syntax.
   const q = latinDigits(one(params.q) ?? "").replace(/[^\p{L}\p{N} ]/gu, "").trim().slice(0, 50);
 
+  // Teachers and courses: filter by grade.
+  const levelsApply = !!cat && LEVEL_CATEGORIES.includes(cat);
+  const levelParam = one(params.level) ?? "";
+  const level = levelsApply && (GRADE_LEVELS as readonly string[]).includes(levelParam) ? (levelParam as GradeLevel) : null;
+  const levelIds = level
+    ? ((await supabase.from("workers").select("id").contains("grade_levels", [level]).is("merged_into", null).limit(500)).data ?? []).map((w) => w.id as string)
+    : null;
+
   let query = supabase.from("worker_trade_stats").select("*").limit(60);
   if (trade) query = query.eq("trade_id", trade);
   else if (cat) query = query.in("trade_id", shownTrades.map((tr) => tr.id));
+  if (levelIds) query = query.in("worker_id", levelIds.length ? levelIds : ["00000000-0000-0000-0000-000000000000"]);
   if (min) query = query.gte("overall", min).gte("reviewer_count", MIN_REVIEWERS_FOR_STARS);
   if (price) query = query.eq("price_level", price);
   if (q) {
@@ -56,11 +65,17 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
   for (const s of SORTS[sort]) query = query.order(s.col, { ascending: s.asc, nullsFirst: false });
   const { data } = await query;
   const results = (data ?? []) as WorkerStats[];
+  // Grades shown on teachers' cards.
+  const gradesOf = new Map<string, string[]>();
+  if (levelsApply && results.length) {
+    const { data: lv } = await supabase.from("workers").select("id, grade_levels").in("id", [...new Set(results.map((r) => r.worker_id))]);
+    for (const w of (lv ?? []) as { id: string; grade_levels: string[] }[]) gradesOf.set(w.id, w.grade_levels);
+  }
   const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
 
   // Nobody yet for a service or category: offer to ask the neighbors, with the question written for them.
   const emptyWhat = trade ? tradeName(tradeById.get(trade), lang) : cat ? t.categories[cat] : q || null;
-  const askTopic = { home: "home", health: "health", learning: "schools", shops: "shopping", transport: "cars", household: "services", beauty: "services", events: "services" } as const;
+  const askTopic = { home: "home", health: "health", teachers: "schools", learning: "schools", shops: "shopping", transport: "cars", household: "services", beauty: "services", events: "services" } as const;
   const askQuery = new URLSearchParams({
     title: emptyWhat ? t.search.askTitle(emptyWhat) : "",
     ...(cat ? { topic: askTopic[cat] } : {}),
@@ -87,7 +102,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
       </form>
 
       {/* Categories, then the services in the chosen one */}
-      <ul className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-9">
         {CATEGORIES.map((c) => (
           <li key={c}>
             <Link
@@ -110,7 +125,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
         {shownTrades.map((tr) => (
           <Link
             key={tr.id}
-            href={`/workers?trade=${tr.id}`}
+            href={`/workers?trade=${tr.id}${level ? `&level=${level}` : ""}`}
             className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${trade === tr.id ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
           >
             {tr.icon} {tradeName(tr, lang)}
@@ -118,9 +133,31 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
         ))}
       </div>
 
+      {levelsApply && (() => {
+        const base = trade ? `/workers?trade=${trade}` : `/workers?cat=${cat}`;
+        return (
+          <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1">
+            <span aria-hidden className="shrink-0">🎓</span>
+            <Link href={base} className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${!level ? "border-sky-500 bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100" : "border-border bg-surface"}`}>
+              {t.levels.allGrades}
+            </Link>
+            {GRADE_LEVELS.map((g) => (
+              <Link
+                key={g}
+                href={`${base}&level=${g}`}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${level === g ? "border-sky-500 bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100" : "border-border bg-surface"}`}
+              >
+                {t.levels.grade[g]}
+              </Link>
+            ))}
+          </div>
+        );
+      })()}
+
       <form className="card grid grid-cols-2 gap-3 sm:grid-cols-4" action="/workers">
         {cat && <input type="hidden" name="cat" value={cat} />}
         {q && <input type="hidden" name="q" value={q} />}
+        {level && <input type="hidden" name="level" value={level} />}
         <div>
           <label className="label" htmlFor="trade">{t.search.trade}</label>
           <select className="field" id="trade" name="trade" defaultValue={trade ?? ""}>
@@ -190,7 +227,11 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-lg font-bold">{w.worker_name}</p>
-                      <p className="text-sm text-muted">{tr?.icon} {tradeName(tr, lang)}</p>
+                      <p className="text-sm text-muted">
+                        {tr?.icon} {tradeName(tr, lang)}
+                        {(gradesOf.get(w.worker_id) ?? []).length > 0 &&
+                          ` · 🎓 ${GRADE_LEVELS.filter((g) => gradesOf.get(w.worker_id)!.includes(g)).map((g) => t.levels.grade[g]).join(lang === "ar" ? "، " : ", ")}`}
+                      </p>
                     </div>
                     {topByTrade.get(w.trade_id) === w.worker_id ? (
                       <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">🏆</span>

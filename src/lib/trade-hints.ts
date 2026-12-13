@@ -24,7 +24,20 @@ const HINTS: Record<string, string[]> = {
   pharmacy: ["صيدليه", "صيدلية", "pharmac"],
   vet: ["بيطري", "vet "],
   tutor: ["مدرس", "مدرسه خصوصي", "استاذ", "مستر", "ميس", "tutor", "teacher"],
-  languages: ["انجليزي", "فرنساوي", "الماني", "english", "french", "german", "language"],
+  languages: ["لغات", "كورس لغه", "language"],
+  teach_math: ["رياضيات", "ماث", "جبر", "هندسه", "math", "algebra"],
+  teach_arabic: ["لغه عربيه", "مدرس عربي", "مستر عربي", "ميس عربي", "arabic"],
+  teach_english: ["انجليزي", "انجلش", "english"],
+  teach_french: ["فرنساوي", "فرنسي", "french"],
+  teach_german: ["الماني", "german"],
+  teach_science: ["علوم", "ساينس", "science"],
+  teach_physics: ["فيزياء", "فيزيا", "physics"],
+  teach_chemistry: ["كيمياء", "كيميا", "chemistry"],
+  teach_biology: ["احياء", "بيولوجي", "biology"],
+  teach_social: ["دراسات", "تاريخ", "جغرافيا", "social studies", "history", "geography"],
+  teach_ict: ["كمبيوتر", "ict", "computer"],
+  teach_business: ["محاسبه", "بيزنس", "اقتصاد", "accounting", "business", "economics"],
+  teach_testprep: ["sat ", "est ", "ielts", "toefl"],
   quran: ["قران", "تحفيظ", "quran"],
   music_art: ["موسيقى", "بيانو", "جيتار", "رسم", "music", "piano", "guitar", "art "],
   sports_coach: ["كابتن", "مدرب سباحه", "مدرب كوره", "سباحه", "coach", "swim", "football", "tennis"],
@@ -99,7 +112,9 @@ export function guessTrades(name: string): string[] {
   const words = foldArabic(name).split(/[\s.,،\-/()]+/).filter(Boolean).map((w) => (w.length > 4 && w.startsWith("ال") ? w.slice(2) : w));
   if (words.join("").length < 3) return [];
   const text = ` ${words.join(" ")} `;
-  return Object.entries(HINTS)
+  const found = Object.entries(HINTS)
     .filter(([, hints]) => hints.some((h) => text.includes(` ${foldArabic(h)}`)))
     .map(([slug]) => slug);
+  // "مستر أحمد رياضيات" is a math teacher, not an all-subjects tutor.
+  return found.some((s) => s.startsWith("teach_")) ? found.filter((s) => s !== "tutor") : found;
 }

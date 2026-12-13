@@ -3,7 +3,7 @@ import { placeLabel } from "@/lib/places";
 import { notFound, redirect } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate, formatNumber } from "@/lib/i18n";
-import { getTopByTrade, getTrades, MIN_REVIEWERS_FOR_STARS, signPhotos, tradeName, TRUSTED_BADGE_REVIEWERS, type WorkerStats } from "@/lib/data";
+import { CURRICULA, getTopByTrade, getTrades, GRADE_LEVELS, MIN_REVIEWERS_FOR_STARS, signPhotos, tradeName, TRUSTED_BADGE_REVIEWERS, type WorkerStats } from "@/lib/data";
 import { headers } from "next/headers";
 import { HelpfulButton, SaveButton } from "../toggles";
 import { displayPhone, isMobile, whatsappLink } from "@/lib/validation";
@@ -40,7 +40,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
 
   const { data: worker } = await supabase
     .from("workers")
-    .select("id, name, phone, created_at, created_by, merged_into, worker_trades(trade_id)")
+    .select("id, name, phone, created_at, created_by, merged_into, grade_levels, curricula, worker_trades(trade_id)")
     .eq("id", id)
     .maybeSingle();
   if (!worker) notFound();
@@ -148,6 +148,16 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               {isTop && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-900">🏆 {t.worker.topIn(tradeName(selectedTrade, lang))}</span>}
               {trusted && <span className="rounded-full bg-accent-soft px-2.5 py-1 text-accent">🛡️ {t.worker.trustedBy} {t.worker.reviewers(s.reviewer_count)}</span>}
               {s?.last_job_date && <span className="rounded-full bg-background px-2.5 py-1 text-muted">🕒 {t.worker.lastUsed(formatDate(s.last_job_date, lang))}</span>}
+            </div>
+          )}
+          {(worker.grade_levels.length > 0 || worker.curricula.length > 0) && (
+            <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
+              {GRADE_LEVELS.filter((g) => worker.grade_levels.includes(g)).map((g) => (
+                <span key={g} className="rounded-full bg-sky-100 px-2.5 py-1 text-sky-900 dark:bg-sky-950 dark:text-sky-100">🎓 {t.levels.grade[g]}</span>
+              ))}
+              {CURRICULA.filter((c) => worker.curricula.includes(c)).map((c) => (
+                <span key={c} className="rounded-full bg-violet-100 px-2.5 py-1 text-violet-900 dark:bg-violet-950 dark:text-violet-100">🏫 {t.levels.system[c]}</span>
+              ))}
             </div>
           )}
           {elsewhere && elsewhere.community_count > 0 && (
