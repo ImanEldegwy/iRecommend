@@ -78,6 +78,7 @@ const HINTS: Record<string, string[]> = {
   tailor: ["ترزي", "خياط", "tailor", "seamstress"],
   phones: ["موبايلات", "صيانه موبايل", "phone", "mobile repair", "electronics"],
   pet_shop: ["pet shop", "مستلزمات حيوانات"],
+  stationery: ["bookshop", "bookstore", "stationery", "school supplies", "labels", "مكتبة", "ادوات مكتبية", "أدوات مكتبية", "ادوات مدرسية", "أدوات مدرسية", "ليبلز"],
   car_electric: ["كهربائي سيارات", "كهربا عربيات", "car electric"],
   tires: ["كاوتش", "بطاريات", "كاوتشي", "tire", "tyre", "batter"],
   travel: ["سياحه", "سفر", "travel", "tour"],
