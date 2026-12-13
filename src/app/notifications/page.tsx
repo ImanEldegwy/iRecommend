@@ -5,7 +5,7 @@ import { MarkRead } from "./mark-read";
 
 type Row = {
   id: string;
-  kind: "new_question" | "new_answer" | "event_invite";
+  kind: "new_question" | "new_answer" | "event_invite" | "best_answer";
   question_id: string | null;
   event_id: string | null;
   created_at: string;
@@ -38,7 +38,7 @@ export default async function NotificationsPage() {
             <li key={n.id}>
               <Link href={n.event_id ? `/events/${n.event_id}` : `/ask/${n.question_id}`} className={`card block space-y-1 hover:border-accent ${n.read_at ? "" : "border-accent bg-accent-soft"}`}>
                 <p className="text-sm font-semibold">
-                  {n.kind === "event_invite" ? `📨 ${t.notifications.eventInvite(name)}` : n.kind === "new_question" ? `💬 ${t.notifications.newQuestion(name)}` : `↩️ ${t.notifications.newAnswer(name)}`}
+                  {n.kind === "best_answer" ? `✅ ${t.notifications.bestAnswer(name)}` : n.kind === "event_invite" ? `📨 ${t.notifications.eventInvite(name)}` : n.kind === "new_question" ? `💬 ${t.notifications.newQuestion(name)}` : `↩️ ${t.notifications.newAnswer(name)}`}
                 </p>
                 <p className="font-bold" dir="auto">{n.event?.title ?? n.question?.title}</p>
                 <p className="text-xs text-muted">{formatDate(n.created_at, lang, true)}</p>

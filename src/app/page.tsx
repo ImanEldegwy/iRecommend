@@ -41,11 +41,11 @@ export default async function HomePage() {
       ? (((await supabase.rpc("list_provider_requests")).data ?? []) as { status: string }[]).filter((r) => r.status === "open").length
       : 0;
 
-  const [{ data: details }, { data: questionData }, { data: listingData }, active, topics, members, weekQuestions, newMembers, pending] = await Promise.all([
+  const [{ data: details }, { data: questionData }, { data: listingData }, active, topics, members, weekQuestions, newMembers, pending, { data: recentQuestions }] = await Promise.all([
     supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
     supabase
       .from("questions")
-      .select("id, title, last_activity_at, topic:topics(icon), author:profiles(full_name), answers(count)")
+      .select("id, title, last_activity_at, topic:topics(icon), author:profiles(full_name), answers!answers_question_id_fkey(count)")
       .eq("status", "visible")
       .eq("answers.status", "visible")
       .order("last_activity_at", { ascending: false })
@@ -73,7 +73,18 @@ export default async function HomePage() {
           ([o, r]) => (o.data?.length ?? 0) + (r.data?.length ?? 0),
         )
       : Promise.resolve(0),
+    // Neighbors' questions from the last two weeks, to count the ones still waiting for an answer.
+    supabase
+      .from("questions")
+      .select("id, author_id, answers!answers_question_id_fkey(count)")
+      .eq("status", "visible")
+      .eq("answers.status", "visible")
+      .neq("author_id", profile.id)
+      .gte("created_at", daysAgoIso(14))
+      .limit(100)
+      .returns<{ id: string; author_id: string; answers: { count: number }[] }[]>(),
   ]);
+  const waiting = (recentQuestions ?? []).filter((q) => (q.answers[0]?.count ?? 0) === 0).length;
   const questions = questionData ?? [];
   const listings = listingData ?? [];
   const upcoming = active.events.filter((e) => e.status === "visible");
@@ -232,6 +243,12 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
+        )}
+        {waiting > 0 && (
+          <Link href="/ask?filter=open" className="card flex items-center justify-between gap-3 border-accent bg-accent-soft font-semibold transition hover:opacity-90">
+            <span>⏳ {t.ask.waiting(waiting)}</span>
+            <span className="shrink-0 text-accent">{t.ask.waitingCta}</span>
+          </Link>
         )}
         {questions.length === 0 ? (
           <EmptyCard text={t.home.noQuestions} href="/ask/new" action={t.home.ask} />

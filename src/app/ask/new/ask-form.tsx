@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
-import { askQuestion } from "../actions";
+import { AskSuggestions, type SuggestionLabels } from "@/components/ask-suggestions";
+import type { Suggestions } from "@/lib/suggest";
+import { askQuestion, suggestForQuestion } from "../actions";
 
 type Labels = {
   questionTitle: string;
@@ -17,7 +19,8 @@ type Labels = {
 
 type Option = { id: number; label: string };
 
-export function AskForm({ t, topics, homeTopicId, trades, defaultTopic, defaultTitle, defaultTrade }: {
+export function AskForm({ t, suggestT, topics, homeTopicId, trades, defaultTopic, defaultTitle, defaultTrade }: {
+  suggestT: SuggestionLabels;
   defaultTitle?: string;
   defaultTrade?: number;
   t: Labels;
@@ -28,15 +31,32 @@ export function AskForm({ t, topics, homeTopicId, trades, defaultTopic, defaultT
 }) {
   const [state, action, pending] = useActionState(askQuestion, undefined);
   const [topic, setTopic] = useState(String(defaultTopic ?? ""));
+  const [title, setTitle] = useState(defaultTitle ?? "");
+  const [body, setBody] = useState("");
+  const [trade, setTrade] = useState(String(defaultTrade ?? ""));
+  const [suggestions, setSuggestions] = useState<Suggestions | null>(null);
+  const showTrade = homeTopicId !== undefined && topic === String(homeTopicId);
+
+  // Suggest providers and answered questions while the neighbor types, once they pause.
+  useEffect(() => {
+    if (title.trim().length < 4) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      suggestForQuestion(title, body, showTrade ? Number(trade) || null : null, Number(topic) || null)
+        .then((s) => { if (!stale) setSuggestions(s); })
+        .catch(() => {});
+    }, 700);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [title, body, trade, topic, showTrade]);
   return (
     <form onSubmit={keepFormOnSubmit(action)} className="card space-y-4">
       <div>
         <label className="label" htmlFor="title">{t.questionTitle}</label>
-        <input className="field" id="title" name="title" required minLength={5} maxLength={200} dir="auto" placeholder={t.questionTitlePlaceholder} defaultValue={defaultTitle} />
+        <input className="field" id="title" name="title" required minLength={5} maxLength={200} dir="auto" placeholder={t.questionTitlePlaceholder} value={title} onChange={(e) => setTitle(e.target.value)} />
       </div>
       <div>
         <label className="label" htmlFor="body">{t.details}</label>
-        <textarea className="field min-h-24" id="body" name="body" maxLength={4000} dir="auto" />
+        <textarea className="field min-h-24" id="body" name="body" maxLength={4000} dir="auto" value={body} onChange={(e) => setBody(e.target.value)} />
       </div>
       <fieldset>
         <legend className="label">{t.topic}</legend>
@@ -49,15 +69,16 @@ export function AskForm({ t, topics, homeTopicId, trades, defaultTopic, defaultT
           ))}
         </div>
       </fieldset>
-      {homeTopicId !== undefined && topic === String(homeTopicId) && (
+      {showTrade && (
         <div>
           <label className="label" htmlFor="trade_id">{t.trade}</label>
-          <select className="field" id="trade_id" name="trade_id" defaultValue={defaultTrade ?? ""}>
+          <select className="field" id="trade_id" name="trade_id" value={trade} onChange={(e) => setTrade(e.target.value)}>
             <option value="">{t.noTrade}</option>
             {trades.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
           </select>
         </div>
       )}
+      {suggestions && title.trim().length >= 4 && <AskSuggestions s={suggestions} t={suggestT} newTab />}
       <FormError message={state?.error} />
       <button className="btn w-full" disabled={pending}>{t.post}</button>
     </form>
