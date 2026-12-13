@@ -170,12 +170,12 @@ select pg_temp.check(not exists (select 1 from public.similar_workers('Ahmed plu
 select public.update_worker('10000000-0000-0000-0000-000000000001', 'Ahmed the plumber', '01222222222', array[1]);
 -- 4a-ii. Grades and school systems on a teacher
 select pg_temp.check((select count(*) from public.trades where category = 'teachers') = 14, 'subject teacher categories exist');
-select public.set_worker_levels('10000000-0000-0000-0000-000000000001', array['primary', 'prep', 'primary'], array['british']);
-select pg_temp.check((select grade_levels from public.workers where id = '10000000-0000-0000-0000-000000000001') = array['prep', 'primary'], 'leader sets grades, without repeats');
+select public.set_worker_levels('10000000-0000-0000-0000-000000000001', array['primary', 'ks3', 'primary'], array['british']);
+select pg_temp.check((select grade_levels from public.workers where id = '10000000-0000-0000-0000-000000000001') = array['ks3', 'primary'], 'leader sets grades, without repeats');
 select pg_temp.expect_error($$select public.set_worker_levels('10000000-0000-0000-0000-000000000001', array['grade99'], '{}')$$, 'unknown grades are refused');
 select pg_temp.expect_error($$select public.set_worker_levels('10000000-0000-0000-0000-0000000000d1', array['kg'], '{}')$$, 'merged recommendations cannot be changed');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
-select public.set_worker_levels('10000000-0000-0000-0000-000000000001', array['secondary'], array['national', 'american']);
+select public.set_worker_levels('10000000-0000-0000-0000-000000000001', array['igcse'], array['national', 'american']);
 select pg_temp.check((select curricula from public.workers where id = '10000000-0000-0000-0000-000000000001') = array['american', 'national'], 'a reviewer sets school systems');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
 select pg_temp.expect_error($$select public.set_worker_levels('10000000-0000-0000-0000-000000000001', '{}', '{}')$$, 'people waiting to join cannot change it');

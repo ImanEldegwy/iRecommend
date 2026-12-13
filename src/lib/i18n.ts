@@ -144,7 +144,7 @@ const en = {
     systemsTitle: "School system",
     optional: "optional, pick all that apply",
     allGrades: "All grades",
-    grade: { kg: "KG", primary: "Primary", prep: "Preparatory", secondary: "Secondary", university: "University" },
+    grade: { kg: "KG", primary: "Years 1–6", ks3: "Years 7–9", igcse: "IGCSE · Years 10–11", a_level: "AS / A Level" },
     system: { national: "Arabic / Thanaweya Amma", british: "British / IGCSE", american: "American", ib: "IB", french: "French", german: "German" },
   },
 
@@ -967,7 +967,7 @@ const ar: Dict = {
     systemsTitle: "نظام التعليم",
     optional: "اختياري، اختار كل اللي ينطبق",
     allGrades: "كل المراحل",
-    grade: { kg: "KG", primary: "ابتدائي", prep: "إعدادي", secondary: "ثانوي", university: "جامعة" },
+    grade: { kg: "KG", primary: "Year 1–6", ks3: "Year 7–9", igcse: "IGCSE · Year 10–11", a_level: "AS / A Level" },
     system: { national: "عربي / ثانوية عامة", british: "بريطاني / IGCSE", american: "أمريكي", ib: "IB", french: "فرنسي", german: "ألماني" },
   },
 

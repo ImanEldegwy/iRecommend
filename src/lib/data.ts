@@ -11,7 +11,7 @@ export const CATEGORY_ICON: Record<Category, string> = {
 };
 
 /** Grades and school systems a teacher covers (workers.grade_levels / workers.curricula). Names under `levels`. */
-export const GRADE_LEVELS = ["kg", "primary", "prep", "secondary", "university"] as const;
+export const GRADE_LEVELS = ["kg", "primary", "ks3", "igcse", "a_level"] as const;
 export const CURRICULA = ["national", "british", "american", "ib", "french", "german"] as const;
 export type GradeLevel = (typeof GRADE_LEVELS)[number];
 export type Curriculum = (typeof CURRICULA)[number];
