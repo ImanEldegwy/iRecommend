@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireVerified } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { normalizeEgyptPhone, text } from "@/lib/validation";
+import { readLevels } from "@/lib/data";
 
 export type EditWorkerState = { error?: string; saved?: boolean } | undefined;
 
@@ -20,6 +21,11 @@ export async function updateWorker(_prev: EditWorkerState, form: FormData): Prom
   const { error } = await supabase.rpc("update_worker", { p_worker_id: id, p_name: name, p_phone: phone, p_trade_ids: tradeIds });
   if (error?.message.includes("phone number")) return { error: t.addWorker.phoneTaken };
   if (error) return { error: t.errors.generic };
+  if (text(form, "has_levels") === "1") {
+    const { levels, curricula } = readLevels(form);
+    const { error: levelError } = await supabase.rpc("set_worker_levels", { p_worker_id: id, p_levels: levels, p_curricula: curricula });
+    if (levelError) return { error: t.errors.generic };
+  }
   revalidatePath(`/workers/${id}`);
   revalidatePath("/workers");
   return { saved: true };

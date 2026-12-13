@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
-import { CATEGORIES, CATEGORY_ICON, getTrades, tradeName } from "@/lib/data";
+import { CATEGORIES, CATEGORY_ICON, getTrades, LEVEL_CATEGORIES, levelLabels, tradeName } from "@/lib/data";
 import { displayPhone } from "@/lib/validation";
 import { EditWorkerForm } from "./edit-form";
 import { mergeWorker, setWorkerLink } from "./actions";
@@ -13,7 +13,7 @@ export default async function EditWorkerPage({ params }: PageProps<"/workers/[id
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { data: worker } = await supabase
     .from("workers")
-    .select("id, name, phone, created_by, merged_into, link_provider, worker_trades(trade_id)")
+    .select("id, name, phone, created_by, merged_into, link_provider, grade_levels, curricula, worker_trades(trade_id)")
     .eq("id", id)
     .maybeSingle();
   if (!worker) notFound();
@@ -27,6 +27,10 @@ export default async function EditWorkerPage({ params }: PageProps<"/workers/[id
       : Promise.resolve({ data: [] as { id: string; name: string; phone: string }[] }),
   ]);
   const a = t.addWorker;
+  const tradeIds = worker.worker_trades.map((wt: { trade_id: number }) => wt.trade_id);
+  const teaches =
+    worker.grade_levels.length > 0 || worker.curricula.length > 0 ||
+    trades.some((tr) => tradeIds.includes(tr.id) && LEVEL_CATEGORIES.includes(tr.category ?? "home"));
 
   return (
     <div className="mx-auto max-w-md space-y-4">
@@ -35,7 +39,8 @@ export default async function EditWorkerPage({ params }: PageProps<"/workers/[id
       <p className="text-sm text-muted">{a.editHint}</p>
       <EditWorkerForm
         t={a}
-        worker={{ id, name: worker.name, phone: displayPhone(worker.phone), tradeIds: worker.worker_trades.map((wt: { trade_id: number }) => wt.trade_id) }}
+        worker={{ id, name: worker.name, phone: displayPhone(worker.phone), tradeIds, levels: worker.grade_levels, curricula: worker.curricula }}
+        levels={teaches ? levelLabels(t) : undefined}
         groups={CATEGORIES.map((c) => ({
           label: `${CATEGORY_ICON[c]} ${t.categories[c]}`,
           trades: trades.filter((tr) => (tr.category ?? "home") === c).map((tr) => ({ id: tr.id, label: `${tr.icon} ${tradeName(tr, lang)}` })),

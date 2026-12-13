@@ -134,9 +134,18 @@ const en = {
 
   price: { budget: "Budget", mid: "Mid", premium: "Premium" },
   categories: {
-    home: "Home and finishing", health: "Doctors and health", learning: "Tutors and learning",
+    home: "Home and finishing", health: "Doctors and health", teachers: "Subject teachers", learning: "Courses and activities",
     shops: "Shops and food", transport: "Cars and drivers", household: "Help at home",
     beauty: "Beauty and fitness", events: "Events and occasions",
+  },
+
+  levels: {
+    gradesTitle: "Grades they teach",
+    systemsTitle: "School system",
+    optional: "optional, pick all that apply",
+    allGrades: "All grades",
+    grade: { kg: "KG", primary: "Primary", prep: "Preparatory", secondary: "Secondary", university: "University" },
+    system: { national: "Arabic / Thanaweya Amma", british: "British / IGCSE", american: "American", ib: "IB", french: "French", german: "German" },
   },
 
   worker: {
@@ -268,6 +277,7 @@ const en = {
     phrasesHome: "On time|Clean work|Fixed it the first time|Cleans up after the job|Gives a warranty|Good advice on materials",
     phrasesHealth: "Listens well|Explains clearly|Accurate diagnosis|Short waiting time|Clean place|Easy to follow up with",
     phrasesLearning: "Explains well|Patient|Good with children|Results showed|Sticks to the schedule|Keeps parents updated",
+    phrasesTeachers: "Explains well|Knows the curriculum|Grades went up|Practice and past papers|Patient|Keeps parents updated",
     phrasesShops: "Fresh products|Good quality|Good variety|Fast delivery|Orders are always right|Friendly staff",
     phrasesTransport: "Safe driving|Always on time|Clean car|Honest about repairs|Knows the roads|Fast service",
     phrasesHousehold: "Trustworthy|Very clean|Kind with children|Respects privacy|Punctual|Good cooking",
@@ -278,6 +288,7 @@ const en = {
     phrasesNegHome: "Late or didn't show up|Messy work|The problem came back|Left a mess|Raised the price later|Used poor materials",
     phrasesNegHealth: "Rushed the visit|Didn't explain|Long waiting time|Wrong diagnosis|Unnecessary tests|Place not clean",
     phrasesNegLearning: "Explains poorly|Impatient|Often cancels|No progress|Not good with children|No follow-up",
+    phrasesNegTeachers: "Explains poorly|Doesn't know the curriculum|No improvement in grades|Often cancels|Impatient|No follow-up",
     phrasesNegShops: "Not fresh|Poor quality|Slow delivery|Wrong orders|Rude staff|Expired items",
     phrasesNegTransport: "Unsafe driving|Often late|Dirty car|Dishonest about repairs|Repair didn't last|Slow service",
     phrasesNegHousehold: "Not trustworthy|Not clean enough|Impatient with children|Often absent|Often late|Doesn't follow instructions",
@@ -946,9 +957,18 @@ const ar: Dict = {
 
   price: { budget: "اقتصادي", mid: "متوسط", premium: "مرتفع" },
   categories: {
-    home: "صيانة وتشطيبات", health: "دكاترة وصحة", learning: "مدرسين وتعليم",
+    home: "صيانة وتشطيبات", health: "دكاترة وصحة", teachers: "مدرسين مواد", learning: "كورسات وأنشطة",
     shops: "محلات وأكل", transport: "عربيات وسواقين", household: "مساعدة في البيت",
     beauty: "تجميل ورياضة", events: "مناسبات وحفلات",
+  },
+
+  levels: {
+    gradesTitle: "المراحل اللي بيدرّسها",
+    systemsTitle: "نظام التعليم",
+    optional: "اختياري، اختار كل اللي ينطبق",
+    allGrades: "كل المراحل",
+    grade: { kg: "KG", primary: "ابتدائي", prep: "إعدادي", secondary: "ثانوي", university: "جامعة" },
+    system: { national: "عربي / ثانوية عامة", british: "بريطاني / IGCSE", american: "أمريكي", ib: "IB", french: "فرنسي", german: "ألماني" },
   },
 
   worker: {
@@ -1079,6 +1099,7 @@ const ar: Dict = {
     phrasesHome: "ملتزم بالمواعيد|شغله نضيف|صلّح من أول مرة|بينضف بعد الشغل|بيدي ضمان|بينصح في الخامات",
     phrasesHealth: "بيسمع كويس|بيشرح بوضوح|تشخيص دقيق|الانتظار قليل|المكان نضيف|سهل المتابعة معاه",
     phrasesLearning: "بيشرح كويس|صبور|شاطر مع الأطفال|النتيجة باينة|ملتزم بالمواعيد|بيتابع مع الأهل",
+    phrasesTeachers: "بيشرح كويس|فاهم المنهج|الدرجات اتحسنت|بيحل امتحانات ومراجعات|صبور|بيتابع مع الأهل",
     phrasesShops: "المنتجات طازة|جودة كويسة|تشكيلة كويسة|التوصيل سريع|الطلبات مظبوطة|التعامل لطيف",
     phrasesTransport: "سواقة آمنة|دايمًا في ميعاده|العربية نضيفة|صريح في التصليح|عارف الطرق|خدمة سريعة",
     phrasesHousehold: "أمانة وثقة|نضافة ممتازة|حنية مع الأطفال|بتحترم الخصوصية|التزام بالمواعيد|أكل حلو",
@@ -1088,6 +1109,7 @@ const ar: Dict = {
     phrasesNegHome: "اتأخر أو ما جاش|شغله مش نضيف|العطل رجع تاني|ساب الدنيا مبهدلة|غيّر السعر بعدين|خامات وحشة",
     phrasesNegHealth: "الكشف كان مستعجل|ما شرحش|الانتظار طويل|التشخيص غلط|تحاليل مالهاش لزمة|المكان مش نضيف",
     phrasesNegLearning: "شرحه مش واضح|مش صبور|بيلغي كتير|مفيش تحسن|مش شاطر مع الأطفال|مفيش متابعة",
+    phrasesNegTeachers: "شرحه مش واضح|مش فاهم المنهج|الدرجات ما اتحسنتش|بيلغي كتير|مش صبور|مفيش متابعة",
     phrasesNegShops: "المنتجات مش طازة|جودة ضعيفة|التوصيل بطيء|الطلبات غلط|التعامل وحش|منتجات منتهية",
     phrasesNegTransport: "سواقة مش آمنة|بيتأخر كتير|العربية مش نضيفة|مش صريح في التصليح|التصليح ما استحملش|خدمة بطيئة",
     phrasesNegHousehold: "مش أمين|النضافة مش كفاية|مش صبور مع الأطفال|بيغيب كتير|بيتأخر كتير|مش بيسمع الكلام",

@@ -4,11 +4,19 @@ import type { Lang } from "@/lib/i18n";
 export type Trade = { id: number; slug: string; name_ar: string; name_en: string; icon: string; category?: Category };
 
 /** Groups for recommendations, in the order they are shown. Names are in the dictionary under `categories`. */
-export const CATEGORIES = ["home", "health", "learning", "shops", "transport", "household", "beauty", "events"] as const;
+export const CATEGORIES = ["home", "health", "teachers", "learning", "shops", "transport", "household", "beauty", "events"] as const;
 export type Category = (typeof CATEGORIES)[number];
 export const CATEGORY_ICON: Record<Category, string> = {
-  home: "🛠️", health: "🩺", learning: "📚", shops: "🛒", transport: "🚗", household: "🧹", beauty: "💇", events: "🎉",
+  home: "🛠️", health: "🩺", teachers: "🧑‍🏫", learning: "🎨", shops: "🛒", transport: "🚗", household: "🧹", beauty: "💇", events: "🎉",
 };
+
+/** Grades and school systems a teacher covers (workers.grade_levels / workers.curricula). Names under `levels`. */
+export const GRADE_LEVELS = ["kg", "primary", "prep", "secondary", "university"] as const;
+export const CURRICULA = ["national", "british", "american", "ib", "french", "german"] as const;
+export type GradeLevel = (typeof GRADE_LEVELS)[number];
+export type Curriculum = (typeof CURRICULA)[number];
+/** Groups whose recommendations can say which grades and school systems they cover. */
+export const LEVEL_CATEGORIES: readonly Category[] = ["teachers", "learning"];
 
 export type WorkerStats = {
   worker_id: string;
@@ -177,4 +185,22 @@ export async function getTopByTrade(supabase: SupabaseClient) {
   }
   for (const [tradeId, n] of count) if (n < 2) top.delete(tradeId);
   return top;
+}
+
+/** Chip labels for grades and school systems, ready for a client component. */
+export function levelLabels(t: { levels: { gradesTitle: string; systemsTitle: string; optional: string; grade: Record<GradeLevel, string>; system: Record<Curriculum, string> } }) {
+  return {
+    gradesTitle: t.levels.gradesTitle,
+    systemsTitle: t.levels.systemsTitle,
+    optional: t.levels.optional,
+    grades: GRADE_LEVELS.map((key) => ({ key, label: t.levels.grade[key] })),
+    systems: CURRICULA.map((key) => ({ key, label: t.levels.system[key] })),
+  };
+}
+
+/** The grades and school systems ticked in a form, keeping only known values. */
+export function readLevels(form: FormData) {
+  const pick = <T extends string>(name: string, allowed: readonly T[]) =>
+    [...new Set(form.getAll(name).map(String))].filter((v): v is T => (allowed as readonly string[]).includes(v));
+  return { levels: pick("levels", GRADE_LEVELS), curricula: pick("curricula", CURRICULA) };
 }

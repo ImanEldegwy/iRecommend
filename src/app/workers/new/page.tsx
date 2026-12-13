@@ -1,6 +1,6 @@
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
-import { CATEGORIES, CATEGORY_ICON, getTrades, MAX_PHOTOS, tradeName } from "@/lib/data";
+import { CATEGORIES, CATEGORY_ICON, getTrades, levelLabels, MAX_PHOTOS, tradeName } from "@/lib/data";
 import type { Labels } from "../[id]/review/review-form";
 import { AddWorkerForm } from "./add-worker-form";
 import { otherCommunities } from "@/lib/share";
@@ -16,6 +16,7 @@ export default async function NewWorkerPage() {
       <h1 className="text-2xl font-extrabold">{t.addWorker.title}</h1>
       <AddWorkerForm
         t={t.addWorker}
+        levels={levelLabels(t)}
         share={{ others, title: t.share.title, hint: t.share.hintReview }}
         review={{
           userId,

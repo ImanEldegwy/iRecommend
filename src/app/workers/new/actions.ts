@@ -8,6 +8,7 @@ import { normalizeEgyptPhone, text } from "@/lib/validation";
 import { readReview } from "@/lib/review-input";
 import { removeMyOrphanFiles } from "@/lib/storage-cleanup";
 import { chosenCommunities, shareReview } from "@/lib/share";
+import { readLevels } from "@/lib/data";
 
 export type Similar = { id: string; name: string; phone: string; match: "phone" | "name" };
 export type AddWorkerState = { error?: string; existingId?: string; existingName?: string; similar?: Similar[] } | undefined;
@@ -48,6 +49,12 @@ export async function addWorker(_prev: AddWorkerState, form: FormData): Promise<
   if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error?.message.includes("already listed")) return { error: t.addWorker.phoneTaken };
   if (error || !workerId) return { error: t.errors.generic };
+
+  // Teachers: the grades and school systems they cover. Optional, so a failure here doesn't undo the recommendation.
+  const { levels, curricula } = readLevels(form);
+  if (levels.length || curricula.length) {
+    await supabase.rpc("set_worker_levels", { p_worker_id: workerId, p_levels: levels, p_curricula: curricula });
+  }
 
   // Also post the review in my other communities, if I ticked any.
   const to = await chosenCommunities(supabase, form);

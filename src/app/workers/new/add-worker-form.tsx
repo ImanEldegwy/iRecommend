@@ -4,7 +4,8 @@ import { ShareChoice, type ShareProps } from "@/components/share-choice";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { guessTrades } from "@/lib/trade-hints";
-import type { Category } from "@/lib/data";
+import { LEVEL_CATEGORIES, type Category } from "@/lib/data";
+import { LevelChips, type LevelLabels } from "@/components/level-chips";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
 import type { Dict } from "@/lib/i18n";
@@ -14,8 +15,9 @@ import { RatingFields, StoryFields, type Labels } from "../[id]/review/review-fo
 
 type TradeGroup = { key: Category; label: string; trades: { id: number; slug: string; label: string }[] };
 
-export function AddWorkerForm({ t, groups, review, share }: {
+export function AddWorkerForm({ t, groups, review, share, levels }: {
   t: Dict["addWorker"];
+  levels: LevelLabels;
   groups: TradeGroup[];
   review: { userId: string; thisMonth: string; maxPhotos: number; t: Labels };
   share?: ShareProps;
@@ -83,6 +85,7 @@ export function AddWorkerForm({ t, groups, review, share }: {
   const q = query.trim().toLowerCase();
   const visible = (id: number, gi: number) =>
     q ? allTrades.find((x) => x.id === id)!.label.toLowerCase().includes(q) : gi === group;
+  const showLevels = groups.some((g) => LEVEL_CATEGORIES.includes(g.key) && g.trades.some((x) => picked.includes(x.id)));
   const anyMatch = !q || allTrades.some((x) => x.label.toLowerCase().includes(q));
 
   function syncPicked() {
@@ -277,6 +280,10 @@ export function AddWorkerForm({ t, groups, review, share }: {
           </div>
           {!anyMatch && <p className="hint mt-2">{t.noMatch}</p>}
         </fieldset>
+        {/* Teachers and courses: which grades and school systems. Kept in the form even when hidden. */}
+        <div hidden={!showLevels}>
+          <LevelChips t={levels} />
+        </div>
         {similar.length > 0 && (
           <div role="alert" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
             <p className="font-bold">{t.similarTitle}</p>
