@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireVerified } from "@/lib/auth";
 import { getBaseDict } from "@/lib/i18n";
 import { text } from "@/lib/validation";
+import { getTopics } from "@/lib/data";
+import { getSuggestions, type Suggestions } from "@/lib/suggest";
 
 export type AskState = { error?: string; ok?: number } | undefined;
 
@@ -56,5 +58,41 @@ export async function setPostHidden(form: FormData) {
   const { error } = await supabase.rpc("set_post_status", { p_kind: kind, p_id: id, p_hidden: hidden });
   if (error) throw new Error(error.message);
   revalidatePath("/ask");
+  revalidatePath(`/ask/${questionId}`);
+}
+
+/** Suggestions for the question being typed: Trusted providers and answered questions from the open community. */
+export async function suggestForQuestion(title: string, body: string, tradeId: number | null, topicId: number | null): Promise<Suggestions> {
+  const [{ supabase, community }, { lang }] = await Promise.all([requireVerified(), getBaseDict()]);
+  const t = String(title ?? "").slice(0, 200);
+  if (t.trim().length < 4) return { providers: [], questions: [] };
+  const topics = topicId ? await getTopics(supabase, community.kind) : [];
+  return getSuggestions(supabase, {
+    title: t,
+    body: String(body ?? "").slice(0, 1000),
+    tradeId: Number(tradeId) || null,
+    topicSlug: topics.find((tp) => tp.id === Number(topicId))?.slug,
+    lang,
+  });
+}
+
+/** The asker marks the answer that helped them, or clears it. */
+export async function setBestAnswer(form: FormData) {
+  const { supabase } = await requireVerified();
+  const questionId = text(form, "question_id");
+  const answerId = text(form, "answer_id") || null;
+  if (!/^[0-9a-f-]{36}$/.test(questionId) || (answerId && !/^[0-9a-f-]{36}$/.test(answerId))) return;
+  await supabase.rpc("set_best_answer", { p_question_id: questionId, p_answer_id: answerId });
+  revalidatePath(`/ask/${questionId}`);
+  revalidatePath("/ask");
+}
+
+/** Say thanks for an answer, or take it back. */
+export async function toggleThanks(form: FormData) {
+  const { supabase } = await requireVerified();
+  const questionId = text(form, "question_id");
+  const answerId = text(form, "answer_id");
+  if (!/^[0-9a-f-]{36}$/.test(answerId)) return;
+  await supabase.rpc("toggle_answer_thanks", { p_answer_id: answerId });
   revalidatePath(`/ask/${questionId}`);
 }

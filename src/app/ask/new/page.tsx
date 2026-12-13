@@ -16,6 +16,7 @@ export default async function NewQuestionPage({ searchParams }: PageProps<"/ask/
       <h1 className="text-2xl font-extrabold">{t.ask.newTitle}</h1>
       <AskForm
         t={{ questionTitle: t.ask.questionTitle, questionTitlePlaceholder: t.ask.questionTitlePlaceholder, details: t.ask.details, topic: t.ask.topic, trade: t.ask.trade, noTrade: t.ask.noTrade, post: t.ask.post }}
+        suggestT={{ title: t.ask.suggestTitle, note: t.ask.suggestNote, providers: t.ask.suggestProviders, questions: t.ask.suggestQuestions, starsSoon: t.ask.starsSoon, solved: t.ask.solved }}
         topics={topics.map((tp) => ({ id: tp.id, label: `${tp.icon} ${tradeName(tp, lang)}` }))}
         homeTopicId={topics.find((tp) => tp.slug === "home")?.id}
         defaultTopic={topics.find((tp) => tp.slug === (trade && (trade.category ?? "home") === "home" ? "home" : wanted))?.id}
