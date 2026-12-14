@@ -210,17 +210,8 @@ export default async function ContactsPage() {
         .filter((s) => s !== "emergency")
         .map((s) => {
           const list = bySection.get(s) ?? [];
-          if (list.length === 0) {
-            if (!isLeader) return null;
-            return (
-              <section key={s} className="card border-dashed opacity-80" data-block>
-                <details>
-                  <summary className="cursor-pointer text-sm font-semibold text-muted">{SECTION_ICONS[s]} {tc.addIn(tc.sections[s])}</summary>
-                  <ContactForm sections={sectionOptions} labels={labels} initial={{ section: s, name: "", phone: "", note: null, hours: null, pinned: false }} />
-                </details>
-              </section>
-            );
-          }
+          // Empty sections stay hidden for everyone; leaders add numbers from the one "Add a number" box above.
+          if (list.length === 0) return null;
           return (
             <section key={s} className="card" data-block>
               <h2 className="mb-3 text-lg font-extrabold">{SECTION_ICONS[s]} {tc.sections[s]}</h2>
