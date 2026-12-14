@@ -51,8 +51,19 @@ const HINTS: Record<string, string[]> = {
   teach_business: ["محاسبه", "بيزنس", "اقتصاد", "accounting", "business", "economics"],
   teach_testprep: ["sat ", "est ", "ielts", "toefl"],
   quran: ["قران", "تحفيظ", "quran"],
-  music_art: ["موسيقى", "بيانو", "جيتار", "رسم", "music", "piano", "guitar", "art "],
-  sports_coach: ["كابتن", "مدرب سباحه", "مدرب كوره", "سباحه", "coach", "swim", "football", "tennis"],
+  music_art: ["فنون", "arts "],
+  sports_coach: ["كابتن", "مدرب رياضه", "coach"],
+  art_drawing: ["رسم", "اشغال", "فن ", "drawing", "painting class", "crafts", "art "],
+  art_music: ["موسيقى", "مزيكا", "بيانو", "جيتار", "كمان", "اورج", "music", "piano", "guitar", "violin"],
+  art_ballet: ["باليه", "رقص", "ballet", "dance"],
+  art_theatre: ["تمثيل", "مسرح", "drama", "theatre", "theater", "acting"],
+  sport_swimming: ["سباحه", "swim"],
+  sport_football: ["كوره قدم", "كره قدم", "كوره", "football", "soccer"],
+  sport_racket: ["تنس", "اسكواش", "بادل", "tennis", "squash", "padel"],
+  sport_martial: ["كاراتيه", "كاراتي", "كارتيه", "تايكوندو", "كونغ فو", "جودو", "karate", "taekwondo", "kung fu", "judo"],
+  sport_gymnastics: ["جمباز", "gymnast"],
+  sport_ball: ["باسكت", "سله", "فولي", "طائره", "basket", "volley"],
+  sport_horse: ["خيل", "فروسيه", "horse", "equestr"],
   nursery: ["حضانه", "nursery", "daycare"],
   supermarket: ["ماركت", "سوبر", "market", "grocery"],
   bakery: ["مخبز", "فرن", "حلواني", "bakery", "sweets"],
@@ -99,7 +110,7 @@ const HINTS: Record<string, string[]> = {
   salon: ["كوافير", "صالون", "salon", "hairdress"],
   barber: ["حلاق", "barber"],
   makeup: ["ميكب", "ميكاب", "makeup", "make-up"],
-  nails_spa: ["اظافر", "مانيكير", "سبا", "nail", "spa ", "manicure"],
+  nails_spa: ["اظافر", "مانيكير", "سبا ", "nail", "spa ", "manicure"],
   trainer: ["جيم", "مدرب شخصي", "gym", "personal trainer", "fitness"],
   photographer: ["مصور", "تصوير", "photograph"],
   catering: ["كاترينج", "بوفيه", "cater", "buffet"],
@@ -129,6 +140,8 @@ export function guessTrades(name: string): string[] {
     .map(([slug]) => slug);
   // "مستر أحمد رياضيات" is a math teacher, not an all-subjects tutor; "د. هاني عظام" is orthopedics, not "other specialty".
   return found.filter(
-    (s) => !(s === "tutor" && found.some((x) => x.startsWith("teach_"))) && !(s === "specialist" && found.some((x) => x.startsWith("med_"))),
+    (s) => !(s === "tutor" && found.some((x) => x.startsWith("teach_"))) && !(s === "specialist" && found.some((x) => x.startsWith("med_"))) &&
+      !(s === "sports_coach" && found.some((x) => x.startsWith("sport_"))) &&
+      !(s === "music_art" && found.some((x) => x.startsWith("art_"))),
   );
 }
