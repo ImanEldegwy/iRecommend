@@ -13,6 +13,7 @@ export type EventState = { error?: string } | undefined;
 function refresh(id?: string) {
   revalidatePath("/events");
   revalidatePath("/");
+  revalidatePath("/community");
   if (id) revalidatePath(`/events/${id}`);
 }
 

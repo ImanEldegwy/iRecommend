@@ -45,6 +45,7 @@ export async function createListing(_prev: ListingState, form: FormData): Promis
   const shared = await shareListing(supabase, userId, data.id, photos, await chosenCommunities(supabase, form));
   revalidatePath("/market");
   revalidatePath("/");
+  revalidatePath("/community");
   await removeMyOrphanFiles(supabase);
   redirect(`/market/${data.id}${shared ? `?shared=${shared}` : ""}`);
 }
@@ -61,6 +62,7 @@ export async function setListingStatus(form: FormData) {
   revalidatePath("/market");
   revalidatePath(`/market/${id}`);
   revalidatePath("/");
+  revalidatePath("/community");
 }
 
 export async function deleteListing(form: FormData) {
@@ -72,6 +74,7 @@ export async function deleteListing(form: FormData) {
   if (data?.photo_paths.length) await supabase.storage.from("listing-photos").remove(data.photo_paths);
   revalidatePath("/market");
   revalidatePath("/");
+  revalidatePath("/community");
   redirect("/market");
 }
 
@@ -85,4 +88,5 @@ export async function setListingHidden(form: FormData) {
   revalidatePath("/market");
   revalidatePath(`/market/${id}`);
   revalidatePath("/");
+  revalidatePath("/community");
 }

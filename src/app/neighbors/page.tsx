@@ -64,7 +64,7 @@ export default async function NewNeighborsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Link href="/" className="text-sm font-semibold text-accent hover:underline">
+      <Link href="/community" className="text-sm font-semibold text-accent hover:underline">
         › {tn.back}
       </Link>
       <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-lg">

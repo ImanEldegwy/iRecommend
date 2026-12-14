@@ -18,6 +18,7 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
   // The main sections, shown in the top bar on desktop and as bottom tabs on phones.
   const sections = [
     { href: "/", icon: "🏠", label: t.nav.home },
+    { href: "/community", icon: viewer.community ? t.kinds[viewer.community.kind]?.icon ?? "🏘️" : "🏘️", label: t.nav.community },
     { href: "/ask", icon: "💬", label: t.nav.ask },
     { href: "/market", icon: "🛍️", label: t.nav.market },
     { href: "/events", icon: "🎪", label: t.nav.events },
@@ -52,7 +53,7 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
           </Link>
           {member && viewer.community && (
             <Link
-              href="/my"
+              href="/"
               title={t.my.navLabel}
               aria-label={t.my.navLabel}
               className="-ms-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-background hover:text-foreground"

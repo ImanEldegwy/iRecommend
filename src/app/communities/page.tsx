@@ -206,7 +206,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
               </div>
               {usable &&
                 (c.is_current ? (
-                  <Link href="/" className="btn shrink-0">{t.communities.open}</Link>
+                  <Link href="/community" className="btn shrink-0">{t.communities.open}</Link>
                 ) : (
                   <form action={switchCommunity}>
                     <input type="hidden" name="community_id" value={c.id} />
