@@ -15,10 +15,22 @@ const HINTS: Record<string, string[]> = {
   ironwork: ["حداد", "ironwork", "welder", "welding"],
   kitchens: ["مطابخ", "مطبخ", "kitchen"],
   landscaping: ["جناين", "جنايني", "حدائق", "زراعه", "landscap", "garden"],
-  doctor: ["باطنه", "طبيب عام", "family doctor", "gp "],
+  doctor: ["طبيب عام", "family doctor", "gp "],
   pediatrician: ["دكتور اطفال", "طبيب اطفال", "دكتوره اطفال", "pediatric", "paediatric"],
   dentist: ["اسنان", "dentist", "dental"],
-  specialist: ["عظام", "جلديه", "نسا", "قلب", "عيون", "انف", "specialist", "orthoped", "dermatolog", "cardiolog"],
+  specialist: ["specialist", "استشاري"],
+  med_internal: ["باطنه", "باطني", "جهاز هضمي", "internal medicine", "internist", "gastro"],
+  med_ortho: ["عظام", "مفاصل", "ortho"],
+  med_derma: ["جلديه", "جلدية", "بشره", "derma", "skin"],
+  med_eyes: ["عيون", "رمد", "eye", "ophthalm"],
+  med_ent: ["انف", "اذن", "حنجره", "ent "],
+  med_chest: ["صدر", "حساسيه", "ربو", "chest", "allerg", "asthma"],
+  med_cardio: ["قلب", "cardio", "heart"],
+  med_endo: ["غدد", "endocrin", "diabet"],
+  med_gyn: ["نسا", "توليد", "gyn", "obstet"],
+  med_neuro: ["اعصاب", "neuro"],
+  med_uro: ["مسالك", "uro"],
+  med_surgery: ["جراحه", "جراح", "surgeon", "surgery"],
   physio: ["علاج طبيعي", "physio"],
   nursing: ["تمريض", "ممرض", "nurse ", "nursing"],
   pharmacy: ["صيدليه", "صيدلية", "pharmac"],
@@ -115,6 +127,8 @@ export function guessTrades(name: string): string[] {
   const found = Object.entries(HINTS)
     .filter(([, hints]) => hints.some((h) => text.includes(` ${foldArabic(h)}`)))
     .map(([slug]) => slug);
-  // "مستر أحمد رياضيات" is a math teacher, not an all-subjects tutor.
-  return found.some((s) => s.startsWith("teach_")) ? found.filter((s) => s !== "tutor") : found;
+  // "مستر أحمد رياضيات" is a math teacher, not an all-subjects tutor; "د. هاني عظام" is orthopedics, not "other specialty".
+  return found.filter(
+    (s) => !(s === "tutor" && found.some((x) => x.startsWith("teach_"))) && !(s === "specialist" && found.some((x) => x.startsWith("med_"))),
+  );
 }
