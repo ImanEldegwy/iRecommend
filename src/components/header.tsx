@@ -52,9 +52,9 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
           </Link>
           {member && viewer.community && (
             <Link
-              href="/communities"
-              title={t.communities.switch}
-              aria-label={t.communities.switch}
+              href="/my"
+              title={t.my.navLabel}
+              aria-label={t.my.navLabel}
               className="-ms-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-background hover:text-foreground"
             >
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden><path d="M5.2 7.7a.9.9 0 0 1 1.3 0L10 11.2l3.5-3.5a.9.9 0 1 1 1.3 1.3l-4.2 4.2a.9.9 0 0 1-1.2 0L5.2 9a.9.9 0 0 1 0-1.3z" /></svg>
