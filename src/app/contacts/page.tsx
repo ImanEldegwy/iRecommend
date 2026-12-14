@@ -133,8 +133,6 @@ export default async function ContactsPage() {
       <Link href="/" className="text-sm font-semibold text-accent hover:underline">› {tc.back}</Link>
       <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-lg">
         <h1 className="text-2xl font-extrabold">📞 {tc.title}</h1>
-        <p className="mt-1 text-sm text-white/90">{tc.intro}</p>
-        <p className="mt-2 text-xs text-white/80">📶 {tc.offline}</p>
       </section>
       <SaveOffline />
 
