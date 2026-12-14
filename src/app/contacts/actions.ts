@@ -62,6 +62,7 @@ export async function clearFlags(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/contacts");
   revalidatePath("/");
+  revalidatePath("/community");
 }
 
 export async function addNotice(_prev: ContactState, form: FormData): Promise<ContactState> {
@@ -73,6 +74,7 @@ export async function addNotice(_prev: ContactState, form: FormData): Promise<Co
   if (error) return { error: t.errors.generic };
   revalidatePath("/contacts");
   revalidatePath("/");
+  revalidatePath("/community");
   return { ok: true };
 }
 
@@ -82,4 +84,5 @@ export async function removeNotice(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/contacts");
   revalidatePath("/");
+  revalidatePath("/community");
 }

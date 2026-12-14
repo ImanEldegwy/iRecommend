@@ -65,7 +65,7 @@ const en = {
     noticeEnded: "Ended (only leaders see it)",
     errorNotice: "Write a notice of at least 3 letters.",
   },
-  nav: { home: "Home", workers: "Trusted", search: "Find someone trusted", addWorker: "Recommend someone", ask: "Ask", market: "Market", events: "Events", me: "My account", admin: "Admin" },
+  nav: { home: "Home", community: "Community", workers: "Trusted", search: "Find someone trusted", addWorker: "Recommend someone", ask: "Ask", market: "Market", events: "Events", me: "My account", admin: "Admin" },
 
   kinds: {
     title: "What kind of community is it?",
@@ -980,7 +980,7 @@ const ar: Dict = {
     noticeEnded: "انتهى (المسؤولين بس شايفينه)",
     errorNotice: "اكتب إعلان من ٣ حروف على الأقل.",
   },
-  nav: { home: "الرئيسية", workers: "ترشيحات", search: "دوّر على حد موثوق", addWorker: "رشّح حد", ask: "اسأل", market: "السوق", events: "فعاليات", me: "حسابي", admin: "الإدارة" },
+  nav: { home: "الرئيسية", community: "مجتمعي", workers: "ترشيحات", search: "دوّر على حد موثوق", addWorker: "رشّح حد", ask: "اسأل", market: "السوق", events: "فعاليات", me: "حسابي", admin: "الإدارة" },
 
   kinds: {
     title: "نوع المجتمع إيه؟",

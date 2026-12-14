@@ -1,305 +1,193 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { requireVerified } from "@/lib/auth";
-import { communityHour, dateParts, getDict, formatDate, type Dict, type Lang } from "@/lib/i18n";
-import { getActiveEvents, getEventCounts, getTopics, LISTING_FIELDS, signPhotos, tradeName, type CommunityEvent, type Listing } from "@/lib/data";
-import { ListingCard, priceLabel } from "./market/listing-card";
-import { NewsTicker, type TickerItem } from "@/components/news-ticker";
-import { eventBadges, whenLabel } from "./events/event-card";
-import { coverEmoji, coverGradient } from "@/lib/covers";
+import { COMMUNITY_TZ, communityHour, formatTime, getDict, type Dict, type Lang } from "@/lib/i18n";
+import { getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, type Trade } from "@/lib/data";
+import { guessTrades } from "@/lib/trade-hints";
+import { latinDigits } from "@/lib/validation";
+import type { CommunityKind } from "@/lib/places";
+import { Stars } from "@/components/stars";
+import { openInCommunity } from "./my/actions";
 
-type QuestionRow = {
+type Summary = {
   id: string;
-  title: string;
-  last_activity_at: string;
-  topic: { icon: string } | null;
-  author: { full_name: string } | null;
-  answers: { count: number }[];
+  name: string;
+  city: string | null;
+  kind: CommunityKind;
+  theme: "classic" | "crimson" | "sage";
+  role: "member" | "leader";
+  is_current: boolean;
+  members: number;
+  new_members: number;
+  new_questions: number;
+  unanswered: number;
+  upcoming_events: number;
+  active_campaigns: number;
+  new_listings: number;
+  recommendations: number;
+  new_recommendations: number;
+  pending: number | null;
 };
 
-/** The moment `days` days ago, for "this week" counts. */
-function daysAgoIso(days: number) {
-  return new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+type UpcomingEvent = {
+  id: string;
+  community_id: string;
+  community_name: string;
+  title: string;
+  starts_at: string;
+  ends_at: string | null;
+  location: string | null;
+};
+
+type Hit = {
+  worker_id: string;
+  community_id: string;
+  community_name: string;
+  provider_id: string | null;
+  name: string;
+  trade_ids: number[];
+  reviewer_count: number;
+  review_count: number;
+  overall: number | null;
+  hire_again_pct: number | null;
+  last_job_date: string | null;
+};
+
+/** Each community's own accent color (the same as its theme), so the cards are told apart at a glance. */
+const THEME_ACCENT = { classic: "#0f766e", crimson: "#d31148", sage: "#4f8a63" } as const;
+
+/** "14 Dec" in Cairo time. */
+function dayMonth(date: string, lang: Lang) {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", timeZone: COMMUNITY_TZ }).format(new Date(date));
 }
 
-/** Soft colors for the topic chips. */
-const CHIP_TINTS = [
-  "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100",
-  "bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-100",
-  "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
-  "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100",
-  "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-100",
-  "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-100",
-];
+function one(v: string | string[] | undefined) {
+  return Array.isArray(v) ? v[0] : v;
+}
 
-/** The community's home: what's happening and the main things people come to do. */
-export default async function HomePage() {
-  const [{ supabase, community, isLeader, profile }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
-  const weekAgo = daysAgoIso(7);
-  // Platform admins: requests from providers waiting for an answer (they were promised one within 2 working days).
-  const openProviderRequests =
-    profile.role === "admin"
-      ? (((await supabase.rpc("list_provider_requests")).data ?? []) as { status: string }[]).filter((r) => r.status === "open").length
-      : 0;
+/**
+ * The person's own home: every community they're a verified member of, what's new in each,
+ * events coming up in all of them, and one search for recommendations across all of them.
+ */
+export default async function MyHomePage({ searchParams }: PageProps<"/">) {
+  const [{ supabase, profile, community }, { t, lang }, params] = await Promise.all([requireVerified(), getDict(), searchParams]);
+  const tm = t.my;
+  // Same cleanup as the Trusted search: letters, digits and spaces only.
+  const q = latinDigits(one(params.q) ?? "").replace(/[^\p{L}\p{N} ]/gu, "").trim().slice(0, 50);
 
-  const [{ data: details }, { data: questionData }, { data: listingData }, active, topics, members, weekQuestions, newMembers, pending, { data: recentQuestions }] = await Promise.all([
-    supabase.from("communities").select("name, city, description").eq("id", community.id).maybeSingle(),
-    supabase
-      .from("questions")
-      .select("id, title, last_activity_at, topic:topics(icon), author:profiles(full_name), answers!answers_question_id_fkey(count)")
-      .eq("status", "visible")
-      .eq("answers.status", "visible")
-      .order("last_activity_at", { ascending: false })
-      .limit(5)
-      .returns<QuestionRow[]>(),
-    supabase
-      .from("listings")
-      .select(LISTING_FIELDS)
-      .in("status", ["available", "reserved"])
-      .order("created_at", { ascending: false })
-      .limit(8)
-      .returns<Listing[]>(),
-    getActiveEvents(supabase, false),
-    getTopics(supabase, community.kind),
-    supabase.from("memberships").select("user_id", { count: "exact", head: true }).eq("community_id", community.id).eq("status", "verified"),
-    supabase.from("questions").select("id", { count: "exact", head: true }).eq("status", "visible").gte("created_at", weekAgo),
-    supabase
-      .from("memberships")
-      .select("user_id", { count: "exact", head: true })
-      .eq("community_id", community.id)
-      .eq("status", "verified")
-      .gte("created_at", weekAgo),
-    isLeader
-      ? Promise.all([supabase.rpc("list_pending_owners"), supabase.rpc("list_pending_reviews")]).then(
-          ([o, r]) => (o.data?.length ?? 0) + (r.data?.length ?? 0),
-        )
-      : Promise.resolve(0),
-    // Neighbors' questions from the last two weeks, to count the ones still waiting for an answer.
-    supabase
-      .from("questions")
-      .select("id, author_id, answers!answers_question_id_fkey(count)")
-      .eq("status", "visible")
-      .eq("answers.status", "visible")
-      .neq("author_id", profile.id)
-      .gte("created_at", daysAgoIso(14))
-      .limit(100)
-      .returns<{ id: string; author_id: string; answers: { count: number }[] }[]>(),
+  const [{ data: summaryData }, { data: eventData }, trades] = await Promise.all([
+    supabase.rpc("my_home_summary"),
+    supabase.rpc("my_upcoming_events", { p_limit: 6 }),
+    getTrades(supabase),
   ]);
-  // Important numbers: the newest notice from the office, and for leaders how many numbers members reported.
-  // Separate queries that simply return nothing until the important-numbers migration runs.
-  const [{ data: noticeRows }, { data: flagRows }] = await Promise.all([
-    supabase
-      .from("community_notices")
-      .select("id, body")
-      .or(`ends_on.is.null,ends_on.gte.${new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date())}`)
-      .order("created_at", { ascending: false }).limit(1).returns<{ id: string; body: string }[]>(),
-    isLeader ? supabase.from("contact_flags").select("contact_id").returns<{ contact_id: string }[]>() : Promise.resolve({ data: [] as { contact_id: string }[] }),
-  ]);
-  const notice = noticeRows?.[0];
-  const flaggedNumbers = new Set((flagRows ?? []).map((f) => f.contact_id)).size;
-  const waiting = (recentQuestions ?? []).filter((q) => (q.answers[0]?.count ?? 0) === 0).length;
-  const questions = questionData ?? [];
-  const listings = listingData ?? [];
-  const upcoming = active.events.filter((e) => e.status === "visible");
-  const campaigns = active.campaigns.filter((e) => e.status === "visible");
-  const happening = [...upcoming.slice(0, 6), ...campaigns.slice(0, 3)];
-  const [listingPhotos, eventPhotos, eventCounts] = await Promise.all([
-    signPhotos(supabase, listings.flatMap((l) => l.photo_paths.slice(0, 1)), "listing-photos"),
-    signPhotos(supabase, happening.flatMap((e) => (e.photo_path ? [e.photo_path] : [])), "event-photos"),
-    getEventCounts(supabase, happening.filter((e) => e.kind === "event").map((e) => e.id)),
-  ]);
+  const communities = (summaryData ?? []) as Summary[];
+  const events = (eventData ?? []) as UpcomingEvent[];
+  const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
 
-  const actions = [
-    { href: "/events/new", icon: "🎪", label: t.home.short.event, tint: "from-rose-400 to-pink-500" },
-    { href: "/ask/new", icon: "💬", label: t.home.short.ask, tint: "from-sky-400 to-blue-500" },
-    { href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "from-amber-400 to-orange-500" },
-    { href: "/workers", icon: "⭐", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
-    { href: "/contacts", icon: "📞", label: t.contacts.short, tint: "from-red-400 to-rose-600" },
-  ];
-  const pulse = [
-    { n: members.count ?? 0, label: t.home.pulse.members, icon: "👥", href: "/neighbors" },
-    { n: upcoming.length, label: t.home.pulse.events, icon: "🎪", href: "/events" },
-    { n: listings.length, label: t.home.pulse.listings, icon: "🛍️", href: "/market" },
-    { n: weekQuestions.count ?? 0, label: t.home.pulse.questions, icon: "💬", href: "/ask" },
-  ];
+  let hits: Hit[] = [];
+  if (q) {
+    // Words that point to a service ("سباك", "dentist") find everyone in it, as on /workers.
+    const slugs = guessTrades(q);
+    const lower = q.toLowerCase();
+    const tradeIds = trades
+      .filter((tr) => slugs.includes(tr.slug) || (q.length >= 3 && (tr.name_ar.includes(q) || tr.name_en.toLowerCase().includes(lower))))
+      .map((tr) => tr.id);
+    const { data } = await supabase.rpc("search_my_communities", { p_query: q, p_trade_ids: tradeIds });
+    hits = (data ?? []) as Hit[];
+  }
+  const groups = groupByProvider(hits);
+
   const hour = communityHour();
   const greet = hour < 12 ? t.home.greet.morning : hour < 17 ? t.home.greet.afternoon : t.home.greet.evening;
-  const greetIcon = hour >= 5 && hour < 12 ? "☀️" : hour < 17 && hour >= 12 ? "🌤️" : "🌙";
-  const ticker = tickerItems({
-    t,
-    lang,
-    communityName: details?.name ?? community.name,
-    newMembers: newMembers.count ?? 0,
-    events: upcoming.slice(0, 3).map((e) => ({ e, going: eventCounts.get(e.id)?.people })),
-    campaigns: campaigns.slice(0, 2),
-    listings: listings.slice(0, 3),
-    questions: questions.slice(0, 3),
-  });
   const firstName = profile.full_name.split(" ")[0];
-  const num = (n: number) => n.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB");
 
   return (
     <div className="space-y-8">
-      {openProviderRequests > 0 && (
-        <Link href="/communities" className="card flex items-center gap-2 border-danger/40 font-semibold text-danger">
-          🧰 {t.communities.providerRequests(openProviderRequests)} →
-        </Link>
-      )}
-      {/* Welcome banner with the community's pulse */}
-      <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-lg sm:p-7">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.14)_1px,transparent_1px)] [background-size:16px_16px]" />
-        <div aria-hidden className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-20 start-1/3 h-48 w-48 rounded-full bg-black/10 blur-2xl" />
-        <div className="relative">
-          <p className="text-sm font-semibold text-white/85">
-            <span aria-hidden>{greetIcon}</span> {greet}, {firstName} <span aria-hidden className="wave">👋</span>
-          </p>
-          <h1 className="mt-1 text-3xl font-extrabold leading-tight sm:text-4xl" dir="auto">{details?.name ?? community.name}</h1>
-          {details?.city && <p className="mt-0.5 text-sm text-white/85" dir="auto">📍 {details.city}</p>}
-          <p className="mt-2 line-clamp-2 max-w-xl whitespace-pre-line text-sm text-white/90" dir="auto">
-            {details?.description || t.home.welcome}
-          </p>
-          <ul className="mt-5 grid grid-cols-4 gap-2">
-            {pulse.map((p) => {
-              const inner = (
-                <>
-                  <span aria-hidden className="text-base leading-none">{p.icon}</span>
-                  <span className="text-xl font-extrabold leading-tight sm:text-2xl">{num(p.n)}</span>
-                  <span className="text-[11px] leading-tight text-white/85 sm:text-xs">{p.label}</span>
-                </>
-              );
-              const cls = "flex h-full flex-col items-center gap-0.5 rounded-2xl bg-white/15 px-1 py-2.5 text-center backdrop-blur-sm transition";
-              return (
-                <li key={p.label}>
-                  {p.href ? <Link href={p.href} className={`${cls} hover:bg-white/25`}>{inner}</Link> : <div className={cls}>{inner}</div>}
-                </li>
-              );
-            })}
-          </ul>
-          {pending > 0 && (
-            <Link href="/admin" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-accent shadow-sm">
-              🛡️ {t.home.waiting(pending)}
-            </Link>
-          )}
-        </div>
+      <section className="space-y-1">
+        <p className="text-sm font-semibold text-muted">{greet}, {firstName}</p>
+        <h1 className="text-3xl font-extrabold leading-tight">{tm.title}</h1>
+        <p className="text-sm text-muted">{tm.intro(communities.length)}</p>
       </section>
 
-      <NewsTicker items={ticker} label={t.home.ticker} />
+      {/* One search across every community */}
+      <section className="card space-y-3 border-accent/40 bg-accent-soft/40">
+        <h2 className="font-bold">⭐ {tm.searchTitle}</h2>
+        <form action="/" role="search" className="flex gap-2">
+          <input
+            className="field flex-1" name="q" defaultValue={q} type="search" dir="auto"
+            placeholder={tm.searchPlaceholder} aria-label={tm.searchPlaceholder}
+          />
+          <button className="btn px-4">🔍 <span className="hidden sm:inline">{tm.searchButton}</span></button>
+        </form>
+        {communities.length > 0 && (
+          <p className="flex flex-wrap gap-1.5 text-xs text-muted">
+            {communities.map((c) => (
+              <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 ring-1 ring-border">
+                <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: THEME_ACCENT[c.theme] }} />
+                <bdi>{c.name}</bdi>
+              </span>
+            ))}
+          </p>
+        )}
+      </section>
 
-      {notice && (
-        <Link href="/contacts" className="card flex items-start gap-2 border-amber-300 bg-amber-50 text-sm dark:border-amber-800 dark:bg-amber-950/40">
-          <span aria-hidden>📢</span>
-          <span className="min-w-0">
-            <span className="font-bold">{t.contacts.notices}: </span>
-            <span className="line-clamp-2 whitespace-pre-line" dir="auto">{notice.body}</span>
-          </span>
-        </Link>
-      )}
-      {flaggedNumbers > 0 && (
-        <Link href="/contacts" className="card flex items-center gap-2 border-danger/40 text-sm font-semibold text-danger">
-          ⚠️ {t.contacts.flagsTotal(flaggedNumbers)} →
-        </Link>
-      )}
-
-      {/* Shortcuts */}
-      <nav aria-label={t.home.actions} className="grid grid-cols-5 gap-2 sm:gap-4">
-        {actions.map((a) => (
-          <Link key={a.href} href={a.href} className="group flex flex-col items-center gap-1.5 text-center">
-            <span
-              aria-hidden
-              className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-xl shadow-md ring-4 ring-surface transition group-hover:-translate-y-0.5 group-hover:shadow-lg sm:h-16 sm:w-16 ${a.tint}`}
-            >
-              {a.icon}
-            </span>
-            <span className="text-xs font-semibold sm:text-sm">{a.label}</span>
-          </Link>
-        ))}
-      </nav>
-
-      {/* Events and campaigns */}
-      <section className="space-y-3">
-        <SectionHeader title={`🎪 ${t.home.happening}`} href="/events" more={t.home.seeAll} />
-        {happening.length === 0 ? (
-          <div className="card relative overflow-hidden border-dashed">
-            <div aria-hidden className="pointer-events-none absolute -end-6 -top-6 text-7xl opacity-20">🎉</div>
-            <p className="relative max-w-md text-sm text-muted">{t.home.noEvents}</p>
-            <div className="relative mt-3 flex flex-wrap gap-2">
-              <Link href="/events/new" className="btn px-3 py-1.5 text-sm">＋ {t.home.postEvent}</Link>
-              <Link href="/events/new?kind=campaign" className="btn-ghost px-3 py-1.5 text-sm">🤝 {t.home.startCampaign}</Link>
+      {q && (
+        <section className="space-y-3" aria-live="polite">
+          {groups.length > 0 && <h2 className="text-lg font-extrabold">{tm.results(groups.length)}</h2>}
+          {groups.length === 0 ? (
+            <div className="card flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">{tm.noResults(q)}</p>
+              <Link href={`/ask/new?${new URLSearchParams({ title: t.search.askTitle(q) })}`} className="btn px-3 py-1.5 text-sm">
+                💬 {tm.askNeighbors}
+              </Link>
             </div>
-          </div>
-        ) : (
-          <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
-            {happening.map((e) => (
-              <li key={e.id} className="w-64 shrink-0 snap-start sm:w-auto">
-                <EventTile event={e} photo={e.photo_path ? eventPhotos.get(e.photo_path) : undefined} going={eventCounts.get(e.id)?.people} t={t} lang={lang} />
-              </li>
-            ))}
-          </ul>
-        )}
+          ) : (
+            <ul className="space-y-3">
+              {groups.map((g) => (
+                <li key={g.key}>
+                  <ResultCard group={g} tradeById={tradeById} current={community.id} themes={communities} t={t} lang={lang} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* A card for each community */}
+      <section className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {communities.map((c) => (
+            <CommunityCard key={c.id} c={c} t={t} lang={lang} />
+          ))}
+        </div>
+        <Link href="/communities" className="btn-ghost block w-full text-center text-sm">{tm.manage}</Link>
       </section>
 
-      {/* Marketplace */}
+      {/* Events from every community, soonest first */}
       <section className="space-y-3">
-        <SectionHeader title={`🛍️ ${t.home.latestListings}`} href="/market" more={t.home.seeAll} />
-        {listings.length === 0 ? (
-          <EmptyCard text={t.home.noListings} href="/market/new" action={t.home.sell} />
-        ) : (
-          <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
-            {listings.map((l, i) => (
-              <li key={l.id} className={`w-40 shrink-0 snap-start sm:w-auto ${i >= 4 ? "sm:hidden" : ""}`}>
-                <ListingCard listing={l} photo={listingPhotos.get(l.photo_paths[0] ?? "")} t={t} lang={lang} kind={community.kind} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* Questions, with topics to start from */}
-      <section className="space-y-3">
-        <SectionHeader title={`💬 ${t.home.asking}`} href="/ask" more={t.home.seeAll} />
-        {topics.length > 0 && (
-          <ul aria-label={t.home.topics} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-            {topics.map((tp, i) => (
-              <li key={tp.id} className="shrink-0">
-                <Link
-                  href={`/ask?topic=${tp.slug}`}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition hover:opacity-80 ${CHIP_TINTS[i % CHIP_TINTS.length]}`}
-                >
-                  <span aria-hidden>{tp.icon}</span>
-                  {tradeName(tp, lang)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {waiting > 0 && (
-          <Link href="/ask?filter=open" className="card flex items-center justify-between gap-3 border-accent bg-accent-soft font-semibold transition hover:opacity-90">
-            <span>⏳ {t.ask.waiting(waiting)}</span>
-            <span className="shrink-0 text-accent">{t.ask.waitingCta}</span>
-          </Link>
-        )}
-        {questions.length === 0 ? (
-          <EmptyCard text={t.home.noQuestions} href="/ask/new" action={t.home.ask} />
+        <h2 className="text-lg font-extrabold">🎪 {tm.comingUp}</h2>
+        {events.length === 0 ? (
+          <p className="card text-sm text-muted">{tm.noEvents}</p>
         ) : (
           <ul className="card divide-y divide-border p-0">
-            {questions.map((q) => {
-              const count = q.answers[0]?.count ?? 0;
+            {events.map((e) => {
+              const theme = communities.find((c) => c.id === e.community_id)?.theme ?? "classic";
               return (
-                <li key={q.id}>
-                  <Link href={`/ask/${q.id}`} className="flex items-center gap-3 p-4 transition hover:bg-background">
-                    <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-lg">
-                      {q.topic?.icon ?? "💬"}
+                <li key={e.id}>
+                  <OpenIn communityId={e.community_id} current={community.id} href={`/events/${e.id}`} className="flex w-full items-center gap-3 p-4 text-start transition hover:bg-background">
+                    <span className="flex w-12 shrink-0 flex-col items-center rounded-xl bg-background py-1 text-center leading-tight">
+                      <span className="text-[11px] font-semibold text-muted">{dayMonth(e.starts_at, lang)}</span>
+                      <span className="text-xs font-bold">{formatTime(e.starts_at, lang)}</span>
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold" dir="auto">{q.title}</span>
-                      <span className="block text-xs text-muted">
-                        {q.author?.full_name.split(" ")[0]} · {formatDate(q.last_activity_at, lang, true)}
+                      <span className="block truncate font-semibold"><bdi>{e.title}</bdi></span>
+                      <span className="flex items-center gap-1 truncate text-xs text-muted">
+                        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: THEME_ACCENT[theme] }} />
+                        <bdi>{e.community_name}</bdi>
+                        {e.location && <> · <bdi>{e.location}</bdi></>}
                       </span>
                     </span>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${count ? "bg-accent text-white dark:text-black" : "bg-background text-muted"}`}>
-                      💬 {count}
-                    </span>
-                  </Link>
+                  </OpenIn>
                 </li>
               );
             })}
@@ -310,100 +198,142 @@ export default async function HomePage() {
   );
 }
 
-/** The running news strip: a mix of what's on, what's for sale, what neighbors ask, and who just joined. */
-function tickerItems(p: {
-  t: Dict;
-  lang: Lang;
-  communityName: string;
-  newMembers: number;
-  events: { e: CommunityEvent; going?: number }[];
-  campaigns: CommunityEvent[];
-  listings: Listing[];
-  questions: QuestionRow[];
-}): TickerItem[] {
-  const { t, lang } = p;
-  const lanes: TickerItem[][] = [
-    p.events.map(({ e, going }) => ({
-      icon: "🎪",
-      text: t.home.tickerEvent(e.title, [whenLabel(e, t, lang), going ? t.events.goingCount(going) : ""].filter(Boolean).join(" · ")),
-      href: `/events/${e.id}`,
-    })),
-    p.listings.map((l) => ({ icon: "🛍️", text: t.home.tickerSale(l.title, priceLabel(l.price_egp, t, lang)), href: `/market/${l.id}` })),
-    p.questions.map((q) => ({
-      icon: q.topic?.icon ?? "💬",
-      text: t.home.tickerAsks(q.author?.full_name.split(" ")[0] ?? "", q.title),
-      href: `/ask/${q.id}`,
-    })),
-    p.campaigns.map((e) => ({ icon: "🤝", text: t.home.tickerCampaign(e.title), href: `/events/${e.id}` })),
-  ];
-  const items: TickerItem[] = p.newMembers > 0 ? [{ icon: "👋", text: t.home.tickerNeighbors(p.newMembers), href: "/neighbors" }] : [];
-  // Take one from each lane in turn so the strip doesn't show three listings in a row.
-  for (let i = 0; lanes.some((l) => i < l.length); i++) {
-    for (const lane of lanes) if (lane[i]) items.push(lane[i]);
-  }
-  if (items.length < 2) items.unshift({ icon: "🏡", text: t.home.tickerWelcome(p.communityName) });
-  return items;
+/** A link inside the open community; for another community, a button that opens it first and then goes there. */
+function OpenIn({ communityId, current, href, className, children }: { communityId: string; current: string; href: string; className: string; children: ReactNode }) {
+  if (communityId === current) return <Link href={href} className={className}>{children}</Link>;
+  return (
+    <form action={openInCommunity}>
+      <input type="hidden" name="community_id" value={communityId} />
+      <input type="hidden" name="next" value={href} />
+      <button className={className}>{children}</button>
+    </form>
+  );
 }
 
-/** A picture-first card for the events carousel: cover photo (or a colorful cover), date badge, title, when and where. */
-function EventTile({ event, photo, going, t, lang }: { event: CommunityEvent; photo?: string; going?: number; t: Dict; lang: Lang }) {
-  const badges = eventBadges(event, going, t, lang);
-  const parts = event.kind === "event" && event.starts_at ? dateParts(event.starts_at, lang) : null;
+function CommunityCard({ c, t, lang }: { c: Summary; t: Dict; lang: Lang }) {
+  const tm = t.my;
+  const num = (n: number) => n.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB");
+  const news = [
+    c.new_members > 0 && { icon: "👋", text: tm.stat.newMembers(c.new_members), href: "/neighbors" },
+    c.new_questions > 0 && { icon: "💬", text: tm.stat.questions(c.new_questions), href: "/ask" },
+    c.unanswered > 0 && { icon: "⏳", text: tm.stat.unanswered(c.unanswered), href: "/ask?filter=open" },
+    c.upcoming_events > 0 && { icon: "🎪", text: tm.stat.events(c.upcoming_events), href: "/events" },
+    c.active_campaigns > 0 && { icon: "🤝", text: tm.stat.campaigns(c.active_campaigns), href: "/events" },
+    c.new_listings > 0 && { icon: "🛍️", text: tm.stat.listings(c.new_listings), href: "/market" },
+  ].filter(Boolean) as { icon: string; text: string; href: string }[];
+  const accent = THEME_ACCENT[c.theme];
+
   return (
-    <Link href={`/events/${event.id}`} className="card group flex h-full flex-col overflow-hidden p-0 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className={`relative h-32 bg-gradient-to-br ${coverGradient(event.id)}`}>
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" className="h-full w-full object-cover transition group-hover:scale-105" />
-        ) : (
-          <span aria-hidden className="absolute inset-0 flex items-center justify-center text-5xl drop-shadow">
-            {coverEmoji(event.title, event.kind === "campaign" ? "🤝" : "🎪")}
-          </span>
-        )}
-        {parts ? (
-          <span className="absolute start-2 top-2 flex min-w-12 flex-col items-center rounded-xl bg-white px-2 py-1 text-center text-stone-900 shadow">
-            <span className="text-[10px] font-bold uppercase text-accent">{parts.weekday}</span>
-            <span className="text-lg font-extrabold leading-none">{parts.day}</span>
-            <span className="text-[10px] font-bold">{parts.month}</span>
-          </span>
-        ) : (
-          <span className="absolute start-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-stone-900 shadow">
-            🤝 {t.home.campaignTag}
-          </span>
-        )}
+    <article className={`card relative space-y-3 overflow-hidden ${c.is_current ? "ring-2 ring-accent/40" : ""}`}>
+      <span aria-hidden className="absolute inset-y-0 start-0 w-1.5" style={{ background: accent }} />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-lg font-extrabold">
+            {t.kinds[c.kind]?.icon} <bdi>{c.name}</bdi>
+          </p>
+          <p className="text-xs text-muted">
+            {c.city && <><bdi>{c.city}</bdi> · </>}
+            {num(c.members)} {tm.members}
+            {c.role === "leader" && (
+              <span className="ms-2 rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: accent }}>{tm.leader}</span>
+            )}
+          </p>
+        </div>
+        <OpenIn communityId={c.id} current={c.is_current ? c.id : ""} href="/community" className="btn shrink-0 px-3 py-1.5 text-sm">
+          {c.is_current ? tm.openNow : tm.open}
+        </OpenIn>
       </div>
-      <div className="flex-1 space-y-0.5 p-3">
-        <p className="line-clamp-2 font-bold leading-snug" dir="auto">{event.title}</p>
-        <p className="truncate text-xs text-muted">{whenLabel(event, t, lang)}</p>
-        {event.location && <p className="truncate text-xs text-muted" dir="auto">📍 {event.location}</p>}
-        {badges.length > 0 && (
-          <div className="flex flex-wrap gap-1 pt-1">
-            {badges.map((b) => (
-              <span key={b} className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">{b}</span>
+
+      {c.pending != null && c.pending > 0 && (
+        <OpenIn communityId={c.id} current={c.is_current ? c.id : ""} href="/admin" className="inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-3 py-1 text-sm font-bold text-danger">
+          🛡️ {tm.pending(c.pending)}
+        </OpenIn>
+      )}
+
+      <div className="space-y-1.5">
+        <p className="text-xs font-bold uppercase tracking-wide text-muted">{tm.week}</p>
+        {news.length === 0 ? (
+          <p className="text-sm text-muted">{tm.quiet}</p>
+        ) : (
+          <ul className="flex flex-wrap gap-1.5">
+            {news.map((n) => (
+              <li key={n.text}>
+                <OpenIn communityId={c.id} current={c.is_current ? c.id : ""} href={n.href} className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 text-xs font-semibold ring-1 ring-border transition hover:ring-accent">
+                  <span aria-hidden>{n.icon}</span> {n.text}
+                </OpenIn>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
-    </Link>
+
+      <OpenIn communityId={c.id} current={c.is_current ? c.id : ""} href="/workers" className="flex w-full items-center justify-between gap-2 rounded-xl bg-background px-3 py-2 text-sm font-semibold transition hover:bg-accent-soft">
+        <span>⭐ {tm.stat.recommendations(c.recommendations)}</span>
+        {c.new_recommendations > 0 && <span className="text-xs font-bold text-accent">{tm.stat.newRecommendations(c.new_recommendations)}</span>}
+      </OpenIn>
+    </article>
   );
 }
 
-function SectionHeader({ title, href, more }: { title: string; href: string; more: string }) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="text-lg font-extrabold">{title}</h2>
-      <Link href={href} className="shrink-0 rounded-full px-3 py-1 text-sm font-semibold text-accent hover:bg-accent-soft">
-        {more}
-      </Link>
-    </div>
-  );
+type Group = { key: string; name: string; tradeIds: number[]; rows: Hit[] };
+
+/** The same provider listed in two communities (same phone) is one card with a line per community. */
+function groupByProvider(hits: Hit[]): Group[] {
+  const groups = new Map<string, Group>();
+  for (const h of hits) {
+    const key = h.provider_id ?? h.worker_id;
+    const g = groups.get(key) ?? { key, name: h.name, tradeIds: [], rows: [] };
+    g.rows.push(h);
+    for (const id of h.trade_ids) if (!g.tradeIds.includes(id)) g.tradeIds.push(id);
+    groups.set(key, g);
+  }
+  // Most-reviewed first (the database already sorted the rows that way).
+  return [...groups.values()];
 }
 
-function EmptyCard({ text, href, action }: { text: string; href: string; action: string }) {
+function ResultCard({ group, tradeById, current, themes, t, lang }: {
+  group: Group; tradeById: Map<number, Trade>; current: string; themes: Summary[]; t: Dict; lang: Lang;
+}) {
+  const tm = t.my;
+  const services = group.tradeIds.map((id) => tradeById.get(id)).filter(Boolean) as Trade[];
   return (
-    <div className="card flex flex-wrap items-center justify-between gap-3 border-dashed">
-      <p className="text-sm text-muted">{text}</p>
-      <Link href={href} className="btn-ghost px-3 py-1.5 text-sm">＋ {action}</Link>
-    </div>
+    <article className="card space-y-2">
+      <div className="min-w-0">
+        <p className="truncate text-lg font-bold"><bdi>{group.name}</bdi></p>
+        {services.length > 0 && (
+          <p className="truncate text-sm text-muted">{services.map((tr) => `${tr.icon} ${tradeName(tr, lang)}`).join(" · ")}</p>
+        )}
+        {group.rows.length > 1 && <p className="mt-0.5 text-xs font-semibold text-accent">{tm.inCommunities(group.rows.length)}</p>}
+      </div>
+      <ul className="space-y-1.5">
+        {group.rows.map((r) => {
+          const theme = themes.find((c) => c.id === r.community_id)?.theme ?? "classic";
+          const rated = r.overall != null && r.reviewer_count >= MIN_REVIEWERS_FOR_STARS;
+          return (
+            <li key={r.worker_id}>
+              <OpenIn communityId={r.community_id} current={current} href={`/workers/${r.worker_id}`} className="flex w-full items-center gap-2 rounded-xl bg-background px-3 py-2 text-start text-sm transition hover:bg-accent-soft">
+                <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: THEME_ACCENT[theme] }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold"><bdi>{r.community_name}</bdi></span>
+                  <span className="block text-xs text-muted">
+                    {rated ? (
+                      <>
+                        <Stars value={Number(r.overall)} size="text-xs" /> {Number(r.overall).toFixed(1)} · {tm.reviews(r.review_count)}
+                        {r.hire_again_pct != null && <> · {tm.hireAgain(r.hire_again_pct)}</>}
+                      </>
+                    ) : r.review_count > 0 ? (
+                      <>{tm.reviews(r.review_count)} · {tm.starsSoon(r.reviewer_count)}</>
+                    ) : (
+                      tm.noReviews
+                    )}
+                  </span>
+                </span>
+                <span aria-hidden className="shrink-0 text-accent rtl:rotate-180">→</span>
+              </OpenIn>
+            </li>
+          );
+        })}
+      </ul>
+    </article>
   );
 }

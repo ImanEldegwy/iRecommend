@@ -130,7 +130,7 @@ export default async function ContactsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Link href="/" className="text-sm font-semibold text-accent hover:underline">› {tc.back}</Link>
+      <Link href="/community" className="text-sm font-semibold text-accent hover:underline">› {tc.back}</Link>
       <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-lg">
         <h1 className="text-2xl font-extrabold">📞 {tc.title}</h1>
       </section>
