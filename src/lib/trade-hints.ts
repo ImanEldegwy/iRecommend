@@ -86,6 +86,7 @@ const HINTS: Record<string, string[]> = {
   locksmith: ["مفاتيح", "كوالين", "locksmith"],
   curtains: ["ستاير", "ستائر", "تنجيد", "منجد", "curtain", "upholster"],
   water_filters: ["فلتر", "خزان", "filter", "water tank"],
+  building_materials: ["رمل", "اسمنت", "مواد بناء", "طوب", "cement", "sand", "building material"],
   pools: ["حمام سباحه", "حمامات سباحه", "pool"],
   interior: ["ديكور", "تصميم داخلي", "interior", "decorator"],
   psychologist: ["نفسي", "psycholog", "therapist", "psychiatr"],
