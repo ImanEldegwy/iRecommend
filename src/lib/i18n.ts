@@ -14,7 +14,6 @@ const en = {
   contacts: {
     title: "Important numbers",
     short: "Numbers",
-    intro: "Official contacts for the community, kept up to date by the leaders.",
     back: "Home",
     emergency: "Emergency",
     national: "National emergency numbers",
@@ -65,7 +64,6 @@ const en = {
     noticeUntil: (date: string) => `Until ${date}`,
     noticeEnded: "Ended (only leaders see it)",
     errorNotice: "Write a notice of at least 3 letters.",
-    offline: "Saved on this phone, so it opens without internet too.",
   },
   nav: { home: "Home", workers: "Trusted", search: "Find someone trusted", addWorker: "Recommend someone", ask: "Ask", market: "Market", events: "Events", me: "My account", admin: "Admin" },
 
@@ -895,7 +893,6 @@ const ar: Dict = {
   contacts: {
     title: "أرقام مهمة",
     short: "أرقام مهمة",
-    intro: "أرقام التواصل الرسمية للمجتمع، وبيحدّثها المسؤولين.",
     back: "الرئيسية",
     emergency: "طوارئ",
     national: "أرقام الطوارئ العامة",
@@ -946,7 +943,6 @@ const ar: Dict = {
     noticeUntil: (date: string) => `لحد ${date}`,
     noticeEnded: "انتهى (المسؤولين بس شايفينه)",
     errorNotice: "اكتب إعلان من ٣ حروف على الأقل.",
-    offline: "محفوظة على الموبايل ده، فتفتح حتى من غير إنترنت.",
   },
   nav: { home: "الرئيسية", workers: "ترشيحات", search: "دوّر على حد موثوق", addWorker: "رشّح حد", ask: "اسأل", market: "السوق", events: "فعاليات", me: "حسابي", admin: "الإدارة" },
 
