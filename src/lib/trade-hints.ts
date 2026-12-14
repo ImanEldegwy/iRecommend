@@ -10,6 +10,7 @@ const HINTS: Record<string, string[]> = {
   tiling: ["سيراميك", "رخام", "بلاط", "tile", "tiling", "marble", "ceramic"],
   gypsum: ["جبس", "gypsum", "drywall"],
   ac: ["تكييف", "تكيف", "تبريد", "اير كونديشن", "air con", "ac ", "hvac"],
+  exhaust_fans: ["شفاط", "شفاطات", "داكت", "exhaust", "duct", "ventilation"],
   aluminum: ["الوميتال", "زجاج", "شبابيك", "alumin", "glass", "window"],
   plastering: ["محاره", "محارة", "plaster"],
   ironwork: ["حداد", "ironwork", "welder", "welding"],
