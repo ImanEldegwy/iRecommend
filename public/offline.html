@@ -11,6 +11,10 @@
   img { width: 88px; height: 88px; border-radius: 22px; }
   h1 { font-size: 1.4rem; margin: 1.2rem 0 .4rem; }
   p { margin: .2rem 0; color: #6b665f; }
+  a.saved { display: block; margin-top: 1.2rem; font-weight: 700; color: #0F5E57; }
+  ul { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+  li a { display: block; padding: .5rem .25rem; border-radius: 12px; background: #fff; color: #b42318; text-decoration: none; font-weight: 800; font-size: 1.1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  li small { display: block; color: #6b665f; font-weight: 400; font-size: .7rem; }
   button { margin-top: 1.4rem; border: 0; border-radius: 12px; padding: .75rem 1.6rem; font: inherit; font-weight: 700; color: #fff; background: #0F5E57; cursor: pointer; }
 </style>
 </head>
@@ -20,6 +24,15 @@
   <h1>مفيش إنترنت دلوقتي</h1>
   <p>اتأكد من الاتصال وجرّب تاني.</p>
   <p dir="ltr">You're offline. Check your connection and try again.</p>
+  <a class="saved" href="/contacts">📞 أرقام مهمة المحفوظة · Saved important numbers</a>
+  <ul>
+    <li><a href="tel:123">123<small>الإسعاف · Ambulance</small></a></li>
+    <li><a href="tel:122">122<small>النجدة · Police</small></a></li>
+    <li><a href="tel:180">180<small>المطافي · Fire</small></a></li>
+    <li><a href="tel:121">121<small>الكهرباء · Electricity</small></a></li>
+    <li><a href="tel:129">129<small>الغاز · Gas</small></a></li>
+    <li><a href="tel:125">125<small>المياه · Water</small></a></li>
+  </ul>
   <button onclick="location.reload()">جرّب تاني · Try again</button>
 </main>
 </body>
