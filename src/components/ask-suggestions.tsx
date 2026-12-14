@@ -18,12 +18,18 @@ export function AskSuggestions({ s, t, newTab = false }: { s: Suggestions; t: Su
   if (s.providers.length === 0 && s.questions.length === 0) return null;
   const target = newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
   const title = t.title.replace(/^✨\s*/, "");
-  const row = "flex items-center gap-2 px-3 py-2 text-sm transition hover:bg-background";
+  const row = "flex items-center gap-2 px-3 py-2 text-sm transition hover:bg-white/70 dark:hover:bg-white/5";
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border border-s-4 border-s-accent bg-surface" aria-label={title} title={t.note}>
-      <h2 className="px-3 pt-2.5 pb-1 text-xs font-bold text-muted">✨ {title}</h2>
-      <ul className="divide-y divide-border">
+    <section
+      className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 shadow-sm dark:border-amber-900/60 dark:from-amber-950/40 dark:to-orange-950/30"
+      aria-label={title}
+      title={t.note}
+    >
+      <h2 className="flex items-center gap-1.5 px-3 pt-2.5 pb-1.5 text-xs font-bold text-amber-800 dark:text-amber-200">
+        <span aria-hidden>✨</span> {title}
+      </h2>
+      <ul className="divide-y divide-amber-200/70 dark:divide-amber-900/50">
         {s.providers.map((p) => (
           <li key={p.worker_id}>
             <Link href={`/workers/${p.worker_id}?trade=${p.trade_id}`} {...target} className={row}>
