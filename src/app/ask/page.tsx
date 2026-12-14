@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
 import { placeLabel } from "@/lib/places";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
@@ -49,22 +50,16 @@ export default async function AskPage({ searchParams }: PageProps<"/ask">) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold">{t.ask.title}</h1>
-          <p className="text-sm text-muted">{t.ask.intro}</p>
-        </div>
-        <Link href={topic ? `/ask/new?topic=${topic.slug}` : "/ask/new"} className="btn shrink-0">＋ {t.ask.askButton}</Link>
-      </div>
+      <PageHeader title={t.ask.title} intro={t.ask.intro} action={{ href: topic ? `/ask/new?topic=${topic.slug}` : "/ask/new", label: t.ask.askButton }} />
 
       <div className="flex flex-wrap items-center gap-2">
         <TopicFilter label={t.ask.topic} allLabel={t.ask.allTopics} value={topic?.slug ?? ""} filter={open ? "open" : ""}
-          topics={topics.map((tp) => ({ slug: tp.slug, label: `${tp.icon} ${tradeName(tp, lang)}` }))} />
+          topics={topics.map((tp) => ({ slug: tp.slug, label: tradeName(tp, lang) }))} />
         <nav className="flex gap-2" aria-label={t.ask.title}>
           {[false, true].map((f) => (
             <Link key={String(f)} href={tab(f)} aria-current={open === f ? "page" : undefined}
               className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${open === f ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface"}`}>
-              {f ? `⏳ ${t.ask.tabUnanswered}` : t.ask.tabAll}
+              {f ? `${t.ask.tabUnanswered}` : t.ask.tabAll}
             </Link>
           ))}
         </nav>
@@ -80,7 +75,7 @@ export default async function AskPage({ searchParams }: PageProps<"/ask">) {
               <li key={s.text}>
                 <Link href={`/ask/new?${new URLSearchParams({ ...(s.topic ? { topic: s.topic } : {}), title: s.text })}`}
                   className="block rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold hover:border-accent" dir="auto">
-                  💬 {s.text}
+                  {s.text}
                 </Link>
               </li>
             ))}
@@ -97,12 +92,12 @@ export default async function AskPage({ searchParams }: PageProps<"/ask">) {
               <Link href={`/ask/${q.id}`} className="card block space-y-1 hover:border-accent">
                 <p className="font-bold" dir="auto">{q.title}</p>
                 <p className="text-xs text-muted">
-                  {tp && `${tp.icon} ${tradeName(tp, lang)} · `}
-                  {tr && `${tr.icon} ${tradeName(tr, lang)} · `}
+                  {tp && `${tradeName(tp, lang)} · `}
+                  {tr && `$${tradeName(tr, lang)} · `}
                   {q.author && t.ask.by(q.author.full_name.split(" ")[0], placeLabel(t, community.kind, q.member))} · {formatDate(q.last_activity_at, lang, true)}
                 </p>
                 <p className={`text-sm font-semibold ${count ? "text-accent" : "text-muted"}`}>
-                  💬 {t.ask.answers(count)}
+                  {t.ask.answers(count)}
                   {q.best_answer_id && <span className="ms-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">{t.ask.solved}</span>}
                 </p>
                 {q.status === "hidden" && <p className="text-xs font-semibold text-danger">{t.ask.hidden}</p>}

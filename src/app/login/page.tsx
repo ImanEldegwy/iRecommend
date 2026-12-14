@@ -13,9 +13,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="mx-auto mt-10 max-w-sm space-y-6 text-center">
       <ForgetOffline />
-      <LogoMark size={96} id="login" className="mx-auto drop-shadow-lg" />
+      <LogoMark size={96} id="login" className="mx-auto " />
       <div>
-        <h1 className="font-brand text-5xl font-extrabold tracking-tight">{t.appName}</h1>
+        <h1 className="font-brand text-5xl font-bold tracking-tight">{t.appName}</h1>
         <p className="mt-2 text-muted">{t.tagline}</p>
       </div>
       {params.deleted && <p className="text-sm font-semibold text-accent" role="status">✓ {t.privacy.deleted}</p>}

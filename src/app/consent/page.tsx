@@ -14,7 +14,7 @@ export default async function ConsentPage({ searchParams }: PageProps<"/consent"
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <h1 className="text-2xl font-extrabold">{t.privacy.consentTitle}</h1>
+      <h1 className="text-2xl font-bold">{t.privacy.consentTitle}</h1>
       <form action={acceptTerms} className="card space-y-4">
         <p>{BETA ? t.privacy.consentIntroBeta : t.privacy.consentIntro}</p>
         <ConsentCheckboxes t={t.privacy} />

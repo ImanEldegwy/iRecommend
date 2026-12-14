@@ -11,7 +11,7 @@ export default async function ProvidersPage() {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <article className="card space-y-4">
-        <h1 className="text-2xl font-extrabold">🧰 {p.title}</h1>
+        <h1 className="text-2xl font-bold">{p.title}</h1>
         <p className="leading-relaxed">{p.intro}</p>
         <section className="space-y-1.5">
           <h2 className="font-bold">{p.howTitle}</h2>

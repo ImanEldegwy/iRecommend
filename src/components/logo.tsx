@@ -27,7 +27,7 @@ export function Logo({ name, size = 36, id }: { name: string; size?: number; id?
   return (
     <span className="inline-flex items-center gap-2">
       <LogoMark size={size} id={id} />
-      <span className="font-brand text-[1.45rem] font-extrabold leading-none tracking-tight text-foreground">{name}</span>
+      <span className="font-brand text-[1.45rem] font-bold leading-none tracking-tight text-foreground">{name}</span>
     </span>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MessageCircle, Phone } from "lucide-react";
 import { placeLabel } from "@/lib/places";
 import { notFound, redirect } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
@@ -132,45 +133,45 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
       {posted && (
         <p role="status" className="card border-accent bg-accent-soft font-semibold">
           ✓ {t.review.posted}
-          {shared > 0 && <span className="block text-sm">🔁 {t.share.done(shared)}</span>}
+          {shared > 0 && <span className="block text-sm">{t.share.done(shared)}</span>}
         </p>
       )}
       <section className="card space-y-3">
         <div>
-          <h1 className="text-2xl font-extrabold">{worker.name}</h1>
+          <h1 className="text-2xl font-bold">{worker.name}</h1>
           <p className="text-sm text-muted">
-            {workerTradeIds.map((tid: number) => `${tradeById.get(tid)?.icon ?? ""} ${tradeName(tradeById.get(tid), lang)}`).join(" · ")}
+            {workerTradeIds.map((tid: number) => tradeName(tradeById.get(tid), lang)).join(" · ")}
           </p>
           <p className="text-xs text-muted">
             {t.worker.addedOn(formatDate(worker.created_at, lang, true))}
             {(isLeader || worker.created_by === userId) && (
               <>
                 {" · "}
-                <Link href={`/workers/${id}/edit`} className="font-semibold text-accent underline">✎ {t.addWorker.edit}</Link>
+                <Link href={`/workers/${id}/edit`} className="font-semibold text-accent underline">{t.addWorker.edit}</Link>
               </>
             )}
           </p>
           {(isTop || trusted || s?.last_job_date) && (
             <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
-              {isTop && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-900">🏆 {t.worker.topIn(tradeName(selectedTrade, lang))}</span>}
-              {trusted && <span className="rounded-full bg-accent-soft px-2.5 py-1 text-accent">🛡️ {t.worker.trustedBy} {t.worker.reviewers(s.reviewer_count)}</span>}
-              {s?.last_job_date && <span className="rounded-full bg-background px-2.5 py-1 text-muted">🕒 {t.worker.lastUsed(formatDate(s.last_job_date, lang))}</span>}
+              {isTop && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-900">{t.worker.topIn(tradeName(selectedTrade, lang))}</span>}
+              {trusted && <span className="rounded-full bg-accent-soft px-2.5 py-1 text-accent">{t.worker.trustedBy} {t.worker.reviewers(s.reviewer_count)}</span>}
+              {s?.last_job_date && <span className="rounded-full bg-background px-2.5 py-1 text-muted">{t.worker.lastUsed(formatDate(s.last_job_date, lang))}</span>}
             </div>
           )}
           {(worker.grade_levels.length > 0 || worker.curricula.length > 0) && (
             <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
               {GRADE_LEVELS.filter((g) => worker.grade_levels.includes(g)).map((g) => (
-                <span key={g} className="rounded-full bg-sky-100 px-2.5 py-1 text-sky-900 dark:bg-sky-950 dark:text-sky-100">🎓 {t.levels.grade[g]}</span>
+                <span key={g} className="rounded-full bg-sky-100 px-2.5 py-1 text-sky-900 dark:bg-sky-950 dark:text-sky-100">{t.levels.grade[g]}</span>
               ))}
               {CURRICULA.filter((c) => worker.curricula.includes(c)).map((c) => (
-                <span key={c} className="rounded-full bg-violet-100 px-2.5 py-1 text-violet-900 dark:bg-violet-950 dark:text-violet-100">🏫 {t.levels.system[c]}</span>
+                <span key={c} className="rounded-full bg-violet-100 px-2.5 py-1 text-violet-900 dark:bg-violet-950 dark:text-violet-100">{t.levels.system[c]}</span>
               ))}
             </div>
           )}
           {groupNote?.group_note && (
             <figure className="mt-3 rounded-2xl border border-border bg-background p-3">
               <figcaption className="text-xs font-bold text-muted">
-                💬 {t.worker.groupSaid(groupNote.group_source ?? "")}
+                {t.worker.groupSaid(groupNote.group_source ?? "")}
               </figcaption>
               <blockquote className="mt-1 whitespace-pre-line text-sm leading-relaxed">{groupNote.group_note}</blockquote>
               {groupNote.creator?.full_name && (
@@ -180,7 +181,6 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
           )}
           {elsewhere && elsewhere.community_count > 0 && (
             <p className="mt-1 text-sm font-semibold text-muted">
-              🤝{" "}
               {elsewhere.overall != null && elsewhere.reviewer_count != null
                 ? t.worker.elsewhereStars(Number(elsewhere.overall).toFixed(1), elsewhere.reviewer_count)
                 : t.worker.elsewhereCount(elsewhere.community_count)}
@@ -189,12 +189,12 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
         </div>
         <div className="grid grid-cols-4 gap-2">
           <a href={`tel:${worker.phone}`} className={`${contactBase} border-accent bg-accent text-white hover:opacity-90 dark:text-black`}>
-            <span aria-hidden className="text-lg leading-none">📞</span>
+            <Phone aria-hidden className="h-5 w-5" strokeWidth={1.8} />
             <span>{t.worker.call}</span>
           </a>
           {isMobile(worker.phone) ? (
             <a href={whatsappLink(worker.phone)} target="_blank" rel="noopener noreferrer" className={contactBtn}>
-              <span aria-hidden className="text-lg leading-none">💬</span>
+              <MessageCircle aria-hidden className="h-5 w-5" strokeWidth={1.8} />
               <span>{t.worker.whatsapp}</span>
             </a>
           ) : (
@@ -216,7 +216,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               href={`/workers/${id}?trade=${tid}`}
               className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${tid === selected ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
             >
-              {tradeById.get(tid)?.icon} {tradeName(tradeById.get(tid), lang)}
+              {tradeName(tradeById.get(tid), lang)}
             </Link>
           ))}
         </div>
@@ -228,20 +228,20 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
             {rated ? (
               <>
                 <div className="text-center">
-                  <div className="text-5xl font-extrabold leading-none">{Number(s.overall).toFixed(1)}</div>
+                  <div className="text-5xl font-bold leading-none">{Number(s.overall).toFixed(1)}</div>
                   <div className="mt-1 text-lg tracking-tight" aria-label={`${Number(s.overall).toFixed(1)} / 5`}>
                     <span className="text-amber-300">{"★".repeat(Math.round(Number(s.overall)))}</span>
                     <span className="text-white/30">{"★".repeat(5 - Math.round(Number(s.overall)))}</span>
                   </div>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-2xl font-extrabold">{t.worker.verdict(Number(s.overall))}</p>
+                  <p className="text-2xl font-bold">{t.worker.verdict(Number(s.overall))}</p>
                   <p className="text-sm opacity-90">{t.worker.reviewers(s.reviewer_count)} · {t.worker.reviews(s.review_count)}</p>
                 </div>
               </>
             ) : (
               <div className="min-w-0 flex-1">
-                <p className="text-2xl font-extrabold">{t.worker.newWorker(s?.review_count ?? 0)}</p>
+                <p className="text-2xl font-bold">{t.worker.newWorker(s?.review_count ?? 0)}</p>
                 <p className="text-sm opacity-90">
                   {s && s.reviewer_count > 0 && `${t.worker.from} ${t.worker.reviewers(s.reviewer_count)} · `}
                   {t.worker.starsAfter}
@@ -254,7 +254,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
                   className="grid h-16 w-16 place-items-center rounded-full"
                   style={{ background: `conic-gradient(#fff ${s.hire_again_pct * 3.6}deg, rgb(255 255 255 / 0.25) 0)` }}
                 >
-                  <div className="grid h-12 w-12 place-items-center rounded-full bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] text-sm font-extrabold">
+                  <div className="grid h-12 w-12 place-items-center rounded-full bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] text-sm font-bold">
                     {s.hire_again_pct}%
                   </div>
                 </div>
@@ -276,16 +276,16 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
             <div className="flex flex-wrap gap-2 text-sm">
               {s?.price_level && (
                 <span className="rounded-full bg-background px-2.5 py-1">
-                  💵 {t.worker.priceLevel(t.price[s.price_level])}
+                  {t.worker.priceLevel(t.price[s.price_level])}
                 </span>
               )}
               {priceRange && (
                 <span className="rounded-full bg-background px-2.5 py-1">
-                  💰 {t.worker.priceRange(tradeName(selectedTrade, lang), formatNumber(priceRange.low, lang), formatNumber(priceRange.high, lang))}
+                  {t.worker.priceRange(tradeName(selectedTrade, lang), formatNumber(priceRange.low, lang), formatNumber(priceRange.high, lang))}
                 </span>
               )}
               {s?.typical_amount_egp != null && (
-                <span className="rounded-full bg-background px-2.5 py-1">🧾 {t.worker.typicalAmount(formatNumber(Number(s.typical_amount_egp), lang))}</span>
+                <span className="rounded-full bg-background px-2.5 py-1">{t.worker.typicalAmount(formatNumber(Number(s.typical_amount_egp), lang))}</span>
               )}
             </div>
           )}
@@ -298,11 +298,11 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               </blockquote>
               <p className="mt-1 text-xs text-muted">
                 — {highlight.author?.full_name.split(" ")[0]} · {formatDate(highlight.job_date, lang)} ·{" "}
-                {highlight.would_hire_again ? `👍 ${t.worker.wouldHireAgain}` : `👎 ${t.worker.wouldNotHireAgain}`}
+                {highlight.would_hire_again ? `${t.worker.wouldHireAgain}` : `${t.worker.wouldNotHireAgain}`}
               </p>
             </figure>
           )}
-          <Link href={`/workers/${id}/review?trade=${selected}`} className="btn w-full">✍️ {t.worker.writeReview}</Link>
+          <Link href={`/workers/${id}/review?trade=${selected}`} className="btn w-full">{t.worker.writeReview}</Link>
         </div>
       </section>
 
@@ -312,7 +312,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
           <h2 className="font-bold">{t.worker.reviewsTitle}</h2>
           {/* All photos of this trade, one small button: opens the full-screen viewer. */}
           {gallery.length > 0 && (
-            <PhotoGallery urls={gallery} labels={galleryLabels} variant="chip" text={`📸 ${t.worker.photos} (${gallery.length})`} />
+            <PhotoGallery urls={gallery} labels={galleryLabels} variant="chip" text={`${t.worker.photos} (${gallery.length})`} />
           )}
         </div>
         {reviews.length === 0 && <p className="card text-muted">{t.worker.noReviews}</p>}
@@ -324,7 +324,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               <header className="flex items-center gap-3">
                 <span
                   aria-hidden
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] font-extrabold text-white"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] font-bold text-white"
                 >
                   {first.slice(0, 1).toUpperCase()}
                 </span>
@@ -342,13 +342,13 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               </header>
               <div className="flex flex-wrap items-center gap-2">
                 <Stars value={r.rating_overall} size="text-lg" />
-                <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold">💵 {t.worker.priceLevel(t.price[r.price_level])}</span>
+                <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold">{t.worker.priceLevel(t.price[r.price_level])}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                     r.would_hire_again ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
                   }`}
                 >
-                  {r.would_hire_again ? `👍 ${t.worker.wouldHireAgain}` : `👎 ${t.worker.wouldNotHireAgain}`}
+                  {r.would_hire_again ? `${t.worker.wouldHireAgain}` : `${t.worker.wouldNotHireAgain}`}
                 </span>
               </div>
               <p className="whitespace-pre-line border-s-4 border-accent-soft ps-3 leading-relaxed" dir="auto">{r.description}</p>
@@ -356,7 +356,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
                 {/* Photos are already in the strip at the top; here just a small button to view this review's. */}
                 {urls.length > 0 && <PhotoGallery urls={urls} labels={galleryLabels} variant="chip" />}
                 {r.author_id === userId ? (
-                  r.helpful_count > 0 && <span className="text-xs font-semibold text-muted">👍 {t.worker.foundHelpful(r.helpful_count)}</span>
+                  r.helpful_count > 0 && <span className="text-xs font-semibold text-muted">{t.worker.foundHelpful(r.helpful_count)}</span>
                 ) : (
                   <HelpfulButton reviewId={r.id} workerId={id} count={r.helpful_count} voted={voted.has(r.id)} label={t.worker.helpful} />
                 )}

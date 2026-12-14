@@ -1,6 +1,7 @@
 "use client";
 
 import { ShareChoice, type ShareProps } from "@/components/share-choice";
+import { CalendarDays, HandHeart } from "lucide-react";
 import { useActionState, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
 import { FormError } from "@/components/form-error";
@@ -27,14 +28,14 @@ export function EventForm({ t, userId, phone, defaultKind, share }: { t: EventFo
   const chip = (active: boolean) =>
     `flex-1 cursor-pointer rounded-xl border px-3 py-2.5 text-center text-sm font-bold ${active ? "border-accent bg-accent-soft text-accent" : "border-border"}`;
   const section = (n: number, title: string) => (
-    <legend className="mb-3 flex items-center gap-2 text-lg font-extrabold">
+    <legend className="mb-3 flex items-center gap-2 text-lg font-bold">
       <span className="flex size-7 items-center justify-center rounded-full bg-accent text-sm text-white dark:text-black">{n}</span>
       {title}
     </legend>
   );
   const kinds = [
-    { k: "event" as const, icon: "🎪", label: t.kindEvent.replace(/^\S+\s/, "").replace(/\s*\(.*\)$/, ""), hint: t.kindEventHint },
-    { k: "campaign" as const, icon: "🤝", label: t.kindCampaign.replace(/^\S+\s/, ""), hint: t.kindCampaignHint },
+    { k: "event" as const, icon: CalendarDays, label: t.kindEvent.replace(/\s*\(.*\)$/, ""), hint: t.kindEventHint },
+    { k: "campaign" as const, icon: HandHeart, label: t.kindCampaign, hint: t.kindCampaignHint },
   ];
   let n = 0;
   return (
@@ -43,11 +44,11 @@ export function EventForm({ t, userId, phone, defaultKind, share }: { t: EventFo
         {section(++n, t.stepWhat)}
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.kind}>
-            {kinds.map(({ k, icon, label, hint }) => (
+            {kinds.map(({ k, icon: Icon, label, hint }) => (
               <label key={k} className={`cursor-pointer rounded-2xl border-2 p-3 text-center transition ${kind === k ? "border-accent bg-accent-soft" : "border-border hover:border-accent/50"}`}>
                 <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
-                <span aria-hidden className="block text-3xl">{icon}</span>
-                <span className={`mt-1 block font-extrabold ${kind === k ? "text-accent" : ""}`}>{label}</span>
+                <Icon aria-hidden className="mx-auto h-7 w-7 text-accent" strokeWidth={1.6} />
+                <span className={`mt-1 block font-bold ${kind === k ? "text-accent" : ""}`}>{label}</span>
                 <span className="block text-xs text-muted">{hint}</span>
               </label>
             ))}
@@ -140,12 +141,12 @@ export function EventForm({ t, userId, phone, defaultKind, share }: { t: EventFo
         {section(++n, t.stepContact)}
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="label" htmlFor="phone">💬 {t.phone}</label>
+            <label className="label" htmlFor="phone">{t.phone}</label>
             <input className="field" id="phone" name="phone" type="tel" defaultValue={phone} dir="ltr" />
             <p className="hint">{t.contactHint}</p>
           </div>
           <div>
-            <label className="label" htmlFor="link">🔗 {t.link}</label>
+            <label className="label" htmlFor="link">{t.link}</label>
             <input className="field" id="link" name="link" type="url" maxLength={500} dir="ltr" placeholder="https://" />
           </div>
         </div>

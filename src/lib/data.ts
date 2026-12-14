@@ -6,9 +6,6 @@ export type Trade = { id: number; slug: string; name_ar: string; name_en: string
 /** Groups for recommendations, in the order they are shown. Names are in the dictionary under `categories`. */
 export const CATEGORIES = ["home", "health", "teachers", "learning", "shops", "transport", "household", "beauty", "events"] as const;
 export type Category = (typeof CATEGORIES)[number];
-export const CATEGORY_ICON: Record<Category, string> = {
-  home: "🛠️", health: "🩺", teachers: "🧑‍🏫", learning: "🎨", shops: "🛒", transport: "🚗", household: "🧹", beauty: "💇", events: "🎉",
-};
 
 /** Grades and school systems a teacher covers (workers.grade_levels / workers.curricula). Names under `levels`. */
 export const GRADE_LEVELS = ["kg", "primary", "ks3", "igcse", "a_level"] as const;

@@ -20,11 +20,11 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/w
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <h1 className="text-2xl font-extrabold">{t.review.forWorker(worker.name)}</h1>
+      <h1 className="text-2xl font-bold">{t.review.forWorker(worker.name)}</h1>
       <ReviewForm
         workerId={worker.id}
         userId={userId}
-        trades={trades.map((tr) => ({ id: tr.id, category: tr.category ?? "home", label: `${tr.icon} ${tradeName(tr, lang)}` }))}
+        trades={trades.map((tr) => ({ id: tr.id, category: tr.category ?? "home", label: `$${tradeName(tr, lang)}` }))}
         defaultTrade={trades.some((tr) => tr.id === requested) ? requested : undefined}
         thisMonth={thisMonth}
         maxPhotos={MAX_PHOTOS}

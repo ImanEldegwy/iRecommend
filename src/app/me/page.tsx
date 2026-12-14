@@ -51,7 +51,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold">{t.me.title}</h1>
+      <h1 className="text-2xl font-bold">{t.me.title}</h1>
       <section className="card space-y-1">
         <p className="text-lg font-bold">{profile.full_name}</p>
         <p className="text-sm text-muted">{email}</p>
@@ -68,7 +68,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
       </section>
 
       <details id="details" className="card" open={Boolean(sp.saved || sp.error)}>
-        <summary className="cursor-pointer font-bold">✎ {t.me.editTitle}</summary>
+        <summary className="cursor-pointer font-bold">{t.me.editTitle}</summary>
         <form action={updateMyDetails} className="mt-3 space-y-3">
           <p className="text-sm text-muted">{t.me.editHint}</p>
           <div>
@@ -125,7 +125,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
 
       <section className="card space-y-3">
         <div>
-          <h2 className="font-bold">🔠 {t.me.textSize}</h2>
+          <h2 className="font-bold">{t.me.textSize}</h2>
           <p className="text-sm text-muted">{t.me.textSizeHint}</p>
         </div>
         <form action={setTextSize} className="grid grid-cols-3 gap-2">
@@ -139,7 +139,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
                 textSize === s.value ? "border-accent bg-accent-soft text-accent" : "border-border hover:bg-background"
               }`}
             >
-              <span aria-hidden className={`font-extrabold ${s.cls}`}>{lang === "ar" ? "أ" : "Aa"}</span>
+              <span aria-hidden className={`font-bold ${s.cls}`}>{lang === "ar" ? "أ" : "Aa"}</span>
               <span className="text-xs">{s.label}</span>
             </button>
           ))}
@@ -148,14 +148,14 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
 
       {stale.length > 0 && (
         <section className="card space-y-2 border-amber-300 bg-amber-50 text-amber-950">
-          <h2 className="font-bold">🕒 {t.me.stillGood}</h2>
+          <h2 className="font-bold">{t.me.stillGood}</h2>
           <p className="text-sm">{t.me.stillGoodHint}</p>
           <ul className="space-y-1.5">
             {stale.map((r) => (
               <li key={r.id}>
                 <Link href={`/workers/${r.worker_id}/review?trade=${r.trade_id}`} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold">
                   <span dir="auto">{r.worker?.name}</span>
-                  <span className="text-accent">✍️ {t.me.freshReview}</span>
+                  <span className="text-accent">{t.me.freshReview}</span>
                 </Link>
               </li>
             ))}

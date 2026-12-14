@@ -10,7 +10,7 @@ export default async function NewListingPage() {
   const m = t.market;
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <h1 className="text-2xl font-extrabold">{m.newTitle}</h1>
+      <h1 className="text-2xl font-bold">{m.newTitle}</h1>
       <ListingForm
         userId={userId}
         phone={profile?.phone ? displayPhone(profile.phone) : ""}

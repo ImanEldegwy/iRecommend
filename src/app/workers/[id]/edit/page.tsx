@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
-import { CATEGORIES, CATEGORY_ICON, getTrades, LEVEL_CATEGORIES, levelLabels, tradeName } from "@/lib/data";
+import { CATEGORIES, getTrades, LEVEL_CATEGORIES, levelLabels, tradeName } from "@/lib/data";
 import { displayPhone } from "@/lib/validation";
 import { EditWorkerForm } from "./edit-form";
 import { mergeWorker, setWorkerLink } from "./actions";
@@ -35,21 +35,21 @@ export default async function EditWorkerPage({ params }: PageProps<"/workers/[id
   return (
     <div className="mx-auto max-w-md space-y-4">
       <Link href={`/workers/${id}`} className="text-sm font-semibold text-accent">← {worker.name}</Link>
-      <h1 className="text-2xl font-extrabold">{a.editTitle}</h1>
+      <h1 className="text-2xl font-bold">{a.editTitle}</h1>
       <p className="text-sm text-muted">{a.editHint}</p>
       <EditWorkerForm
         t={a}
         worker={{ id, name: worker.name, phone: displayPhone(worker.phone), tradeIds, levels: worker.grade_levels, curricula: worker.curricula }}
         levels={teaches ? levelLabels(t) : undefined}
         groups={CATEGORIES.map((c) => ({
-          label: `${CATEGORY_ICON[c]} ${t.categories[c]}`,
-          trades: trades.filter((tr) => (tr.category ?? "home") === c).map((tr) => ({ id: tr.id, label: `${tr.icon} ${tradeName(tr, lang)}` })),
+          label: t.categories[c],
+          trades: trades.filter((tr) => (tr.category ?? "home") === c).map((tr) => ({ id: tr.id, label: `$${tradeName(tr, lang)}` })),
         })).filter((g) => g.trades.length > 0)}
       />
 
       {isLeader && (
         <form action={setWorkerLink} className="card space-y-3">
-          <h2 className="font-bold">🤝 {a.linkTitle}</h2>
+          <h2 className="font-bold">{a.linkTitle}</h2>
           <p className="text-sm">{worker.link_provider ? a.linked : a.keptApart}</p>
           <p className="text-sm text-muted">{a.linkHint}</p>
           <input type="hidden" name="id" value={id} />
@@ -60,7 +60,7 @@ export default async function EditWorkerPage({ params }: PageProps<"/workers/[id
 
       {isLeader && (others ?? []).length > 0 && (
         <form action={mergeWorker} className="card space-y-3 border-danger/30">
-          <h2 className="font-bold">🔗 {a.mergeTitle}</h2>
+          <h2 className="font-bold">{a.mergeTitle}</h2>
           <p className="text-sm text-muted">{a.mergeHint}</p>
           <input type="hidden" name="id" value={id} />
           <label className="label" htmlFor="into">{a.mergeInto}</label>

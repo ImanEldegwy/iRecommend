@@ -5,7 +5,8 @@ import { getActiveEvents, getEventCounts, getTopics, LISTING_FIELDS, signPhotos,
 import { ListingCard, priceLabel } from "./market/listing-card";
 import { NewsTicker, type TickerItem } from "@/components/news-ticker";
 import { eventBadges, whenLabel } from "./events/event-card";
-import { coverEmoji, coverGradient } from "@/lib/covers";
+import { CalendarDays, HandHeart, MapPin, MessageCircle, Plus } from "lucide-react";
+import { SectionGlyph, type SectionIcon } from "@/components/icons";
 
 type QuestionRow = {
   id: string;
@@ -20,16 +21,6 @@ type QuestionRow = {
 function daysAgoIso(days: number) {
   return new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
 }
-
-/** Soft colors for the topic chips. */
-const CHIP_TINTS = [
-  "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100",
-  "bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-100",
-  "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
-  "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100",
-  "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-100",
-  "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-100",
-];
 
 /** The community's home: what's happening and the main things people come to do. */
 export default async function HomePage() {
@@ -108,22 +99,21 @@ export default async function HomePage() {
     getEventCounts(supabase, happening.filter((e) => e.kind === "event").map((e) => e.id)),
   ]);
 
-  const actions = [
-    { href: "/events/new", icon: "🎪", label: t.home.short.event, tint: "from-rose-400 to-pink-500" },
-    { href: "/ask/new", icon: "💬", label: t.home.short.ask, tint: "from-sky-400 to-blue-500" },
-    { href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "from-amber-400 to-orange-500" },
-    { href: "/workers", icon: "⭐", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
-    { href: "/contacts", icon: "📞", label: t.contacts.short, tint: "from-red-400 to-rose-600" },
+  const actions: { href: string; icon: SectionIcon; label: string }[] = [
+    { href: "/events/new", icon: "events", label: t.home.short.event },
+    { href: "/ask/new", icon: "ask", label: t.home.short.ask },
+    { href: "/market/new", icon: "market", label: t.home.short.sell },
+    { href: "/workers", icon: "workers", label: t.home.short.find },
+    { href: "/contacts", icon: "contacts", label: t.contacts.short },
   ];
   const pulse = [
-    { n: members.count ?? 0, label: t.home.pulse.members, icon: "👥", href: "/neighbors" },
-    { n: upcoming.length, label: t.home.pulse.events, icon: "🎪", href: "/events" },
-    { n: listings.length, label: t.home.pulse.listings, icon: "🛍️", href: "/market" },
-    { n: weekQuestions.count ?? 0, label: t.home.pulse.questions, icon: "💬", href: "/ask" },
+    { n: members.count ?? 0, label: t.home.pulse.members, href: "/neighbors" },
+    { n: upcoming.length, label: t.home.pulse.events, href: "/events" },
+    { n: listings.length, label: t.home.pulse.listings, href: "/market" },
+    { n: weekQuestions.count ?? 0, label: t.home.pulse.questions, href: "/ask" },
   ];
   const hour = communityHour();
   const greet = hour < 12 ? t.home.greet.morning : hour < 17 ? t.home.greet.afternoon : t.home.greet.evening;
-  const greetIcon = hour >= 5 && hour < 12 ? "☀️" : hour < 17 && hour >= 12 ? "🌤️" : "🌙";
   const ticker = tickerItems({
     t,
     lang,
@@ -141,53 +131,41 @@ export default async function HomePage() {
     <div className="space-y-8">
       {openProviderRequests > 0 && (
         <Link href="/communities" className="card flex items-center gap-2 border-danger/40 font-semibold text-danger">
-          🧰 {t.communities.providerRequests(openProviderRequests)} →
+          {t.communities.providerRequests(openProviderRequests)} →
         </Link>
       )}
-      {/* Welcome banner with the community's pulse */}
-      <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-lg sm:p-7">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.14)_1px,transparent_1px)] [background-size:16px_16px]" />
-        <div aria-hidden className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-20 start-1/3 h-48 w-48 rounded-full bg-black/10 blur-2xl" />
-        <div className="relative">
-          <p className="text-sm font-semibold text-white/85">
-            <span aria-hidden>{greetIcon}</span> {greet}, {firstName} <span aria-hidden className="wave">👋</span>
-          </p>
-          <h1 className="mt-1 text-3xl font-extrabold leading-tight sm:text-4xl" dir="auto">{details?.name ?? community.name}</h1>
-          {details?.city && <p className="mt-0.5 text-sm text-white/85" dir="auto">📍 {details.city}</p>}
-          <p className="mt-2 line-clamp-2 max-w-xl whitespace-pre-line text-sm text-white/90" dir="auto">
-            {details?.description || t.home.welcome}
-          </p>
-          <ul className="mt-5 grid grid-cols-4 gap-2">
-            {pulse.map((p) => {
-              const inner = (
-                <>
-                  <span aria-hidden className="text-base leading-none">{p.icon}</span>
-                  <span className="text-xl font-extrabold leading-tight sm:text-2xl">{num(p.n)}</span>
-                  <span className="text-[11px] leading-tight text-white/85 sm:text-xs">{p.label}</span>
-                </>
-              );
-              const cls = "flex h-full flex-col items-center gap-0.5 rounded-2xl bg-white/15 px-1 py-2.5 text-center backdrop-blur-sm transition";
-              return (
-                <li key={p.label}>
-                  {p.href ? <Link href={p.href} className={`${cls} hover:bg-white/25`}>{inner}</Link> : <div className={cls}>{inner}</div>}
-                </li>
-              );
-            })}
-          </ul>
-          {pending > 0 && (
-            <Link href="/admin" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-accent shadow-sm">
-              🛡️ {t.home.waiting(pending)}
-            </Link>
+      {/* Community heading and its numbers */}
+      <section className="space-y-4">
+        <div>
+          <p className="text-sm text-muted">{greet}, {firstName}</p>
+          <h1 className="mt-0.5 text-2xl font-bold leading-tight sm:text-3xl" dir="auto">{details?.name ?? community.name}</h1>
+          {details?.city && <p className="text-sm text-muted" dir="auto">{details.city}</p>}
+          {details?.description && (
+            <p className="mt-2 line-clamp-2 max-w-xl whitespace-pre-line text-sm text-foreground/80" dir="auto">{details.description}</p>
           )}
         </div>
+        <ul className="grid grid-cols-4 divide-x divide-border overflow-hidden rounded-xl border border-border bg-surface rtl:divide-x-reverse">
+          {pulse.map((p) => (
+            <li key={p.label}>
+              <Link href={p.href} className="flex h-full flex-col px-2 py-3 text-center transition hover:bg-background sm:px-4 sm:text-start">
+                <span className="text-xl font-bold tabular-nums leading-tight sm:text-2xl">{num(p.n)}</span>
+                <span className="text-[11px] leading-tight text-muted sm:text-xs">{p.label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {pending > 0 && (
+          <Link href="/admin" className="flex items-center justify-between gap-2 rounded-xl border border-accent/40 bg-accent-soft px-4 py-2.5 text-sm font-semibold text-accent">
+            {t.home.waiting(pending)}
+            <span aria-hidden className="rtl:rotate-180">→</span>
+          </Link>
+        )}
       </section>
 
       <NewsTicker items={ticker} label={t.home.ticker} />
 
       {notice && (
         <Link href="/contacts" className="card flex items-start gap-2 border-amber-300 bg-amber-50 text-sm dark:border-amber-800 dark:bg-amber-950/40">
-          <span aria-hidden>📢</span>
           <span className="min-w-0">
             <span className="font-bold">{t.contacts.notices}: </span>
             <span className="line-clamp-2 whitespace-pre-line" dir="auto">{notice.body}</span>
@@ -196,35 +174,33 @@ export default async function HomePage() {
       )}
       {flaggedNumbers > 0 && (
         <Link href="/contacts" className="card flex items-center gap-2 border-danger/40 text-sm font-semibold text-danger">
-          ⚠️ {t.contacts.flagsTotal(flaggedNumbers)} →
+          {t.contacts.flagsTotal(flaggedNumbers)} →
         </Link>
       )}
 
       {/* Shortcuts */}
-      <nav aria-label={t.home.actions} className="grid grid-cols-5 gap-2 sm:gap-4">
+      <nav aria-label={t.home.actions} className="grid grid-cols-5 gap-2">
         {actions.map((a) => (
-          <Link key={a.href} href={a.href} className="group flex flex-col items-center gap-1.5 text-center">
-            <span
-              aria-hidden
-              className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-xl shadow-md ring-4 ring-surface transition group-hover:-translate-y-0.5 group-hover:shadow-lg sm:h-16 sm:w-16 ${a.tint}`}
-            >
-              {a.icon}
-            </span>
-            <span className="text-xs font-semibold sm:text-sm">{a.label}</span>
+          <Link
+            key={a.href}
+            href={a.href}
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-surface px-1 py-3 text-center transition hover:border-accent"
+          >
+            <SectionGlyph name={a.icon} className="h-5 w-5 text-accent" />
+            <span className="text-xs font-medium leading-tight sm:text-sm">{a.label}</span>
           </Link>
         ))}
       </nav>
 
       {/* Events and campaigns */}
       <section className="space-y-3">
-        <SectionHeader title={`🎪 ${t.home.happening}`} href="/events" more={t.home.seeAll} />
+        <SectionHeader title={`${t.home.happening}`} href="/events" more={t.home.seeAll} />
         {happening.length === 0 ? (
           <div className="card relative overflow-hidden border-dashed">
-            <div aria-hidden className="pointer-events-none absolute -end-6 -top-6 text-7xl opacity-20">🎉</div>
             <p className="relative max-w-md text-sm text-muted">{t.home.noEvents}</p>
             <div className="relative mt-3 flex flex-wrap gap-2">
-              <Link href="/events/new" className="btn px-3 py-1.5 text-sm">＋ {t.home.postEvent}</Link>
-              <Link href="/events/new?kind=campaign" className="btn-ghost px-3 py-1.5 text-sm">🤝 {t.home.startCampaign}</Link>
+              <Link href="/events/new" className="btn px-3 py-1.5 text-sm"><Plus aria-hidden className="h-4 w-4" /> {t.home.postEvent}</Link>
+              <Link href="/events/new?kind=campaign" className="btn-ghost px-3 py-1.5 text-sm">{t.home.startCampaign}</Link>
             </div>
           </div>
         ) : (
@@ -240,7 +216,7 @@ export default async function HomePage() {
 
       {/* Marketplace */}
       <section className="space-y-3">
-        <SectionHeader title={`🛍️ ${t.home.latestListings}`} href="/market" more={t.home.seeAll} />
+        <SectionHeader title={`${t.home.latestListings}`} href="/market" more={t.home.seeAll} />
         {listings.length === 0 ? (
           <EmptyCard text={t.home.noListings} href="/market/new" action={t.home.sell} />
         ) : (
@@ -256,16 +232,15 @@ export default async function HomePage() {
 
       {/* Questions, with topics to start from */}
       <section className="space-y-3">
-        <SectionHeader title={`💬 ${t.home.asking}`} href="/ask" more={t.home.seeAll} />
+        <SectionHeader title={`${t.home.asking}`} href="/ask" more={t.home.seeAll} />
         {topics.length > 0 && (
           <ul aria-label={t.home.topics} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-            {topics.map((tp, i) => (
+            {topics.map((tp) => (
               <li key={tp.id} className="shrink-0">
                 <Link
                   href={`/ask?topic=${tp.slug}`}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition hover:opacity-80 ${CHIP_TINTS[i % CHIP_TINTS.length]}`}
+                  className="inline-flex items-center rounded-lg border border-border bg-surface px-3 py-1.5 text-sm transition hover:border-accent hover:text-accent"
                 >
-                  <span aria-hidden>{tp.icon}</span>
                   {tradeName(tp, lang)}
                 </Link>
               </li>
@@ -273,8 +248,8 @@ export default async function HomePage() {
           </ul>
         )}
         {waiting > 0 && (
-          <Link href="/ask?filter=open" className="card flex items-center justify-between gap-3 border-accent bg-accent-soft font-semibold transition hover:opacity-90">
-            <span>⏳ {t.ask.waiting(waiting)}</span>
+          <Link href="/ask?filter=open" className="card flex items-center justify-between gap-3 border-accent/40 bg-accent-soft text-sm font-semibold transition hover:opacity-90">
+            <span>{t.ask.waiting(waiting)}</span>
             <span className="shrink-0 text-accent">{t.ask.waitingCta}</span>
           </Link>
         )}
@@ -286,18 +261,15 @@ export default async function HomePage() {
               const count = q.answers[0]?.count ?? 0;
               return (
                 <li key={q.id}>
-                  <Link href={`/ask/${q.id}`} className="flex items-center gap-3 p-4 transition hover:bg-background">
-                    <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-lg">
-                      {q.topic?.icon ?? "💬"}
-                    </span>
+                  <Link href={`/ask/${q.id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-background">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold" dir="auto">{q.title}</span>
                       <span className="block text-xs text-muted">
                         {q.author?.full_name.split(" ")[0]} · {formatDate(q.last_activity_at, lang, true)}
                       </span>
                     </span>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${count ? "bg-accent text-white dark:text-black" : "bg-background text-muted"}`}>
-                      💬 {count}
+                    <span className={`flex shrink-0 items-center gap-1 text-xs tabular-nums ${count ? "font-semibold text-accent" : "text-muted"}`}>
+                      <MessageCircle aria-hidden className="h-3.5 w-3.5" /> {count}
                     </span>
                   </Link>
                 </li>
@@ -324,65 +296,62 @@ function tickerItems(p: {
   const { t, lang } = p;
   const lanes: TickerItem[][] = [
     p.events.map(({ e, going }) => ({
-      icon: "🎪",
       text: t.home.tickerEvent(e.title, [whenLabel(e, t, lang), going ? t.events.goingCount(going) : ""].filter(Boolean).join(" · ")),
       href: `/events/${e.id}`,
     })),
-    p.listings.map((l) => ({ icon: "🛍️", text: t.home.tickerSale(l.title, priceLabel(l.price_egp, t, lang)), href: `/market/${l.id}` })),
+    p.listings.map((l) => ({ text: t.home.tickerSale(l.title, priceLabel(l.price_egp, t, lang)), href: `/market/${l.id}` })),
     p.questions.map((q) => ({
-      icon: q.topic?.icon ?? "💬",
       text: t.home.tickerAsks(q.author?.full_name.split(" ")[0] ?? "", q.title),
       href: `/ask/${q.id}`,
     })),
-    p.campaigns.map((e) => ({ icon: "🤝", text: t.home.tickerCampaign(e.title), href: `/events/${e.id}` })),
+    p.campaigns.map((e) => ({ text: t.home.tickerCampaign(e.title), href: `/events/${e.id}` })),
   ];
-  const items: TickerItem[] = p.newMembers > 0 ? [{ icon: "👋", text: t.home.tickerNeighbors(p.newMembers), href: "/neighbors" }] : [];
+  const items: TickerItem[] = p.newMembers > 0 ? [{ text: t.home.tickerNeighbors(p.newMembers), href: "/neighbors" }] : [];
   // Take one from each lane in turn so the strip doesn't show three listings in a row.
   for (let i = 0; lanes.some((l) => i < l.length); i++) {
     for (const lane of lanes) if (lane[i]) items.push(lane[i]);
   }
-  if (items.length < 2) items.unshift({ icon: "🏡", text: t.home.tickerWelcome(p.communityName) });
+  if (items.length < 2) items.unshift({ text: t.home.tickerWelcome(p.communityName) });
   return items;
 }
 
-/** A picture-first card for the events carousel: cover photo (or a colorful cover), date badge, title, when and where. */
+/** A card for the events row: cover photo (or a plain panel), date, title, when and where. */
 function EventTile({ event, photo, going, t, lang }: { event: CommunityEvent; photo?: string; going?: number; t: Dict; lang: Lang }) {
   const badges = eventBadges(event, going, t, lang);
   const parts = event.kind === "event" && event.starts_at ? dateParts(event.starts_at, lang) : null;
+  const Fallback = event.kind === "campaign" ? HandHeart : CalendarDays;
   return (
-    <Link href={`/events/${event.id}`} className="card group flex h-full flex-col overflow-hidden p-0 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className={`relative h-32 bg-gradient-to-br ${coverGradient(event.id)}`}>
+    <Link href={`/events/${event.id}`} className="card group flex h-full flex-col overflow-hidden p-0 transition hover:border-accent">
+      <div className="relative h-28 border-b border-border bg-background">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" className="h-full w-full object-cover transition group-hover:scale-105" />
+          <img src={photo} alt="" className="h-full w-full object-cover" />
         ) : (
-          <span aria-hidden className="absolute inset-0 flex items-center justify-center text-5xl drop-shadow">
-            {coverEmoji(event.title, event.kind === "campaign" ? "🤝" : "🎪")}
+          <span aria-hidden className="absolute inset-0 flex items-center justify-center text-muted/60">
+            <Fallback className="h-10 w-10" strokeWidth={1.4} />
           </span>
         )}
         {parts ? (
-          <span className="absolute start-2 top-2 flex min-w-12 flex-col items-center rounded-xl bg-white px-2 py-1 text-center text-stone-900 shadow">
-            <span className="text-[10px] font-bold uppercase text-accent">{parts.weekday}</span>
-            <span className="text-lg font-extrabold leading-none">{parts.day}</span>
-            <span className="text-[10px] font-bold">{parts.month}</span>
+          <span className="absolute start-2 top-2 flex min-w-11 flex-col items-center rounded-md bg-surface px-2 py-1 text-center text-foreground">
+            <span className="text-[10px] font-semibold uppercase text-accent">{parts.weekday}</span>
+            <span className="text-lg font-bold leading-none">{parts.day}</span>
+            <span className="text-[10px] font-medium text-muted">{parts.month}</span>
           </span>
         ) : (
-          <span className="absolute start-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-stone-900 shadow">
-            🤝 {t.home.campaignTag}
+          <span className="absolute start-2 top-2 rounded-md bg-surface px-2 py-1 text-xs font-semibold text-foreground">
+            {t.home.campaignTag}
           </span>
         )}
       </div>
       <div className="flex-1 space-y-0.5 p-3">
-        <p className="line-clamp-2 font-bold leading-snug" dir="auto">{event.title}</p>
+        <p className="line-clamp-2 font-semibold leading-snug" dir="auto">{event.title}</p>
         <p className="truncate text-xs text-muted">{whenLabel(event, t, lang)}</p>
-        {event.location && <p className="truncate text-xs text-muted" dir="auto">📍 {event.location}</p>}
-        {badges.length > 0 && (
-          <div className="flex flex-wrap gap-1 pt-1">
-            {badges.map((b) => (
-              <span key={b} className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">{b}</span>
-            ))}
-          </div>
+        {event.location && (
+          <p className="flex items-center gap-1 truncate text-xs text-muted" dir="auto">
+            <MapPin aria-hidden className="h-3 w-3 shrink-0" /> {event.location}
+          </p>
         )}
+        {badges.length > 0 && <p className="pt-1 text-xs font-medium text-accent">{badges.join(" · ")}</p>}
       </div>
     </Link>
   );
@@ -391,8 +360,8 @@ function EventTile({ event, photo, going, t, lang }: { event: CommunityEvent; ph
 function SectionHeader({ title, href, more }: { title: string; href: string; more: string }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <h2 className="text-lg font-extrabold">{title}</h2>
-      <Link href={href} className="shrink-0 rounded-full px-3 py-1 text-sm font-semibold text-accent hover:bg-accent-soft">
+      <h2 className="text-lg font-bold">{title}</h2>
+      <Link href={href} className="shrink-0 text-sm font-medium text-accent hover:underline">
         {more}
       </Link>
     </div>
@@ -403,7 +372,7 @@ function EmptyCard({ text, href, action }: { text: string; href: string; action:
   return (
     <div className="card flex flex-wrap items-center justify-between gap-3 border-dashed">
       <p className="text-sm text-muted">{text}</p>
-      <Link href={href} className="btn-ghost px-3 py-1.5 text-sm">＋ {action}</Link>
+      <Link href={href} className="btn-ghost px-3 py-1.5 text-sm"><Plus aria-hidden className="h-4 w-4" /> {action}</Link>
     </div>
   );
 }

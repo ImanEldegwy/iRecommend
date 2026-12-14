@@ -4,7 +4,7 @@ import { formatDate, getDict } from "@/lib/i18n";
 import { displayPhone, isMobile, whatsappLink } from "@/lib/validation";
 import { ContactForm, type ContactFormLabels } from "./contact-form";
 import { clearFlags, flagContact, removeContact, removeNotice } from "./actions";
-import { NATIONAL, SECTION_ICONS, SECTION_WORDS, sectionsFor, type Section } from "./sections";
+import { NATIONAL, SECTION_WORDS, sectionsFor, type Section } from "./sections";
 import { ContactSearch } from "./contact-search";
 import { NoticeForm } from "./notice-form";
 import { SaveOffline } from "./save-offline";
@@ -68,7 +68,7 @@ export default async function ContactsPage() {
     if (c.pinned || c.section === "emergency") continue;
     bySection.set(c.section, [...(bySection.get(c.section) ?? []), c]);
   }
-  const sectionOptions = order.map((s) => ({ value: s, label: `${SECTION_ICONS[s]} ${tc.sections[s]}` }));
+  const sectionOptions = order.map((s) => ({ value: s, label: tc.sections[s] }));
   const labels: ContactFormLabels = {
     fSection: tc.fSection, fName: tc.fName, fNamePlaceholder: tc.fNamePlaceholder, fPhone: tc.fPhone, fPhoneHint: tc.fPhoneHint,
     fNote: tc.fNote, fNotePlaceholder: tc.fNotePlaceholder, fHours: tc.fHours, fHoursPlaceholder: tc.fHoursPlaceholder,
@@ -83,12 +83,12 @@ export default async function ContactsPage() {
           <p className="font-bold" dir="auto">{c.name}</p>
           <p className="text-sm text-muted" dir="ltr">{showPhone(c.phone)}</p>
           {c.note && <p className="mt-0.5 text-sm" dir="auto">{c.note}</p>}
-          {c.hours && <p className="mt-0.5 text-xs text-muted" dir="auto">🕘 {tc.hours}: {c.hours}</p>}
+          {c.hours && <p className="mt-0.5 text-xs text-muted" dir="auto">{tc.hours}: {c.hours}</p>}
           <p className="mt-0.5 text-xs text-muted">{tc.updated(formatDate(c.updated_at, lang, true))}</p>
           {isLeader && flagCount.has(c.id) && (
             <form action={clearFlags} className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-danger">
               <input type="hidden" name="id" value={c.id} />
-              ⚠️ {tc.flags(flagCount.get(c.id) ?? 0)}
+              {tc.flags(flagCount.get(c.id) ?? 0)}
               <button className="rounded-full border border-border px-2 py-0.5 text-muted hover:bg-background">{tc.flagsOk}</button>
             </form>
           )}
@@ -98,24 +98,24 @@ export default async function ContactsPage() {
             ) : (
               <form action={flagContact} className="mt-1">
                 <input type="hidden" name="id" value={c.id} />
-                <button className="text-xs font-semibold text-muted underline-offset-2 hover:underline">⚠️ {tc.flag}</button>
+                <button className="text-xs font-semibold text-muted underline-offset-2 hover:underline">{tc.flag}</button>
               </form>
             ))}
         </div>
         <div className="flex shrink-0 gap-2">
-          <a href={`tel:${c.phone}`} className={`${btn} border-accent bg-accent text-white hover:opacity-90 dark:text-black`}>📞 {tc.call}</a>
+          <a href={`tel:${c.phone}`} className={`${btn} border-accent bg-accent text-white hover:opacity-90 dark:text-black`}>{tc.call}</a>
           {isMobile(c.phone) && (
-            <a href={whatsappLink(c.phone)} target="_blank" rel="noopener noreferrer" className={`${btn} border-border hover:bg-background`}>💬 {tc.whatsapp}</a>
+            <a href={whatsappLink(c.phone)} target="_blank" rel="noopener noreferrer" className={`${btn} border-border hover:bg-background`}>{tc.whatsapp}</a>
           )}
         </div>
       </div>
       {isLeader && (
         <div className="mt-2 flex flex-wrap gap-3 text-sm">
           <details className="w-full">
-            <summary className="cursor-pointer font-semibold text-accent">✏️ {tc.edit}</summary>
+            <summary className="cursor-pointer font-semibold text-accent">{tc.edit}</summary>
             <ContactForm sections={sectionOptions} labels={labels} initial={c} />
             <details className="mt-3">
-              <summary className="cursor-pointer font-semibold text-danger">🗑️ {tc.remove}</summary>
+              <summary className="cursor-pointer font-semibold text-danger">{tc.remove}</summary>
               <form action={removeContact} className="mt-2 flex items-center gap-2">
                 <input type="hidden" name="id" value={c.id} />
                 <span>{tc.removeConfirm}</span>
@@ -131,18 +131,18 @@ export default async function ContactsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <Link href="/" className="text-sm font-semibold text-accent hover:underline">› {tc.back}</Link>
-      <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-lg">
-        <h1 className="text-2xl font-extrabold">📞 {tc.title}</h1>
+      <section className="relative overflow-hidden rounded-xl bg-[var(--hero-from)] p-5 text-white">
+        <h1 className="text-2xl font-bold">{tc.title}</h1>
         <p className="mt-1 text-sm text-white/90">{tc.intro}</p>
-        <p className="mt-2 text-xs text-white/80">📶 {tc.offline}</p>
+        <p className="mt-2 text-xs text-white/80">{tc.offline}</p>
       </section>
       <SaveOffline />
 
-      {isLeader && flaggedTotal > 0 && <p className="card border-danger/40 text-sm font-semibold text-danger">⚠️ {tc.flagsTotal(flaggedTotal)}</p>}
+      {isLeader && flaggedTotal > 0 && <p className="card border-danger/40 text-sm font-semibold text-danger">{tc.flagsTotal(flaggedTotal)}</p>}
 
       {(notices.length > 0 || isLeader) && (
         <section className="card border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40" aria-labelledby="notices">
-          <h2 id="notices" className="text-lg font-extrabold">📢 {tc.notices}</h2>
+          <h2 id="notices" className="text-lg font-bold">{tc.notices}</h2>
           {notices.length > 0 && (
             <ul className="mt-2 space-y-2">
               {notices.map((n) => {
@@ -156,7 +156,7 @@ export default async function ContactsPage() {
                       {isLeader && (
                         <form action={removeNotice} className="ms-auto">
                           <input type="hidden" name="id" value={n.id} />
-                          <button className="font-semibold text-danger hover:underline">🗑️ {tc.remove}</button>
+                          <button className="font-semibold text-danger hover:underline">{tc.remove}</button>
                         </form>
                       )}
                     </div>
@@ -167,7 +167,7 @@ export default async function ContactsPage() {
           )}
           {isLeader && (
             <details className="mt-3">
-              <summary className="cursor-pointer text-sm font-bold text-accent">＋ {tc.addNotice}</summary>
+              <summary className="cursor-pointer text-sm font-bold text-accent">{tc.addNotice}</summary>
               <NoticeForm labels={{ noticeBody: tc.noticeBody, noticePlaceholder: tc.noticePlaceholder, noticeEnds: tc.noticeEnds, noticePost: tc.noticePost }} />
             </details>
           )}
@@ -178,15 +178,14 @@ export default async function ContactsPage() {
 
       {/* Emergency first: the community's own emergency and pinned numbers, then the national ones. */}
       <section className="card border-danger/40 bg-danger/5" aria-labelledby="emergency" data-block>
-        <h2 id="emergency" className="text-lg font-extrabold text-danger">🚨 {tc.emergency}</h2>
+        <h2 id="emergency" className="text-lg font-bold text-danger">{tc.emergency}</h2>
         {top.length > 0 && <ul className="mt-3 divide-y divide-border">{top.map(card)}</ul>}
         <h3 className="mt-4 text-sm font-bold text-muted">{tc.national}</h3>
         <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
           {NATIONAL.map((n) => (
             <li key={n.key} data-search={`${tc.nationalList[n.key]} ${n.phone} ${SECTION_WORDS.emergency}`}>
-              <a href={`tel:${n.phone}`} className="flex h-full flex-col items-center gap-0.5 rounded-2xl bg-surface px-1 py-2 text-center shadow-sm hover:shadow">
-                <span aria-hidden className="text-xl">{n.icon}</span>
-                <span className="text-lg font-extrabold text-danger">{n.phone}</span>
+              <a href={`tel:${n.phone}`} className="flex h-full flex-col items-center gap-0.5 rounded-lg border border-border bg-surface px-1 py-2 text-center hover:border-danger">
+                <span className="text-lg font-bold text-danger">{n.phone}</span>
                 <span className="text-[11px] leading-tight text-muted">{tc.nationalList[n.key]}</span>
               </a>
             </li>
@@ -197,7 +196,7 @@ export default async function ContactsPage() {
       {isLeader && (
         <section className="card border-dashed">
           <details>
-            <summary className="cursor-pointer font-bold text-accent">＋ {tc.add}</summary>
+            <summary className="cursor-pointer font-bold text-accent">{tc.add}</summary>
             <p className="hint mt-1">{tc.leaderHint}</p>
             <ContactForm sections={sectionOptions} labels={labels} initial={{ section: order[1] ?? "other", name: "", phone: "", note: null, hours: null, pinned: false }} />
           </details>
@@ -214,7 +213,7 @@ export default async function ContactsPage() {
           if (list.length === 0) return null;
           return (
             <section key={s} className="card" data-block>
-              <h2 className="mb-3 text-lg font-extrabold">{SECTION_ICONS[s]} {tc.sections[s]}</h2>
+              <h2 className="mb-3 text-lg font-bold">{tc.sections[s]}</h2>
               <ul className="divide-y divide-border">{list.map(card)}</ul>
             </section>
           );

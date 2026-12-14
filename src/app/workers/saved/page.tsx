@@ -28,7 +28,7 @@ export default async function SavedPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold">★ {t.search.myList}</h1>
+        <h1 className="text-2xl font-bold">★ {t.search.myList}</h1>
         <Link href="/workers" className="btn-ghost px-3 py-2 text-sm">{t.search.title}</Link>
       </div>
       {rows.length === 0 ? (
@@ -42,14 +42,14 @@ export default async function SavedPage() {
               <li key={w.worker_id} className="card flex items-center justify-between gap-3">
                 <Link href={`/workers/${w.worker_id}?trade=${w.trade_id}`} className="min-w-0">
                   <p className="truncate text-lg font-bold">{w.worker_name}</p>
-                  <p className="text-sm text-muted">{tr?.icon} {tradeName(tr, lang)}</p>
+                  <p className="text-sm text-muted">{tradeName(tr, lang)}</p>
                   {rated && (
                     <p className="mt-1 flex items-center gap-2 text-sm">
                       <Stars value={Number(w.overall)} /> <span className="font-bold">{Number(w.overall).toFixed(1)}</span>
                     </p>
                   )}
                 </Link>
-                <a href={`tel:${w.worker_phone}`} className="btn shrink-0 px-3 text-sm" dir="ltr">📞 {displayPhone(w.worker_phone)}</a>
+                <a href={`tel:${w.worker_phone}`} className="btn shrink-0 px-3 text-sm" dir="ltr">{displayPhone(w.worker_phone)}</a>
               </li>
             );
           })}

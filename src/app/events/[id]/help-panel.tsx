@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { HandHeart } from "lucide-react";
 import { FormError } from "@/components/form-error";
 import { helpCampaign } from "../actions";
 
@@ -22,9 +23,9 @@ export function HelpPanel({ eventId, mine, over, t }: {
     return (
       <section className="card space-y-3 border-accent bg-accent-soft/40">
         <div className="flex items-center gap-3">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-2xl">🙌</span>
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-white dark:text-black"><HandHeart className="h-5 w-5" /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-lg font-extrabold">{t.youHelp}</span>
+            <span className="block text-lg font-bold">{t.youHelp}</span>
             {mine.note && <span className="block text-sm text-muted" dir="auto">“{mine.note}”</span>}
           </span>
         </div>
@@ -44,7 +45,7 @@ export function HelpPanel({ eventId, mine, over, t }: {
   return (
     <section className="card space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-lg font-extrabold">{t.title}</p>
+        <p className="text-lg font-bold">{t.title}</p>
         <span className="text-xs font-bold text-accent">{t.count}</span>
       </div>
       <form action={action} className="space-y-3" onSubmit={() => setEditing(false)}>

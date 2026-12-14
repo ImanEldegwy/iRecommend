@@ -5,7 +5,7 @@ import { deleteAccount } from "@/app/communities/actions";
 export function DeleteAccount({ t }: { t: Dict }) {
   return (
     <details className="card border-danger/40">
-      <summary className="cursor-pointer font-bold text-danger">🗑️ {t.privacy.deleteTitle}</summary>
+      <summary className="cursor-pointer font-bold text-danger">{t.privacy.deleteTitle}</summary>
       <form action={deleteAccount} className="mt-3 space-y-3">
         <p className="text-sm">{t.privacy.deleteHint}</p>
         <label className="flex items-start gap-2 text-sm">

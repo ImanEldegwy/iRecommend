@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MessageCircle } from "lucide-react";
 import { setTicketCheckedIn, setTicketPaid } from "../../actions";
 import { whatsappLink } from "@/lib/validation";
 
@@ -24,7 +25,7 @@ export function TicketList({ eventId, rows, priced, campaign = false, t }: { eve
   return (
     <section className="space-y-3">
       <input
-        type="search" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={`🔎 ${t.search}`}
+        type="search" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={`${t.search}`}
         className="field" autoComplete="off" autoCapitalize="characters" aria-label={t.search}
       />
       {shown.length === 0 && <p className="card text-center text-muted">{t.noMatch}</p>}
@@ -35,7 +36,7 @@ export function TicketList({ eventId, rows, priced, campaign = false, t }: { eve
               {r.code && (
                 <span className="flex shrink-0 flex-col items-center rounded-xl border-2 border-dashed border-accent px-2.5 py-1">
                   <span className="text-[10px] font-bold text-muted">{t.ticketCode}</span>
-                  <span className="font-mono text-lg font-extrabold tracking-widest" dir="ltr">{r.code}</span>
+                  <span className="font-mono text-lg font-bold tracking-widest" dir="ltr">{r.code}</span>
                 </span>
               )}
               <span className="min-w-0 flex-1">
@@ -47,7 +48,7 @@ export function TicketList({ eventId, rows, priced, campaign = false, t }: { eve
                 <a
                   href={whatsappLink(r.phone)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"
                   className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-base text-white"
-                >💬</a>
+                ><MessageCircle aria-hidden className="h-4 w-4" /></a>
               )}
             </div>
             {!campaign && <div className={`grid gap-2 ${priced ? "grid-cols-2" : "grid-cols-1"}`}>
@@ -57,7 +58,7 @@ export function TicketList({ eventId, rows, priced, campaign = false, t }: { eve
                   <input type="hidden" name="user_id" value={r.userId} />
                   <input type="hidden" name="paid" value={r.paid ? "0" : "1"} />
                   <button className={`w-full rounded-full px-3 py-2 text-sm font-bold ${r.paid ? "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100" : "border border-border bg-surface"}`}>
-                    {r.paid ? t.paid : `💵 ${t.markPaid}`}
+                    {r.paid ? t.paid : `${t.markPaid}`}
                   </button>
                 </form>
               )}
@@ -66,7 +67,7 @@ export function TicketList({ eventId, rows, priced, campaign = false, t }: { eve
                 <input type="hidden" name="user_id" value={r.userId} />
                 <input type="hidden" name="in" value={r.checkedIn ? "0" : "1"} />
                 <button className={`w-full rounded-full px-3 py-2 text-sm font-bold ${r.checkedIn ? "bg-accent text-white dark:text-black" : "border border-accent bg-surface text-accent"}`}>
-                  {r.checkedIn ? t.checkedIn : `🚪 ${t.checkIn}`}
+                  {r.checkedIn ? t.checkedIn : `${t.checkIn}`}
                 </button>
               </form>
             </div>}

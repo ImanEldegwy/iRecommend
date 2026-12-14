@@ -18,7 +18,7 @@ export function PhotoGallery({
   urls: string[];
   labels: GalleryLabels;
   variant?: "strip" | "chip";
-  /** Chip text; defaults to "📷 N". */
+  /** Chip text; defaults to "N". */
   text?: string;
 }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -58,7 +58,7 @@ export function PhotoGallery({
         aria-label={labels.open}
         className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface px-3 text-xs font-semibold text-muted hover:bg-background hover:text-foreground"
       >
-        {text ?? `📷 ${n}`}
+        {text ?? `${n}`}
       </button>
     ) : (
       <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1">
@@ -68,7 +68,7 @@ export function PhotoGallery({
             type="button"
             onClick={() => setOpen(i)}
             aria-label={`${labels.open}: ${photoOf(i + 1)}`}
-            className="group relative h-32 w-32 shrink-0 snap-start overflow-hidden rounded-2xl bg-background shadow-sm"
+            className="group relative h-32 w-32 shrink-0 snap-start overflow-hidden rounded-2xl bg-background"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={url} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />

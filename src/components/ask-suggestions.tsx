@@ -22,18 +22,16 @@ export function AskSuggestions({ s, t, newTab = false }: { s: Suggestions; t: Su
 
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 shadow-sm dark:border-amber-900/60 dark:from-amber-950/40 dark:to-orange-950/30"
+      className="overflow-hidden rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30"
       aria-label={title}
       title={t.note}
     >
-      <h2 className="flex items-center gap-1.5 px-3 pt-2.5 pb-1.5 text-xs font-bold text-amber-800 dark:text-amber-200">
-        <span aria-hidden>✨</span> {title}
+      <h2 className="flex items-center gap-1.5 px-3 pt-2.5 pb-1.5 text-xs font-bold text-amber-800 dark:text-amber-200">{title}
       </h2>
       <ul className="divide-y divide-amber-200/70 dark:divide-amber-900/50">
         {s.providers.map((p) => (
           <li key={p.worker_id}>
             <Link href={`/workers/${p.worker_id}?trade=${p.trade_id}`} {...target} className={row}>
-              <span aria-hidden className="w-6 shrink-0 text-center">{p.icon}</span>
               <span className="min-w-0 flex-1 truncate">
                 <span className="font-bold" dir="auto">{p.name}</span>
                 <span className="text-muted"> · {p.trade}</span>
@@ -47,7 +45,6 @@ export function AskSuggestions({ s, t, newTab = false }: { s: Suggestions; t: Su
         {s.questions.map((q) => (
           <li key={q.id}>
             <Link href={`/ask/${q.id}`} {...target} className={row}>
-              <span aria-hidden className="w-6 shrink-0 text-center">💬</span>
               <span className="min-w-0 flex-1 truncate font-semibold" dir="auto">{q.title}</span>
               <span className="shrink-0 text-xs text-muted">
                 {q.solved ? <span className="font-bold text-accent">✓ {t.solved}</span> : q.answers}

@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Award, Plus, Search, ShieldCheck } from "lucide-react";
+import { CategoryGlyph } from "@/components/icons";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatNumber } from "@/lib/i18n";
-import { CATEGORIES, CATEGORY_ICON, getTopByTrade, getTrades, GRADE_LEVELS, LEVEL_CATEGORIES, MIN_REVIEWERS_FOR_STARS, tradeName, TRUSTED_BADGE_REVIEWERS, type Category, type GradeLevel, type WorkerStats } from "@/lib/data";
+import { CATEGORIES, getTopByTrade, getTrades, GRADE_LEVELS, LEVEL_CATEGORIES, MIN_REVIEWERS_FOR_STARS, tradeName, TRUSTED_BADGE_REVIEWERS, type Category, type GradeLevel, type WorkerStats } from "@/lib/data";
 import { guessTrades } from "@/lib/trade-hints";
 import { latinDigits } from "@/lib/validation";
 import { Stars } from "@/components/stars";
@@ -84,11 +86,11 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="min-w-0 text-2xl font-extrabold">{t.search.title}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+        <h1 className="min-w-0 text-2xl font-bold">{t.search.title}</h1>
         <div className="flex shrink-0 gap-2">
           <Link href="/workers/saved" className="btn-ghost px-3 py-2 text-sm">★ {t.search.myList}</Link>
-          <Link href="/workers/new" className="btn px-3 py-2 text-sm">＋ {t.nav.addWorker}</Link>
+          <Link href="/workers/new" className="btn px-3 py-2 text-sm"><Plus aria-hidden className="h-4 w-4" /> {t.nav.addWorker}</Link>
         </div>
       </div>
 
@@ -98,7 +100,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
           className="field flex-1" name="q" defaultValue={q} type="search" dir="auto"
           placeholder={t.search.searchPlaceholder} aria-label={t.search.searchPlaceholder}
         />
-        <button className="btn px-4">🔍</button>
+        <button className="btn px-4" aria-label={t.search.title}><Search aria-hidden className="h-4 w-4" /></button>
       </form>
 
       {/* Categories, then the services in the chosen one */}
@@ -108,27 +110,27 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
             <Link
               href={cat === c ? "/workers" : `/workers?cat=${c}`}
               aria-current={cat === c ? "true" : undefined}
-              className={`flex h-full flex-col items-center gap-1 rounded-2xl border p-2 text-center text-xs font-semibold transition ${
+              className={`flex h-full flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-center text-xs font-medium transition ${
                 cat === c ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface hover:border-accent"
               }`}
             >
-              <span aria-hidden className="text-2xl">{CATEGORY_ICON[c]}</span>
+              <CategoryGlyph category={c} className="h-6 w-6 text-accent" />
               {t.categories[c]}
             </Link>
           </li>
         ))}
       </ul>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        <Link href={cat ? `/workers?cat=${cat}` : "/workers"} className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${!trade ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}>
+        <Link href={cat ? `/workers?cat=${cat}` : "/workers"} className={`shrink-0 rounded-lg border px-3 py-1.5 text-sm font-medium ${!trade ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}>
           {t.search.allTrades}
         </Link>
         {shownTrades.map((tr) => (
           <Link
             key={tr.id}
             href={`/workers?trade=${tr.id}${level ? `&level=${level}` : ""}`}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${trade === tr.id ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
+            className={`shrink-0 rounded-lg border px-3 py-1.5 text-sm font-medium ${trade === tr.id ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
           >
-            {tr.icon} {tradeName(tr, lang)}
+            {tradeName(tr, lang)}
           </Link>
         ))}
       </div>
@@ -137,15 +139,14 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
         const base = trade ? `/workers?trade=${trade}` : `/workers?cat=${cat}`;
         return (
           <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1">
-            <span aria-hidden className="shrink-0">🎓</span>
-            <Link href={base} className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${!level ? "border-sky-500 bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100" : "border-border bg-surface"}`}>
+            <Link href={base} className={`shrink-0 rounded-lg border px-3 py-1.5 text-sm font-medium ${!level ? "border-sky-500 bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100" : "border-border bg-surface"}`}>
               {t.levels.allGrades}
             </Link>
             {GRADE_LEVELS.map((g) => (
               <Link
                 key={g}
                 href={`${base}&level=${g}`}
-                className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${level === g ? "border-sky-500 bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100" : "border-border bg-surface"}`}
+                className={`shrink-0 rounded-lg border px-3 py-1.5 text-sm font-medium ${level === g ? "border-sky-500 bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100" : "border-border bg-surface"}`}
               >
                 {t.levels.grade[g]}
               </Link>
@@ -201,7 +202,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
         const pr = trade ? ((prices ?? []) as { trade_id: number; low: number; high: number }[]).find((p) => p.trade_id === trade) : null;
         return pr ? (
           <p className="card text-sm font-semibold">
-            💰 {t.worker.priceRange(tradeName(tradeById.get(trade!), lang), formatNumber(pr.low, lang), formatNumber(pr.high, lang))}
+            {t.worker.priceRange(tradeName(tradeById.get(trade!), lang), formatNumber(pr.low, lang), formatNumber(pr.high, lang))}
           </p>
         ) : null;
       })()}
@@ -211,7 +212,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
           <p className="text-muted">{emptyWhat ? t.search.emptyFor(emptyWhat) : t.search.noResults}</p>
           <div className="flex flex-wrap justify-center gap-2">
             {emptyWhat && (
-              <Link href={`/ask/new?${askQuery}`} className="btn">💬 {t.search.askNeighbors}</Link>
+              <Link href={`/ask/new?${askQuery}`} className="btn">{t.search.askNeighbors}</Link>
             )}
             <Link href="/workers/new" className={emptyWhat ? "btn-ghost" : "btn"}>{t.search.addOne}</Link>
           </div>
@@ -228,13 +229,13 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
                     <div className="min-w-0">
                       <p className="truncate text-lg font-bold">{w.worker_name}</p>
                       <p className="text-sm text-muted">
-                        {tr?.icon} {tradeName(tr, lang)}
+                        {tradeName(tr, lang)}
                         {(gradesOf.get(w.worker_id) ?? []).length > 0 &&
-                          ` · 🎓 ${GRADE_LEVELS.filter((g) => gradesOf.get(w.worker_id)!.includes(g)).map((g) => t.levels.grade[g]).join(lang === "ar" ? "، " : ", ")}`}
+                          ` · ${GRADE_LEVELS.filter((g) => gradesOf.get(w.worker_id)!.includes(g)).map((g) => t.levels.grade[g]).join(lang === "ar" ? "، " : ", ")}`}
                       </p>
                     </div>
                     {topByTrade.get(w.trade_id) === w.worker_id ? (
-                      <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">🏆</span>
+                      <Award aria-label={t.worker.topIn(tradeName(tr, lang))} className="h-5 w-5 shrink-0 text-star" strokeWidth={1.8} />
                     ) : null}
                     {w.price_level && (
                       <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold">{t.price[w.price_level]}</span>
@@ -253,7 +254,7 @@ export default async function WorkersPage({ searchParams }: PageProps<"/workers"
                         {w.reviewer_count > 0 && ` ${t.worker.from} ${t.worker.reviewers(w.reviewer_count)}`}
                       </span>
                     )}
-                    {w.reviewer_count >= TRUSTED_BADGE_REVIEWERS && <span className="font-semibold text-accent">🛡️</span>}
+                    {w.reviewer_count >= TRUSTED_BADGE_REVIEWERS && <ShieldCheck aria-label={t.worker.trustedBy} className="h-4 w-4 text-accent" />}
                     {w.hire_again_pct != null && w.reviewer_count > 0 && (
                       <span className="text-muted">· {t.worker.hireAgain(w.hire_again_pct)}</span>
                     )}

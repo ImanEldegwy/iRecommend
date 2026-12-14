@@ -10,8 +10,8 @@ export default async function NewEventPage({ searchParams }: PageProps<"/events/
   const e = t.events;
   return (
     <div className="mx-auto max-w-lg space-y-4">
-      <h1 className="text-2xl font-extrabold">{e.newTitle}</h1>
-      {!isLeader && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">⏳ {e.approvalHint}</p>}
+      <h1 className="text-2xl font-bold">{e.newTitle}</h1>
+      {!isLeader && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">{e.approvalHint}</p>}
       <EventForm
         userId={userId}
         phone={profile?.phone ? displayPhone(profile.phone) : ""}

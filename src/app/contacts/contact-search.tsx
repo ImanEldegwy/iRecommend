@@ -39,7 +39,7 @@ export function ContactSearch({ label, placeholder, noMatch }: { label: string; 
 
   return (
     <div className="card">
-      <label className="label" htmlFor="contact-search">🔎 {label}</label>
+      <label className="label" htmlFor="contact-search">{label}</label>
       <input id="contact-search" className="field" type="search" value={q} onChange={(e) => apply(e.target.value)} placeholder={placeholder} dir="auto" />
       {empty && <p className="mt-2 text-sm text-muted">{noMatch}</p>}
     </div>

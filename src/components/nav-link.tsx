@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SectionGlyph, type SectionIcon } from "@/components/icons";
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -9,7 +10,7 @@ function isActive(pathname: string, href: string) {
 }
 
 /** Top-bar link (desktop): icon + label, highlighted on the current section. */
-export function TopNavLink({ href, icon, label }: { href: string; icon: string; label: string }) {
+export function TopNavLink({ href, icon, label }: { href: string; icon: SectionIcon; label: string }) {
   const active = isActive(usePathname(), href);
   return (
     <Link
@@ -17,31 +18,24 @@ export function TopNavLink({ href, icon, label }: { href: string; icon: string; 
       aria-current={active ? "page" : undefined}
       title={label}
       aria-label={label}
-      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 transition ${active ? "bg-accent text-white shadow-sm dark:text-black" : "text-foreground/80 hover:bg-accent-soft hover:text-accent"}`}
+      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${active ? "bg-accent-soft text-accent" : "text-foreground/75 hover:bg-background hover:text-foreground"}`}
     >
-      <span aria-hidden>{icon}</span>
+      <SectionGlyph name={icon} className="h-[18px] w-[18px]" />
       <span className="hidden lg:inline">{label}</span>
     </Link>
   );
 }
 
 /** Bottom tab (phone): icon above a short label. */
-export function TabLink({ href, icon, label }: { href: string; icon: string; label: string }) {
+export function TabLink({ href, icon, label }: { href: string; icon: SectionIcon; label: string }) {
   const active = isActive(usePathname(), href);
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`group flex flex-1 flex-col items-center gap-0.5 pb-1.5 pt-1.5 text-[11px] font-semibold transition ${active ? "text-accent" : "text-muted"}`}
+      className={`group flex flex-1 flex-col items-center gap-1 pb-1.5 pt-2 text-[11px] font-medium transition ${active ? "text-accent" : "text-muted"}`}
     >
-      <span
-        aria-hidden
-        className={`flex h-8 w-12 items-center justify-center rounded-full text-lg leading-none transition ${
-          active ? "bg-accent-soft scale-105" : "group-hover:bg-background"
-        }`}
-      >
-        {icon}
-      </span>
+      <SectionGlyph name={icon} className="h-[22px] w-[22px]" />
       {label}
     </Link>
   );

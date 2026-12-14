@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export type TickerItem = { icon: string; text: string; href?: string };
+export type TickerItem = { text: string; href?: string };
 
 /**
  * A running strip of community news, like the subtitles at the bottom of a TV channel.
@@ -16,15 +16,14 @@ export function NewsTicker({ items, label }: { items: TickerItem[]; label: strin
     <ul className="ticker-row" aria-hidden={copy || undefined}>
       {items.map((item, i) => (
         <li key={i} className="flex shrink-0 items-center gap-2 px-4">
-          <span aria-hidden>{item.icon}</span>
           {item.href ? (
-            <Link href={item.href} tabIndex={copy ? -1 : undefined} className="font-semibold hover:underline" dir="auto">
+            <Link href={item.href} tabIndex={copy ? -1 : undefined} className="hover:underline" dir="auto">
               {item.text}
             </Link>
           ) : (
-            <span className="font-semibold" dir="auto">{item.text}</span>
+            <span dir="auto">{item.text}</span>
           )}
-          <span aria-hidden className="ps-4 text-accent/40">•</span>
+          <span aria-hidden className="ps-4 text-muted">·</span>
         </li>
       ))}
     </ul>
@@ -32,13 +31,12 @@ export function NewsTicker({ items, label }: { items: TickerItem[]; label: strin
   return (
     <section
       aria-label={label}
-      className="ticker flex items-center gap-2 overflow-hidden rounded-full border border-accent/15 bg-accent-soft/60 p-1 text-sm shadow-sm"
+      className="ticker flex items-center gap-2 overflow-hidden rounded-xl border border-border bg-surface text-sm"
     >
-      <span className="z-10 flex shrink-0 items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] px-3 py-1.5 text-xs font-extrabold text-white shadow">
-        <span aria-hidden className="ticker-dot" />
+      <span className="z-10 flex shrink-0 items-center self-stretch border-e border-border bg-surface px-3 text-xs font-semibold text-accent">
         {label}
       </span>
-      <div className="ticker-viewport relative min-w-0 flex-1 overflow-hidden py-1.5">
+      <div className="ticker-viewport relative min-w-0 flex-1 overflow-hidden py-2">
         <div className="ticker-track" style={{ animationDuration: `${seconds}s` }}>
           {row(false)}
           {row(true)}

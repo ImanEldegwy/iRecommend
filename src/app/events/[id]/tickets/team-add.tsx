@@ -39,7 +39,7 @@ export function TeamAdd({ eventId, t }: { eventId: string; t: Labels }) {
 
   return (
     <div className="space-y-2 rounded-2xl bg-background p-3">
-      <label className="label" htmlFor="team-q">➕ {t.title}</label>
+      <label className="label" htmlFor="team-q">{t.title}</label>
       <input
         id="team-q" className="field" value={q} placeholder={t.placeholder} autoComplete="off"
         onChange={(ev) => { setQ(ev.target.value); if (ev.target.value.trim().length < 2) setFound(null); }}

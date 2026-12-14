@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarDays, MapPin, Ticket, Users } from "lucide-react";
 import { headers } from "next/headers";
 import { placeLabel } from "@/lib/places";
 import { notFound } from "next/navigation";
@@ -10,7 +11,7 @@ import { decideEvent, deleteEvent, setEventCancelled, setEventHidden } from "../
 import { RsvpPanel, type MyAnswer } from "./rsvp-panel";
 import { HelpPanel } from "./help-panel";
 import { dateParts, formatDate, formatDateTime, formatLongDate, formatNumber, formatTime } from "@/lib/i18n";
-import { coverEmoji, coverGradient } from "@/lib/covers";
+import { PlainCover } from "@/components/cover";
 import { ReportButton } from "@/components/report-button";
 import { reportLabels } from "@/app/report-labels";
 
@@ -71,7 +72,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
         <p role="status" className="card border-accent bg-accent-soft font-bold">{e.invitedYou(invite.inviter?.full_name.split(" ")[0] ?? "")}</p>
       )}
       {shared > 0 && (
-        <p role="status" className="card border-accent bg-accent-soft font-semibold">🔁 {t.share.done(shared)}</p>
+        <p role="status" className="card border-accent bg-accent-soft font-semibold">{t.share.done(shared)}</p>
       )}
 
       <article className="card overflow-hidden p-0">
@@ -80,18 +81,14 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photo} alt="" className="max-h-80 w-full object-cover" />
           ) : (
-            <div aria-hidden className={`flex h-44 items-center justify-center bg-gradient-to-br ${coverGradient(ev.id)}`}>
-              <span className="flex size-24 items-center justify-center rounded-full bg-white/25 text-6xl shadow-inner backdrop-blur-sm">
-                {coverEmoji(ev.title, isEvent ? "🎪" : "🤝")}
-              </span>
-            </div>
+            <PlainCover kind={isEvent ? "event" : "campaign"} className="h-36 border-b border-border" />
           )}
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-gray-900 shadow-sm">{isEvent ? e.badgeEvent : e.badgeCampaign}</span>
+            <span className="rounded-md bg-surface px-2 py-1 text-xs font-semibold text-foreground">{isEvent ? e.badgeEvent : e.badgeCampaign}</span>
             {ev.status === "pending" ? (
-              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 shadow-sm">{e.pending}</span>
+              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">{e.pending}</span>
             ) : ev.status !== "visible" && (
-              <span className="rounded-full bg-danger px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+              <span className="rounded-full bg-danger px-2.5 py-1 text-xs font-bold text-white">
                 {ev.status === "hidden" ? e.hidden : ev.status === "rejected" ? e.rejected : e.cancelled}
               </span>
             )}
@@ -110,13 +107,13 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
               </div>
             </form>
           )}
-          <h1 className="text-2xl font-extrabold leading-snug sm:text-3xl" dir="auto">{ev.title}</h1>
+          <h1 className="text-2xl font-bold leading-snug sm:text-3xl" dir="auto">{ev.title}</h1>
 
           <div className="space-y-3">
             {isEvent && ev.starts_at ? (
               <div className="flex items-center gap-3">
                 <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent-soft text-accent">
-                  <span className="text-lg font-extrabold leading-none">{dateParts(ev.starts_at, lang).day}</span>
+                  <span className="text-lg font-bold leading-none">{dateParts(ev.starts_at, lang).day}</span>
                   <span className="text-[11px] font-bold">{dateParts(ev.starts_at, lang).month}</span>
                 </span>
                 <span className="min-w-0">
@@ -132,13 +129,13 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
               </div>
             ) : (
               <div className="flex items-center gap-3">
-                <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-xl">🗓️</span>
+                <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"><CalendarDays className="h-5 w-5" strokeWidth={1.8} /></span>
                 <span className="font-bold">{ev.ends_at ? e.until(formatDate(ev.ends_at, lang, true)) : e.ongoing}</span>
               </div>
             )}
             {ev.location && (
               <div className="flex items-center gap-3">
-                <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-xl">📍</span>
+                <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"><MapPin className="h-5 w-5" strokeWidth={1.8} /></span>
                 <span className="font-bold" dir="auto">{ev.location}</span>
               </div>
             )}
@@ -172,7 +169,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
             <a
               href={calendarLink(ev.title, ev.starts_at, ev.ends_at, ev.location)} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
-            >📅 {e.addToCalendar}</a>
+            >{e.addToCalendar}</a>
           )}
 
           {(ev.description || ev.how_to_help) && (
@@ -193,7 +190,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
           )}
 
           <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-base font-extrabold text-white dark:text-black">
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-base font-bold text-white dark:text-black">
               {(ev.author?.full_name ?? "?").trim().charAt(0).toUpperCase()}
             </span>
             <span className="min-w-0 flex-1">
@@ -205,17 +202,17 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
             {ev.status === "visible" && ev.contact_phone && !mine && (
               <a
                 href={`${whatsappLink(ev.contact_phone)}?text=${encodeURIComponent(ev.title)}`} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-95"
-              >💬 {e.whatsapp}</a>
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-2 text-sm font-bold text-white transition hover:brightness-95"
+              >{e.whatsapp}</a>
             )}
             {ev.status === "visible" && ev.link_url && (
               <a href={ev.link_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-sm font-bold transition hover:border-accent">
-                🔗 {e.openLink}
+                {e.openLink}
               </a>
             )}
             {mine && ev.status === "visible" && (
               <p className="w-full rounded-xl bg-background px-3 py-2 text-xs text-muted">
-                💡 {ev.contact_phone ? e.repliesTo(displayPhone(ev.contact_phone)) : e.noContactNote}
+                {ev.contact_phone ? e.repliesTo(displayPhone(ev.contact_phone)) : e.noContactNote}
               </p>
             )}
           </div>
@@ -259,9 +256,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
 
       {canSeeGuests && (
         <Link href={`/events/${ev.id}/tickets`} className="card flex items-center gap-3 transition hover:border-accent">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-2xl dark:bg-amber-950">{isEvent ? "🎟️" : "🙋"}</span>
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">{isEvent ? <Ticket className="h-5 w-5" strokeWidth={1.8} /> : <Users className="h-5 w-5" strokeWidth={1.8} />}</span>
           <span className="min-w-0 flex-1">
-            <span className="block font-extrabold">{isEvent ? e.ticketsTitle : e.helpersTitle}</span>
+            <span className="block font-bold">{isEvent ? e.ticketsTitle : e.helpersTitle}</span>
             <span className="block text-sm text-muted">
               {onTeam && !mine && !isLeader ? e.teamYou : isEvent ? e.guestsSummary(count.people, count.households, count.not_going) : e.helpersSummary(count.households)}
             </span>

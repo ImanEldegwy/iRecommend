@@ -33,7 +33,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
     <div className="space-y-4">
       <Link href="/market" className="text-sm font-semibold text-accent">← {m.title}</Link>
       {shared > 0 && (
-        <p role="status" className="card border-accent bg-accent-soft font-semibold">🔁 {t.share.done(shared)}</p>
+        <p role="status" className="card border-accent bg-accent-soft font-semibold">{t.share.done(shared)}</p>
       )}
 
       {listing.photo_paths.length > 0 && (
@@ -47,14 +47,14 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
 
       <article className="card space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-extrabold" dir="auto">{listing.title}</h1>
+          <h1 className="text-xl font-bold" dir="auto">{listing.title}</h1>
           {listing.status !== "available" && (
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold text-white ${listing.status === "hidden" ? "bg-danger" : "bg-foreground/80"}`}>
               {m.statuses[listing.status]}
             </span>
           )}
         </div>
-        <p className="text-2xl font-extrabold text-accent">{priceLabel(listing.price_egp, t, lang)}</p>
+        <p className="text-2xl font-bold text-accent">{priceLabel(listing.price_egp, t, lang)}</p>
         {listing.condition && <p className="text-sm font-semibold">{m.condition}: {m.conditions[listing.condition]}</p>}
         {listing.description && <p className="whitespace-pre-line" dir="auto">{listing.description}</p>}
         <p className="text-xs text-muted">
@@ -64,7 +64,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
 
       {!mine && listing.status !== "sold" && listing.status !== "hidden" && (
         <a href={wa} target="_blank" rel="noopener noreferrer" className="btn w-full">
-          💬 {m.contact} · <span dir="ltr">{displayPhone(listing.contact_phone)}</span>
+          {m.contact} · <span dir="ltr">{displayPhone(listing.contact_phone)}</span>
         </a>
       )}
 

@@ -6,7 +6,7 @@ export function LegalPage({ doc, lang }: { doc: LegalDoc; lang: Lang }) {
   return (
     <article className="card space-y-5">
       <header className="space-y-1">
-        <h1 className="text-2xl font-extrabold">{doc.title}</h1>
+        <h1 className="text-2xl font-bold">{doc.title}</h1>
         <p className="text-xs text-muted">{formatDate(LEGAL_UPDATED, lang)}</p>
         <p className="pt-2">{doc.intro}</p>
       </header>

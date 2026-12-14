@@ -132,7 +132,7 @@ export default async function AdminPage() {
   return (
     <div className="space-y-4">
       <section className="card space-y-3">
-        <h2 className="text-lg font-extrabold">🔗 {t.admin.inviteTitle}</h2>
+        <h2 className="text-lg font-bold">{t.admin.inviteTitle}</h2>
         <p className="text-sm text-muted">{t.admin.inviteIntro}</p>
         <input className="field" readOnly value={inviteLink} dir="ltr" aria-label={t.admin.inviteTitle} />
         <a
@@ -149,7 +149,7 @@ export default async function AdminPage() {
       </section>
 
       <details className="card">
-        <summary className="cursor-pointer font-bold">✎ {t.admin.detailsTitle}</summary>
+        <summary className="cursor-pointer font-bold">{t.admin.detailsTitle}</summary>
         <form action={updateCommunity} className="mt-3 space-y-3">
           <div>
             <label className="label" htmlFor="c_name">{t.communities.name}</label>
@@ -180,7 +180,7 @@ export default async function AdminPage() {
                 >
                   <input type="radio" name="kind" value={k} defaultChecked={(details?.kind ?? "compound") === k} className="mt-1" />
                   <span>
-                    <span className="block text-sm font-bold">{t.kinds[k].icon} {t.kinds[k].name}</span>
+                    <span className="block text-sm font-bold">{t.kinds[k].name}</span>
                     <span className="block text-xs text-muted">{t.kinds[k].hint}</span>
                   </span>
                 </label>
@@ -214,7 +214,7 @@ export default async function AdminPage() {
         </form>
       </details>
 
-      <h1 className="pt-2 text-2xl font-extrabold">⚑ {t.privacy.reportsTitle}</h1>
+      <h1 className="pt-2 text-2xl font-bold">{t.privacy.reportsTitle}</h1>
       {reported.length === 0 && <p className="card text-muted">{t.privacy.noReports}</p>}
       {reported.map((r) => (
         <article key={`${r.kind}-${r.target_id}`} className="card space-y-2">
@@ -241,15 +241,15 @@ export default async function AdminPage() {
         </article>
       ))}
 
-      <h2 id="events" className="pt-4 text-2xl font-extrabold">🎪 {t.admin.eventsTitle}</h2>
+      <h2 id="events" className="pt-4 text-2xl font-bold">{t.admin.eventsTitle}</h2>
       {pendingEvents.length === 0 && <p className="card text-muted">{t.admin.noEvents}</p>}
       {pendingEvents.map((ev) => (
         <article key={ev.id} className="card space-y-3">
           <div className="space-y-1">
             <span className="rounded-full bg-background px-2 py-0.5 text-xs font-bold">{ev.kind === "event" ? t.events.badgeEvent : t.events.badgeCampaign}</span>
             <p className="text-lg font-bold" dir="auto">{ev.title}</p>
-            <p className="text-sm font-semibold">🗓️ {whenLabel(ev, t, lang)}</p>
-            {ev.location && <p className="text-sm" dir="auto">📍 {ev.location}</p>}
+            <p className="text-sm font-semibold">{whenLabel(ev, t, lang)}</p>
+            {ev.location && <p className="text-sm" dir="auto">{ev.location}</p>}
             <p className="text-sm text-muted">{ev.author?.full_name}</p>
             {ev.description && <p className="line-clamp-4 whitespace-pre-line text-sm" dir="auto">{ev.description}</p>}
             <Link href={`/events/${ev.id}`} className="text-sm font-semibold text-accent underline">{t.admin.view}</Link>
@@ -265,11 +265,11 @@ export default async function AdminPage() {
         </article>
       ))}
 
-      <h1 className="pt-4 text-2xl font-extrabold">{t.admin.reviewsTitle}</h1>
+      <h1 className="pt-4 text-2xl font-bold">{t.admin.reviewsTitle}</h1>
       {reviews.length === 0 && <p className="card text-muted">{t.admin.noReviews}</p>}
       {reviews.length > 0 && (
         <details className="card border-accent/40 bg-accent-soft/40 text-sm" open>
-          <summary className="cursor-pointer font-bold">🧭 {t.admin.guideTitle}</summary>
+          <summary className="cursor-pointer font-bold">{t.admin.guideTitle}</summary>
           <ul className="mt-2 list-disc space-y-1 ps-5">{t.admin.guide.map((g) => <li key={g}>{g}</li>)}</ul>
         </details>
       )}
@@ -279,11 +279,11 @@ export default async function AdminPage() {
             <p className="text-sm text-muted">{t.admin.forWorker}</p>
             <Link href={`/workers/${r.worker_id}`} className="text-lg font-bold underline">{r.worker_name}</Link>
             <p className="text-sm text-muted">
-              {tradeById.get(r.trade_id)?.icon} {tradeName(tradeById.get(r.trade_id), lang)} · {formatDate(r.job_date, lang)}
+              {tradeName(tradeById.get(r.trade_id), lang)} · {formatDate(r.job_date, lang)}
             </p>
             <p className="text-sm font-semibold">{t.admin.reviewBy(r.author_name, placeLabel(t, community.kind, { building: r.author_building }))}</p>
             {r.author_review_count > 1 && <p className="text-xs text-muted">{t.admin.earlierReviews(r.author_review_count)}</p>}
-            {r.edited_at && <p className="text-xs font-semibold text-danger">✎ {t.admin.edited}</p>}
+            {r.edited_at && <p className="text-xs font-semibold text-danger">{t.admin.edited}</p>}
           </div>
           <div className="flex items-center gap-2">
             <Stars value={r.rating_overall} size="text-xl" />
@@ -309,7 +309,7 @@ export default async function AdminPage() {
               })}
             </div>
           )}
-          <p className="text-sm">{r.would_hire_again ? `👍 ${t.worker.wouldHireAgain}` : `👎 ${t.worker.wouldNotHireAgain}`}</p>
+          <p className="text-sm">{r.would_hire_again ? `${t.worker.wouldHireAgain}` : `${t.worker.wouldNotHireAgain}`}</p>
           {r.amount_egp != null && <p className="text-xs text-muted">{t.admin.amountPaid(formatNumber(r.amount_egp, lang))}</p>}
           <p className="text-xs text-muted">{t.admin.requested(formatDate(r.edited_at ?? r.created_at, lang, true))}</p>
           <form action={decideReview} className="space-y-2">
@@ -327,7 +327,7 @@ export default async function AdminPage() {
         </article>
       ))}
 
-      <h2 className="pt-4 text-2xl font-extrabold">{t.admin.approvalsTitle}</h2>
+      <h2 className="pt-4 text-2xl font-bold">{t.admin.approvalsTitle}</h2>
       {pending.length === 0 && <p className="card text-muted">{t.admin.none}</p>}
       {pending.map((p) => (
         <article key={p.id} className="card space-y-3">
@@ -336,7 +336,7 @@ export default async function AdminPage() {
             <p className="text-sm">{placeLabel(t, community.kind, p, true)}</p>
             {community.kind === "compound" && p.unit_verified_count > 0 && (
               <p className="text-sm font-semibold text-danger">
-                ⚠️ {p.unit_verified_count} {lang === "ar" ? "حساب موثق بالفعل لهذه الوحدة" : "verified account(s) already on this unit"}
+                {p.unit_verified_count} {lang === "ar" ? "حساب موثق بالفعل لهذه الوحدة" : "verified account(s) already on this unit"}
               </p>
             )}
             <p className="text-sm text-muted">{p.email}</p>
@@ -346,7 +346,7 @@ export default async function AdminPage() {
             {p.requested_at && <p className="text-xs text-muted">{t.admin.requested(formatDate(p.requested_at, lang, true))}</p>}
           </div>
           {p.proof_path && proofUrl.get(p.proof_path) ? (
-            <a href={proofUrl.get(p.proof_path)!} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full">📄 {t.admin.viewProof}</a>
+            <a href={proofUrl.get(p.proof_path)!} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full">{t.admin.viewProof}</a>
           ) : (
             <p className="text-sm text-muted">{t.admin.noProof}</p>
           )}
@@ -361,7 +361,7 @@ export default async function AdminPage() {
         </article>
       ))}
 
-      <h2 className="pt-4 text-2xl font-extrabold">👥 {t.privacy.membersTitle}</h2>
+      <h2 className="pt-4 text-2xl font-bold">{t.privacy.membersTitle}</h2>
       <p className="text-sm text-muted">{t.privacy.membersIntro}</p>
       {members.length === 0 && <p className="card text-muted">{t.privacy.noMembers}</p>}
       <div className="space-y-2">

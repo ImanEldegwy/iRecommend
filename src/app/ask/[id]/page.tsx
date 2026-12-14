@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { placeLabel } from "@/lib/places";
 import { notFound } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
@@ -34,7 +35,7 @@ function HideButton({ kind, id, questionId, hidden, label }: { kind: "question" 
       <input type="hidden" name="question_id" value={questionId} />
       <input type="hidden" name="hidden" value={hidden ? "0" : "1"} />
       <button className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-xs font-semibold text-muted hover:text-danger">
-        <span aria-hidden>{hidden ? "👁" : "🙈"}</span> {label}
+        {hidden ? <Eye aria-hidden className="h-3.5 w-3.5" /> : <EyeOff aria-hidden className="h-3.5 w-3.5" />} {label}
       </button>
     </form>
   );
@@ -102,13 +103,13 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
             <p className="truncate text-sm font-semibold">{who(question.author, question.member)}</p>
             <p className="text-xs text-muted">
               {formatDate(question.created_at, lang, true)}
-              {tp && <> · {tp.icon} {tradeName(tp, lang)}</>}
-              {tr && <> · {tr.icon} {tradeName(tr, lang)}</>}
+              {tp && <> · {tradeName(tp, lang)}</>}
+              {tr && <> · {tradeName(tr, lang)}</>}
             </p>
           </div>
           {best && <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">✓ {t.ask.solved}</span>}
         </header>
-        <h1 className="mt-3 text-xl font-extrabold leading-snug" dir="auto">{question.title}</h1>
+        <h1 className="mt-3 text-xl font-bold leading-snug" dir="auto">{question.title}</h1>
         {question.body && <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed" dir="auto">{question.body}</p>}
         {question.status === "hidden" && <p className="mt-2 text-xs font-semibold text-danger">{t.ask.hidden}</p>}
         <footer className="mt-3 flex flex-wrap items-center gap-1 border-t border-border pt-2">
@@ -128,7 +129,7 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
 
       {/* Answers, in one list */}
       <section className="space-y-2">
-        <h2 className="px-1 text-sm font-bold text-muted">💬 {t.ask.answers(visibleCount)}</h2>
+        <h2 className="px-1 text-sm font-bold text-muted">{t.ask.answers(visibleCount)}</h2>
         {isAsker && !best && visibleCount > 0 && answers.some((a) => a.author?.id !== userId) && (
           <p className="px-1 text-xs text-muted">{t.ask.bestHint}</p>
         )}
@@ -151,12 +152,12 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
                       )}
                       {" · "}{formatDate(a.created_at, lang, true)}
                     </p>
-                    {isBest && <span className="shrink-0 text-xs font-bold text-accent">⭐ {t.ask.bestAnswer}</span>}
+                    {isBest && <span className="shrink-0 text-xs font-bold text-accent">{t.ask.bestAnswer}</span>}
                   </div>
                   <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed" dir="auto">{a.body}</p>
                   {a.worker && (
                     <Link href={`/workers/${a.worker.id}`} className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-3 py-1 text-sm font-bold">
-                      🧰 <span dir="auto">{a.worker.name}</span>
+                      <span dir="auto">{a.worker.name}</span>
                     </Link>
                   )}
                   {a.status === "hidden" && <p className="mt-1 text-xs font-semibold text-danger">{t.ask.hidden}</p>}
@@ -172,7 +173,7 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
                             </button>
                           </form>
                         ) : (
-                          th.n > 0 && <span className="px-1 text-xs font-semibold text-accent">🙏 {t.ask.thanksCount(th.n)}</span>
+                          th.n > 0 && <span className="px-1 text-xs font-semibold text-accent">{t.ask.thanksCount(th.n)}</span>
                         )}
                         {isAsker && !mineAnswer && (
                           <form action={setBestAnswer}>

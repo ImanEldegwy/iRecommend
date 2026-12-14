@@ -17,35 +17,34 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
 
   // The main sections, shown in the top bar on desktop and as bottom tabs on phones.
   const sections = [
-    { href: "/", icon: "🏠", label: t.nav.home },
-    { href: "/ask", icon: "💬", label: t.nav.ask },
-    { href: "/market", icon: "🛍️", label: t.nav.market },
-    { href: "/events", icon: "🎪", label: t.nav.events },
-    { href: "/workers", icon: "⭐", label: t.nav.workers },
-  ];
-  const adminSection = { href: "/admin", icon: "🛡️", label: t.nav.admin };
+    { href: "/", icon: "home", label: t.nav.home },
+    { href: "/ask", icon: "ask", label: t.nav.ask },
+    { href: "/market", icon: "market", label: t.nav.market },
+    { href: "/events", icon: "events", label: t.nav.events },
+    { href: "/workers", icon: "workers", label: t.nav.workers },
+  ] as const;
+  const adminSection = { href: "/admin", icon: "admin", label: t.nav.admin } as const;
 
   const initial = (viewer.profile?.full_name ?? "").trim().charAt(0).toUpperCase() || "?";
-  const kindIcon = viewer.community ? t.kinds[viewer.community.kind]?.icon : "";
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-border/70 bg-surface/85 shadow-[0_1px_12px_rgba(0,0,0,0.04)] backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-border bg-surface">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5">
           <Link href="/" aria-label={t.appName} className="flex min-w-0 items-center gap-2.5">
             <LogoMark size={38} id="hdr" />
             <span className="flex min-w-0 flex-col">
               <span className="flex items-center gap-1.5">
-                <span className="font-brand text-[1.4rem] font-extrabold leading-none tracking-tight">{t.appName}</span>
+                <span className="font-brand text-[1.4rem] font-bold leading-none tracking-tight">{t.appName}</span>
                 {BETA && (
-                  <span className="rounded-full bg-accent/12 px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide text-accent ring-1 ring-accent/25">
+                  <span className="rounded border border-border px-1 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide text-muted">
                     {t.privacy.betaBadge}
                   </span>
                 )}
               </span>
               {member && viewer.community && (
                 <span className="truncate text-[11px] font-semibold leading-tight text-muted" dir="auto">
-                  {kindIcon} {viewer.community.name}
+                  {viewer.community.name}
                 </span>
               )}
             </span>
@@ -95,7 +94,7 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
             )}
             <form action={setLanguage}>
               <input type="hidden" name="lang" value={lang === "ar" ? "en" : "ar"} />
-              <button title={t.language} className={`${ICON_BTN} text-xs font-extrabold`} lang={lang === "ar" ? "en" : "ar"}>
+              <button title={t.language} className={`${ICON_BTN} text-xs font-bold`} lang={lang === "ar" ? "en" : "ar"}>
                 {lang === "ar" ? "EN" : "ع"}
               </button>
             </form>
@@ -104,7 +103,7 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
                 href="/me"
                 aria-label={t.nav.me}
                 title={t.nav.me}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] text-sm font-extrabold text-white shadow-sm ring-2 ring-surface transition hover:scale-105"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-bold text-white transition hover:opacity-90 dark:text-black"
               >
                 {initial}
               </Link>
@@ -116,7 +115,7 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
       {member && (
         <nav
           aria-label={t.appName}
-          className="fixed inset-x-0 bottom-0 z-20 border-t border-border/70 bg-surface/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-md md:hidden"
+          className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           <div className="mx-auto flex max-w-3xl px-1">
             {sections.map((s) => (
@@ -130,4 +129,4 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
 }
 
 const ICON_BTN =
-  "relative flex h-9 w-9 items-center justify-center rounded-full border border-border/80 bg-background/60 text-foreground transition hover:border-accent hover:text-accent";
+  "relative flex h-9 w-9 items-center justify-center rounded-lg text-foreground/80 transition hover:bg-background hover:text-foreground";

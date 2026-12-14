@@ -56,7 +56,7 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
 
   const stat = (label: string, value: string, tone: string) => (
     <div className={`rounded-2xl px-3 py-3 text-center ${tone}`}>
-      <p className="text-2xl font-extrabold leading-none">{value}</p>
+      <p className="text-2xl font-bold leading-none">{value}</p>
       <p className="mt-1 text-xs font-bold">{label}</p>
     </div>
   );
@@ -65,7 +65,7 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
     <div className="space-y-4">
       <Link href={`/events/${ev.id}`} className="text-sm font-semibold text-accent">← <span dir="auto">{ev.title}</span></Link>
       <div>
-        <h1 className="text-2xl font-extrabold">{isEvent ? e.ticketsTitle : e.helpersTitle}</h1>
+        <h1 className="text-2xl font-bold">{isEvent ? e.ticketsTitle : e.helpersTitle}</h1>
         <p className="text-sm text-muted">{isEvent ? e.ticketsSummary(people, going.length) : e.helpersSummary(going.length)}</p>
       </div>
 
@@ -87,7 +87,7 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
       )}
       {invites.length > 0 && (
         <details className="card">
-          <summary className="cursor-pointer font-bold">📨 {e.invitedList(invites.length)}</summary>
+          <summary className="cursor-pointer font-bold">{e.invitedList(invites.length)}</summary>
           <ul className="mt-2 divide-y divide-border">
             {invites.map((i) => (
               <li key={i.user_id} className="flex items-center gap-3 py-2">
@@ -126,14 +126,14 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
       )}
 
       <details className="card space-y-3" open={team.length > 1}>
-        <summary className="cursor-pointer text-lg font-extrabold">🤝 {e.teamOptional}</summary>
+        <summary className="cursor-pointer text-lg font-bold">{e.teamOptional}</summary>
         <div className="mt-3">
           <p className="text-sm text-muted">{isEvent ? e.teamHint : e.teamHintCampaign}</p>
         </div>
         <ul className="divide-y divide-border">
           {team.map((m) => (
             <li key={m.user_id} className="flex items-center gap-3 py-2.5">
-              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft font-extrabold text-accent">
+              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft font-bold text-accent">
                 {m.full_name.trim().charAt(0).toUpperCase()}
               </span>
               <span className="min-w-0 flex-1">

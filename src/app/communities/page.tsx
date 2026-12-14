@@ -83,7 +83,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold">{t.communities.title}</h1>
+        <h1 className="text-2xl font-bold">{t.communities.title}</h1>
         <p className="text-sm text-muted">{t.communities.intro}</p>
       </div>
 
@@ -91,12 +91,12 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
 
       {isPlatformAdmin && pending.length > 0 && (
         <section className="space-y-2">
-          <h2 className="font-bold">🛡️ {t.communities.platformTitle}</h2>
+          <h2 className="font-bold">{t.communities.platformTitle}</h2>
           {pending.map((c) => (
             <article key={c.id} className="card space-y-2">
-              <p className="text-lg font-bold" dir="auto">{t.kinds[c.kind].icon} {c.name}</p>
+              <p className="text-lg font-bold" dir="auto">{c.name}</p>
               <p className="text-xs font-semibold text-muted">{t.kinds[c.kind].name}</p>
-              {c.city && <p className="text-sm text-muted" dir="auto">📍 {c.city}</p>}
+              {c.city && <p className="text-sm text-muted" dir="auto">{c.city}</p>}
               {c.description && <p className="whitespace-pre-line text-sm" dir="auto">{c.description}</p>}
               <p className="text-sm">{t.communities.requestedBy(c.requester_name ?? "", placeLabel(t, c.kind, c, true))}</p>
               <p className="text-sm text-muted">{c.requester_email}</p>
@@ -123,7 +123,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
 
       {isPlatformAdmin && requests.length > 0 && (
         <section className="space-y-2">
-          <h2 className="font-bold">🧰 {t.communities.providerRequests(openRequests)}</h2>
+          <h2 className="font-bold">{t.communities.providerRequests(openRequests)}</h2>
           <p className="text-xs text-muted">{t.communities.requestHow}</p>
           {requests.map((r) => (
             <article key={r.id} className={`card space-y-2 ${r.status === "open" ? "" : "opacity-70"}`}>
@@ -134,13 +134,13 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
                     {r.status === "done" ? `✓ ${t.communities.requestDone}` : `✕ ${t.communities.requestRejected}`}
                   </span>
                 )}
-                {r.hidden && <span className="rounded-full bg-danger/10 px-2.5 py-0.5 text-xs font-bold text-danger">🙈 {t.communities.hiddenNow}</span>}
+                {r.hidden && <span className="rounded-full bg-danger/10 px-2.5 py-0.5 text-xs font-bold text-danger">{t.communities.hiddenNow}</span>}
                 <span className="ms-auto text-xs text-muted">{formatDate(r.created_at, lang, true)}</span>
               </div>
               <p className="font-bold" dir="auto">{r.name}</p>
               <p className="flex flex-wrap gap-3 text-sm" dir="ltr">
-                <a href={`tel:${r.phone}`} className="font-semibold underline">📞 {displayPhone(r.phone)}</a>
-                <a href={whatsappLink(r.phone)} target="_blank" rel="noopener noreferrer" className="font-semibold underline">💬 WhatsApp</a>
+                <a href={`tel:${r.phone}`} className="font-semibold underline">{displayPhone(r.phone)}</a>
+                <a href={whatsappLink(r.phone)} target="_blank" rel="noopener noreferrer" className="font-semibold underline">WhatsApp</a>
               </p>
               {r.message && <p className="whitespace-pre-line rounded-xl bg-background p-3 text-sm" dir="auto">{r.message}</p>}
               {r.listings.length === 0 ? (
@@ -152,19 +152,19 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
                     {r.listings.map((l) => (
                       <li key={l.worker_id}>
                         <bdi>{l.worker_name}</bdi> · <bdi>{l.community}</bdi> · {t.communities.reviewsCount(l.reviews)}
-                        {l.hidden && ` · 🙈 ${t.communities.hiddenNow}`}
+                        {l.hidden && ` · ${t.communities.hiddenNow}`}
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
-              {r.admin_note && <p className="text-xs text-muted" dir="auto">📝 {r.admin_note}</p>}
+              {r.admin_note && <p className="text-xs text-muted" dir="auto">{r.admin_note}</p>}
               {r.listings.length > 0 && (
                 <form action={setProviderHidden}>
                   <input type="hidden" name="request_id" value={r.id} />
                   <input type="hidden" name="hidden" value={r.hidden ? "0" : "1"} />
                   <button className={`btn-ghost w-full text-sm ${r.hidden ? "" : "text-danger"}`}>
-                    {r.hidden ? `👁 ${t.communities.showAgain}` : `🙈 ${t.communities.hideEverywhere}`}
+                    {r.hidden ? `${t.communities.showAgain}` : `${t.communities.hideEverywhere}`}
                   </button>
                 </form>
               )}
@@ -194,7 +194,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
              <div className="flex items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <p className="font-bold" dir="auto">
-                  {t.kinds[c.kind].icon} {c.name}
+                  {c.name}
                   {c.role === "leader" && <span className="ms-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">{t.communities.leader}</span>}
                 </p>
                 <p className="text-xs text-muted">

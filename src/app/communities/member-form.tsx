@@ -87,7 +87,6 @@ export function MemberForm({
                   className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40 has-[:checked]:ring-2 has-[:checked]:ring-accent/30"
                 >
                   <input type="radio" name="kind_choice" value={option} checked={kind === option} onChange={() => pickKind(option)} className="sr-only" />
-                  <span aria-hidden className="text-3xl">{t.kinds[option].icon}</span>
                   <span>
                     <span className="block font-bold">{t.kinds[option].name}</span>
                     <span className="block text-xs text-muted">{t.kinds[option].hint}</span>

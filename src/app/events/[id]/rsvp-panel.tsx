@@ -55,13 +55,13 @@ export function RsvpPanel({
           <div className="overflow-hidden rounded-2xl border-2 border-dashed border-accent">
             <div className="flex items-center justify-between gap-3 bg-accent-soft/60 p-4">
               <div>
-                <p className="text-xs font-bold uppercase text-accent">🎟️ {t.yourTicket}</p>
+                <p className="text-xs font-bold uppercase text-accent">{t.yourTicket}</p>
                 <p className="text-sm">{t.party}</p>
-                {price > 0 && <p className="font-extrabold">{total(mine.adults + mine.children)}</p>}
+                {price > 0 && <p className="font-bold">{total(mine.adults + mine.children)}</p>}
               </div>
               <div className="text-end">
                 <p className="text-[11px] font-semibold text-muted">{t.ticketCode}</p>
-                <p className="font-mono text-2xl font-extrabold tracking-widest" dir="ltr">{mine.ticket_code}</p>
+                <p className="font-mono text-2xl font-bold tracking-widest" dir="ltr">{mine.ticket_code}</p>
                 {price > 0 && (
                   <p className={`text-xs font-bold ${mine.paid ? "text-accent" : "text-danger"}`}>{mine.paid ? t.paid : t.unpaid}</p>
                 )}
@@ -101,7 +101,7 @@ export function RsvpPanel({
           onClick={() => set(Math.max(min, value - 1))}
           className="flex size-9 items-center justify-center rounded-full border border-border text-xl font-bold transition hover:border-accent disabled:opacity-30"
         >−</button>
-        <output className="w-6 text-center text-lg font-extrabold" aria-live="polite">{value.toLocaleString(locale)}</output>
+        <output className="w-6 text-center text-lg font-bold" aria-live="polite">{value.toLocaleString(locale)}</output>
         <button
           type="button" aria-label={`${label} +`} disabled={value >= max}
           onClick={() => set(Math.min(max, value + 1))}
@@ -115,7 +115,7 @@ export function RsvpPanel({
   return (
     <section className="card space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-lg font-extrabold">{t.areYouGoing}</p>
+        <p className="text-lg font-bold">{t.areYouGoing}</p>
         {editing && (
           <button type="button" aria-label="✕" className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-background" onClick={() => setEditing(false)}>✕</button>
         )}
@@ -129,7 +129,7 @@ export function RsvpPanel({
             {stepper(t.adults, "adults", adults, setAdults, minAdults, maxParty - kids)}
             {kidsAllowed ? stepper(t.kids, "children", kids, setKids, 0, maxParty - adults) : <input type="hidden" name="children" value={0} />}
           </div>
-          {requiresTicket && price > 0 && adults + kids > 0 && <p className="text-end font-extrabold">{total(adults + kids)}</p>}
+          {requiresTicket && price > 0 && adults + kids > 0 && <p className="text-end font-bold">{total(adults + kids)}</p>}
           <button className="btn w-full" disabled={pending || adults + kids < 1}>
             {requiresTicket ? t.bookTickets : t.going}
           </button>

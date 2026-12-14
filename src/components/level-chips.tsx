@@ -29,8 +29,8 @@ export function LevelChips({ t, levels = [], curricula = [] }: { t: LevelLabels;
   );
   return (
     <div className="space-y-3 rounded-2xl border border-accent/30 bg-accent-soft/40 p-3">
-      {group("levels", `🎓 ${t.gradesTitle}`, t.grades, levels)}
-      {group("curricula", `🏫 ${t.systemsTitle}`, t.systems, curricula)}
+      {group("levels", `${t.gradesTitle}`, t.grades, levels)}
+      {group("curricula", `${t.systemsTitle}`, t.systems, curricula)}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
-import { CATEGORIES, CATEGORY_ICON, getTrades, levelLabels, MAX_PHOTOS, tradeName } from "@/lib/data";
+import { CATEGORIES, getTrades, levelLabels, MAX_PHOTOS, tradeName } from "@/lib/data";
 import type { Labels } from "../[id]/review/review-form";
 import { AddWorkerForm } from "./add-worker-form";
 import { otherCommunities } from "@/lib/share";
@@ -13,7 +13,7 @@ export default async function NewWorkerPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <h1 className="text-2xl font-extrabold">{t.addWorker.title}</h1>
+      <h1 className="text-2xl font-bold">{t.addWorker.title}</h1>
       <AddWorkerForm
         t={t.addWorker}
         levels={levelLabels(t)}
@@ -32,8 +32,8 @@ export default async function NewWorkerPage() {
         }}
         groups={CATEGORIES.map((c) => ({
           key: c,
-          label: `${CATEGORY_ICON[c]} ${t.categories[c]}`,
-          trades: trades.filter((tr) => (tr.category ?? "home") === c).map((tr) => ({ id: tr.id, slug: tr.slug, label: `${tr.icon} ${tradeName(tr, lang)}` })),
+          label: t.categories[c],
+          trades: trades.filter((tr) => (tr.category ?? "home") === c).map((tr) => ({ id: tr.id, slug: tr.slug, label: `$${tradeName(tr, lang)}` })),
         })).filter((g) => g.trades.length > 0)}
       />
     </div>

@@ -107,7 +107,7 @@ export function RatingFields({ t }: { t: Labels }) {
       <fieldset>
         <legend className="label">{t.review.hireAgain}</legend>
         <div className="grid grid-cols-2 gap-2">
-          {[["yes", `👍 ${t.review.yes}`], ["no", `👎 ${t.review.no}`]].map(([v, label]) => (
+          {[["yes", `${t.review.yes}`], ["no", `${t.review.no}`]].map(([v, label]) => (
             <label key={v} className="cursor-pointer">
               <input type="radio" name="would_hire_again" value={v} required className="peer sr-only" />
               <span className="block rounded-xl border border-border py-2.5 text-center font-semibold peer-checked:border-accent peer-checked:bg-accent-soft peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
@@ -210,7 +210,7 @@ export function StoryFields({ userId, thisMonth, maxPhotos, t, counter, category
         <p className={`hint ${counter && length >= 30 ? "text-accent" : ""}`}>
           {counter ? `${length >= 30 ? "✓ " : ""}${counter.replace("{n}", String(Math.min(length, 30)))}` : t.review.descriptionHint}
         </p>
-        <p className="hint">⚖️ {t.review.fairNote}</p>
+        <p className="hint">{t.review.fairNote}</p>
       </div>
 
       <div>

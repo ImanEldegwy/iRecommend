@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { LISTING_FIELDS, signPhotos, type Listing } from "@/lib/data";
@@ -36,36 +37,20 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
     return s ? `/market?${s}` : "/market";
   };
   const chip = (on: boolean) =>
-    `shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold transition ${on ? "border-accent bg-accent text-white dark:text-black" : "border-border bg-surface hover:border-accent"}`;
+    `shrink-0 rounded-lg border px-3 py-1.5 text-sm font-medium transition ${on ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface hover:border-accent"}`;
   const filtered = Boolean(q || filter);
 
   return (
     <div className="space-y-4">
-      <div className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-sm">
-        <div className="relative flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold">{t.market.title}</h1>
-            <p className="text-sm opacity-90">{t.market.intro}</p>
-          </div>
-          <Link href="/market/new" className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 font-bold text-neutral-900 shadow transition hover:opacity-90">
-            ＋ {t.market.sellButton}
-          </Link>
-        </div>
-        <form action="/market" className="relative mt-4 flex gap-2">
+      <PageHeader title={t.market.title} intro={t.market.intro} action={{ href: "/market/new", label: t.market.sellButton }}>
+        <form action="/market" className="flex gap-2">
           {filter && <input type="hidden" name="f" value={filter} />}
           {sort === "cheap" && <input type="hidden" name="sort" value="cheap" />}
           {showSold && <input type="hidden" name="sold" value="1" />}
-          <input
-            type="search"
-            name="q"
-            defaultValue={q}
-            placeholder={`🔍 ${t.market.search}`}
-            aria-label={t.market.search}
-            className="min-w-0 flex-1 rounded-xl border-0 bg-white/95 px-3 py-2.5 text-neutral-900 outline-none placeholder:text-neutral-500 focus:ring-2 focus:ring-white/60"
-          />
-          <button className="shrink-0 rounded-xl bg-black/25 px-4 font-semibold transition hover:bg-black/35">{t.market.searchButton}</button>
+          <input type="search" name="q" defaultValue={q} placeholder={t.market.search} aria-label={t.market.search} className="field min-w-0 flex-1" />
+          <button className="btn-ghost shrink-0">{t.market.searchButton}</button>
         </form>
-      </div>
+      </PageHeader>
 
       <div className="flex items-center justify-between gap-3">
         <div className="inline-flex rounded-xl border border-border bg-surface p-1 text-sm font-semibold" role="tablist">
@@ -101,9 +86,8 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
           </div>
         ) : (
           <div className="card space-y-3 py-8 text-center">
-            <p className="text-4xl" aria-hidden>🛍️</p>
             <p className="text-muted">{t.market.none}</p>
-            <Link href="/market/new" className="btn">＋ {t.market.sellButton}</Link>
+            <Link href="/market/new" className="btn">{t.market.sellButton}</Link>
           </div>
         ))}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

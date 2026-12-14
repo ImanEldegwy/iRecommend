@@ -44,7 +44,7 @@ export function InviteBox({ eventId, t }: { eventId: string; t: Labels }) {
   return (
     <section id="invite" className="card space-y-3 border-accent">
       <div>
-        <h2 className="text-lg font-extrabold">📨 {t.title}</h2>
+        <h2 className="text-lg font-bold">{t.title}</h2>
         <p className="text-sm text-muted">{t.hint}</p>
       </div>
       <input

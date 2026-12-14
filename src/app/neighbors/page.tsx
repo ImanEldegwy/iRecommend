@@ -67,8 +67,8 @@ export default async function NewNeighborsPage() {
       <Link href="/" className="text-sm font-semibold text-accent hover:underline">
         › {tn.back}
       </Link>
-      <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-lg">
-        <h1 className="text-2xl font-extrabold">👋 {tn.title}</h1>
+      <section className="relative overflow-hidden rounded-xl bg-[var(--hero-from)] p-5 text-white">
+        <h1 className="text-2xl font-bold">{tn.title}</h1>
         <p className="mt-1 text-sm text-white/90">{tn.intro}</p>
         <p className="mt-3 inline-block rounded-full bg-white/20 px-3 py-1 text-sm font-bold">{tn.total(rows.length)}</p>
       </section>
@@ -95,7 +95,7 @@ export default async function NewNeighborsPage() {
         [...groups.entries()].map(([k, list]) => (
           <section key={k} className="space-y-2">
             <h2 className="flex items-center justify-between gap-2 px-1">
-              <span className="font-extrabold">
+              <span className="font-bold">
                 {k === today ? tn.today : k === yesterday ? tn.yesterday : formatLongDate(list[0].created_at, lang)}
               </span>
               <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">{tn.perDay(list.length)}</span>

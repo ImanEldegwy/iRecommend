@@ -29,7 +29,7 @@ export default async function NotificationsPage() {
   return (
     <div className="space-y-4">
       <MarkRead unread={unread} />
-      <h1 className="text-2xl font-extrabold">🔔 {t.notifications.title}</h1>
+      <h1 className="text-2xl font-bold">{t.notifications.title}</h1>
       {rows.length === 0 && <p className="card text-muted">{t.notifications.none}</p>}
       <ul className="space-y-2">
         {rows.map((n) => {
@@ -38,7 +38,7 @@ export default async function NotificationsPage() {
             <li key={n.id}>
               <Link href={n.event_id ? `/events/${n.event_id}` : `/ask/${n.question_id}`} className={`card block space-y-1 hover:border-accent ${n.read_at ? "" : "border-accent bg-accent-soft"}`}>
                 <p className="text-sm font-semibold">
-                  {n.kind === "best_answer" ? `✅ ${t.notifications.bestAnswer(name)}` : n.kind === "event_invite" ? `📨 ${t.notifications.eventInvite(name)}` : n.kind === "new_question" ? `💬 ${t.notifications.newQuestion(name)}` : `↩️ ${t.notifications.newAnswer(name)}`}
+                  {n.kind === "best_answer" ? `${t.notifications.bestAnswer(name)}` : n.kind === "event_invite" ? `${t.notifications.eventInvite(name)}` : n.kind === "new_question" ? `${t.notifications.newQuestion(name)}` : `↩️ ${t.notifications.newAnswer(name)}`}
                 </p>
                 <p className="font-bold" dir="auto">{n.event?.title ?? n.question?.title}</p>
                 <p className="text-xs text-muted">{formatDate(n.created_at, lang, true)}</p>

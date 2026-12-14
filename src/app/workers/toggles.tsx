@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
+import { ThumbsUp } from "lucide-react";
 import { toggleHelpful, toggleSaved } from "./extras-actions";
 
 export function SaveButton({ workerId, initial, labels, className = "btn-ghost text-sm" }: {
@@ -37,7 +38,7 @@ export function HelpfulButton({ reviewId, workerId, count, voted, label, disable
       })}
       className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition disabled:opacity-60 ${state.voted ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface text-muted hover:bg-background hover:text-foreground"}`}
     >
-      <span aria-hidden>👍</span>
+      <ThumbsUp aria-hidden className="h-3.5 w-3.5" />
       <span>{label}</span>
       {state.count > 0 && <span className="rounded-full bg-background px-1.5 tabular-nums">{state.count}</span>}
     </button>

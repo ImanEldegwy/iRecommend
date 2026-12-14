@@ -14,19 +14,15 @@ export function sectionsFor(kind: string): Section[] {
   return ["emergency", "management", "security", "maintenance", "facility", "clubhouse", "developer", "utilities", "other"];
 }
 
-export const SECTION_ICONS: Record<Section, string> = {
-  emergency: "🚨", management: "🏢", security: "🛡️", maintenance: "🔧", facility: "🌳", clubhouse: "🏊", developer: "🏗️",
-  utilities: "💡", school_office: "🏫", admissions: "📝", accounts: "💳", transport: "🚌", clinic: "🩺", activities: "🎨", other: "📌",
-};
 
 /** Egypt's national emergency numbers, shown to everyone even before leaders add anything. */
-export const NATIONAL: { key: keyof Dict["contacts"]["nationalList"]; phone: string; icon: string }[] = [
-  { key: "ambulance", phone: "123", icon: "🚑" },
-  { key: "police", phone: "122", icon: "🚓" },
-  { key: "fire", phone: "180", icon: "🚒" },
-  { key: "electricity", phone: "121", icon: "⚡" },
-  { key: "gas", phone: "129", icon: "🔥" },
-  { key: "water", phone: "125", icon: "💧" },
+export const NATIONAL: { key: keyof Dict["contacts"]["nationalList"]; phone: string }[] = [
+  { key: "ambulance", phone: "123" },
+  { key: "police", phone: "122" },
+  { key: "fire", phone: "180" },
+  { key: "electricity", phone: "121" },
+  { key: "gas", phone: "129" },
+  { key: "water", phone: "125" },
 ];
 
 /** Everyday words people type, so "leak" finds maintenance and "باص" finds transport. Arabic and English. */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Flag } from "lucide-react";
 import { reportPost, type ReportState } from "@/app/report-actions";
 
 export type ReportLabels = { report: string; hint: string; reason: string; send: string; done: string };
@@ -12,7 +13,7 @@ export function ReportButton({ kind, id, path, t, className = "" }: { kind: stri
   return (
     <details className={`group text-xs open:basis-full ${className}`}>
       <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-full px-2 font-semibold text-muted hover:text-danger group-open:text-danger [&::-webkit-details-marker]:hidden">
-        <span aria-hidden>⚑</span> {t.report}
+        <Flag aria-hidden className="h-3.5 w-3.5" /> {t.report}
       </summary>
       <form action={action} className="mt-2 space-y-2">
         <input type="hidden" name="kind" value={kind} />

@@ -228,12 +228,12 @@ export function AddWorkerForm({ t, groups, review, share, levels }: {
         {here && (
           <div role="alert" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
             <p className="font-bold">{t.duplicate}</p>
-            <Link href={`/workers/${here.id}/review`} className="btn w-full">✍️ {t.reviewExisting}: {here.name}</Link>
+            <Link href={`/workers/${here.id}/review`} className="btn w-full">{t.reviewExisting}: {here.name}</Link>
           </div>
         )}
         {!here && elsewhere && (
           <p role="status" className="rounded-xl border border-accent bg-accent-soft p-3 text-sm font-semibold">
-            🤝 {elsewhere.message}
+            {elsewhere.message}
           </p>
         )}
         <div>
@@ -248,7 +248,7 @@ export function AddWorkerForm({ t, groups, review, share, levels }: {
               {picked.map((id) => allTrades.find((x) => x.id === id)?.label).join(" · ")}
             </p>
           )}
-          {guessed && <p className="mb-2 text-sm font-semibold text-accent">✨ {t.guessed}</p>}
+          {guessed && <p className="mb-2 text-sm font-semibold text-accent">{t.guessed}</p>}
           <input
             className="field mb-2" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder={t.searchTrades} aria-label={t.searchTrades} dir="auto"
@@ -291,7 +291,7 @@ export function AddWorkerForm({ t, groups, review, share, levels }: {
               {similar.map((w) => (
                 <li key={w.id}>
                   <Link href={`/workers/${w.id}/review`} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 font-semibold">
-                    <span dir="auto">✍️ {w.name}</span>
+                    <span dir="auto">{w.name}</span>
                     <span className="text-xs text-muted" dir="ltr">{displayPhone(w.phone)}</span>
                   </Link>
                 </li>
@@ -308,7 +308,7 @@ export function AddWorkerForm({ t, groups, review, share, levels }: {
 
       <div data-step="1" hidden={step !== 1} className="space-y-5">
         <div>
-          <h2 className="text-lg font-extrabold">{t.experienceTitle}</h2>
+          <h2 className="text-lg font-bold">{t.experienceTitle}</h2>
           <p className="hint mt-1">{t.experienceHint}</p>
         </div>
         <RatingFields t={review.t} />
