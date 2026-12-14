@@ -17,6 +17,15 @@ type Member = { building: string; member_type: string | null } | null;
 type Question = { id: string; title: string; body: string | null; trade_id: number | null; topic_id: number | null; status: string; best_answer_id: string | null; created_at: string; author: Author; member: Member };
 type Answer = { id: string; body: string; status: string; created_at: string; author: Author; member: Member; worker: { id: string; name: string } | null };
 
+/** A round initial, so each post reads like a message from a person. */
+function Avatar({ name, small = false }: { name?: string; small?: boolean }) {
+  return (
+    <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-bold text-accent ${small ? "h-8 w-8 text-sm" : "h-10 w-10"}`}>
+      {(name ?? "?").trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
 function HideButton({ kind, id, questionId, hidden, label }: { kind: "question" | "answer"; id: string; questionId: string; hidden: boolean; label: string }) {
   return (
     <form action={setPostHidden}>
@@ -24,7 +33,9 @@ function HideButton({ kind, id, questionId, hidden, label }: { kind: "question" 
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="question_id" value={questionId} />
       <input type="hidden" name="hidden" value={hidden ? "0" : "1"} />
-      <button className="text-xs font-semibold text-danger underline">{label}</button>
+      <button className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-xs font-semibold text-muted hover:text-danger">
+        <span aria-hidden>{hidden ? "👁" : "🙈"}</span> {label}
+      </button>
     </form>
   );
 }
@@ -77,92 +88,116 @@ export default async function QuestionPage({ params }: PageProps<"/ask/[id]">) {
     : { providers: [], questions: [] };
   const who = (a: Author, m: Member) => (a ? t.ask.by(a.full_name.split(" ")[0], placeLabel(t, community.kind, m)) : "");
 
+  const pill = "inline-flex h-8 items-center gap-1 rounded-full border border-border px-3 text-xs font-semibold transition hover:bg-background";
+
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-2xl space-y-4">
       <Link href="/ask" className="text-sm font-semibold text-accent">← {t.ask.title}</Link>
-      <article className="card space-y-2">
-        <h1 className="text-xl font-extrabold" dir="auto">{question.title}</h1>
-        {question.body && <p className="whitespace-pre-line" dir="auto">{question.body}</p>}
-        <p className="text-xs text-muted">
-          {tp && `${tp.icon} ${tradeName(tp, lang)} · `}{tr && `${tr.icon} ${tradeName(tr, lang)} · `}✓ {who(question.author, question.member)} · {formatDate(question.created_at, lang, true)}
-        </p>
-        {best && <p className="inline-block rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">{t.ask.solved}</p>}
-        {question.status === "hidden" && <p className="text-xs font-semibold text-danger">{t.ask.hidden}</p>}
-        {question.status === "visible" && (
-          <div className="space-y-1 pt-1">
-            <a href={shareHref} target="_blank" rel="noopener noreferrer" className="btn-ghost inline-flex">{t.ask.shareWhatsapp}</a>
-            {isAsker && !best && <p className="text-xs text-muted">{t.ask.shareHint}</p>}
+
+      {/* The question */}
+      <article className="card p-4 sm:p-5">
+        <header className="flex items-center gap-3">
+          <Avatar name={question.author?.full_name} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{who(question.author, question.member)}</p>
+            <p className="text-xs text-muted">
+              {formatDate(question.created_at, lang, true)}
+              {tp && <> · {tp.icon} {tradeName(tp, lang)}</>}
+              {tr && <> · {tr.icon} {tradeName(tr, lang)}</>}
+            </p>
           </div>
-        )}
-        {!isAsker && <ReportButton kind="question" id={question.id} path={`/ask/${question.id}`} t={reportLabels(t)} />}
-        {isAdmin && (
-          <HideButton kind="question" id={question.id} questionId={question.id} hidden={question.status === "hidden"}
-            label={question.status === "hidden" ? t.ask.unhide : t.ask.hide} />
-        )}
+          {best && <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">✓ {t.ask.solved}</span>}
+        </header>
+        <h1 className="mt-3 text-xl font-extrabold leading-snug" dir="auto">{question.title}</h1>
+        {question.body && <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed" dir="auto">{question.body}</p>}
+        {question.status === "hidden" && <p className="mt-2 text-xs font-semibold text-danger">{t.ask.hidden}</p>}
+        <footer className="mt-3 flex flex-wrap items-center gap-1 border-t border-border pt-2">
+          {question.status === "visible" && (
+            <a href={shareHref} target="_blank" rel="noopener noreferrer" className={pill}>{t.ask.shareWhatsapp}</a>
+          )}
+          <span className="ms-auto flex flex-wrap items-center">
+            {!isAsker && <ReportButton kind="question" id={question.id} path={`/ask/${question.id}`} t={reportLabels(t)} />}
+            {isAdmin && (
+              <HideButton kind="question" id={question.id} questionId={question.id} hidden={question.status === "hidden"}
+                label={question.status === "hidden" ? t.ask.unhide : t.ask.hide} />
+            )}
+          </span>
+        </footer>
+        {question.status === "visible" && isAsker && !best && answers.length === 0 && <p className="mt-1 text-xs text-muted">{t.ask.shareHint}</p>}
       </article>
 
+      {/* Answers, in one list */}
       <section className="space-y-2">
-        <h2 className="font-bold">💬 {t.ask.answers(visibleCount)}</h2>
-        {answers.length === 0 && <p className="card text-muted">{t.ask.noAnswersShare}</p>}
+        <h2 className="px-1 text-sm font-bold text-muted">💬 {t.ask.answers(visibleCount)}</h2>
         {isAsker && !best && visibleCount > 0 && answers.some((a) => a.author?.id !== userId) && (
-          <p className="text-sm text-muted">{t.ask.bestHint}</p>
+          <p className="px-1 text-xs text-muted">{t.ask.bestHint}</p>
         )}
-        {ordered.map((a) => {
-          const th = thanks.get(a.id) ?? { n: 0, mine: false };
-          const isBest = a === best;
-          const mineAnswer = a.author?.id === userId;
-          return (
-          <article key={a.id} className={`card space-y-2 ${a.status === "hidden" ? "opacity-60" : ""} ${isBest ? "border-2 border-accent" : ""}`}>
-            {isBest && <p className="text-xs font-bold text-accent">{t.ask.bestAnswer}</p>}
-            <p className="whitespace-pre-line" dir="auto">{a.body}</p>
-            {a.worker && (
-              <Link href={`/workers/${a.worker.id}`} className="flex items-center gap-2 rounded-xl border border-accent bg-accent-soft px-3 py-2 text-sm font-bold">
-                🧰 {a.worker.name} →
-              </Link>
-            )}
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-muted">
-                ✓ {who(a.author, a.member)}
-                {a.author && a.author.id === question.author?.id && (
-                  <span className="ms-1 rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent">{t.ask.asker}</span>
-                )}{" "}
-                · {formatDate(a.created_at, lang, true)}
-              </p>
-              {isAdmin && (
-                <HideButton kind="answer" id={a.id} questionId={question.id} hidden={a.status === "hidden"}
-                  label={a.status === "hidden" ? t.ask.unhide : t.ask.hide} />
-              )}
-            </div>
-            {a.status === "hidden" && <p className="text-xs font-semibold text-danger">{t.ask.hidden}</p>}
-            {a.status === "visible" && question.status === "visible" && (
-              <div className="flex flex-wrap items-center gap-2">
-                {!mineAnswer ? (
-                  <form action={toggleThanks}>
-                    <input type="hidden" name="question_id" value={question.id} />
-                    <input type="hidden" name="answer_id" value={a.id} />
-                    <button aria-pressed={th.mine}
-                      className={`rounded-full border px-3 py-1 text-sm font-semibold ${th.mine ? "border-accent bg-accent-soft text-accent" : "border-border"}`}>
-                      {th.mine ? t.ask.thanked : t.ask.thank}{th.n > 0 && ` · ${th.n}`}
-                    </button>
-                  </form>
-                ) : (
-                  th.n > 0 && <span className="text-xs font-semibold text-accent">🙏 {t.ask.thanksCount(th.n)}</span>
-                )}
-                {isAsker && !mineAnswer && (
-                  <form action={setBestAnswer}>
-                    <input type="hidden" name="question_id" value={question.id} />
-                    <input type="hidden" name="answer_id" value={isBest ? "" : a.id} />
-                    <button className={isBest ? "text-xs font-semibold text-muted underline" : "rounded-full border border-accent px-3 py-1 text-sm font-semibold text-accent"}>
-                      {isBest ? t.ask.unmarkBest : t.ask.markBest}
-                    </button>
-                  </form>
-                )}
-              </div>
-            )}
-            {!mineAnswer && <ReportButton kind="answer" id={a.id} path={`/ask/${question.id}`} t={reportLabels(t)} />}
-          </article>
-          );
-        })}
+        {answers.length === 0 ? (
+          <p className="card text-sm text-muted">{t.ask.noAnswersShare}</p>
+        ) : (
+          <ul className="card divide-y divide-border p-0">
+            {ordered.map((a) => {
+              const th = thanks.get(a.id) ?? { n: 0, mine: false };
+              const isBest = a === best;
+              const mineAnswer = a.author?.id === userId;
+              return (
+                <li key={a.id} className={`p-4 ${a.status === "hidden" ? "opacity-60" : ""} ${isBest ? "rounded-2xl bg-accent-soft/60" : ""}`}>
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={a.author?.full_name} small />
+                    <p className="min-w-0 flex-1 truncate text-xs text-muted">
+                      <span className="font-semibold text-foreground">{who(a.author, a.member)}</span>
+                      {a.author && a.author.id === question.author?.id && (
+                        <span className="ms-1 rounded-full bg-accent-soft px-1.5 py-0.5 font-semibold text-accent">{t.ask.asker}</span>
+                      )}
+                      {" · "}{formatDate(a.created_at, lang, true)}
+                    </p>
+                    {isBest && <span className="shrink-0 text-xs font-bold text-accent">⭐ {t.ask.bestAnswer}</span>}
+                  </div>
+                  <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed" dir="auto">{a.body}</p>
+                  {a.worker && (
+                    <Link href={`/workers/${a.worker.id}`} className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-3 py-1 text-sm font-bold">
+                      🧰 <span dir="auto">{a.worker.name}</span>
+                    </Link>
+                  )}
+                  {a.status === "hidden" && <p className="mt-1 text-xs font-semibold text-danger">{t.ask.hidden}</p>}
+                  <div className="mt-2 flex flex-wrap items-center gap-1">
+                    {a.status === "visible" && question.status === "visible" && (
+                      <>
+                        {!mineAnswer ? (
+                          <form action={toggleThanks}>
+                            <input type="hidden" name="question_id" value={question.id} />
+                            <input type="hidden" name="answer_id" value={a.id} />
+                            <button aria-pressed={th.mine} className={`${pill} ${th.mine ? "border-accent bg-accent-soft text-accent" : ""}`}>
+                              {th.mine ? t.ask.thanked : t.ask.thank}{th.n > 0 && ` · ${th.n}`}
+                            </button>
+                          </form>
+                        ) : (
+                          th.n > 0 && <span className="px-1 text-xs font-semibold text-accent">🙏 {t.ask.thanksCount(th.n)}</span>
+                        )}
+                        {isAsker && !mineAnswer && (
+                          <form action={setBestAnswer}>
+                            <input type="hidden" name="question_id" value={question.id} />
+                            <input type="hidden" name="answer_id" value={isBest ? "" : a.id} />
+                            <button className={isBest ? "h-8 px-2 text-xs font-semibold text-muted underline" : `${pill} border-accent text-accent`}>
+                              {isBest ? t.ask.unmarkBest : t.ask.markBest}
+                            </button>
+                          </form>
+                        )}
+                      </>
+                    )}
+                    <span className="ms-auto flex flex-wrap items-center">
+                      {!mineAnswer && <ReportButton kind="answer" id={a.id} path={`/ask/${question.id}`} t={reportLabels(t)} />}
+                      {isAdmin && (
+                        <HideButton kind="answer" id={a.id} questionId={question.id} hidden={a.status === "hidden"}
+                          label={a.status === "hidden" ? t.ask.unhide : t.ask.hide} />
+                      )}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
 
       <AskSuggestions s={suggestions}
