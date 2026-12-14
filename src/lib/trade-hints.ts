@@ -84,7 +84,7 @@ const HINTS: Record<string, string[]> = {
   appliances: ["غساله", "غسالات", "ثلاجه", "ثلاجات", "تلاجات", "بوتاجاز", "اجهزه", "appliance", "fridge", "washing machine"],
   smart_home: ["كاميرات", "سمارت", "cctv", "camera", "smart home"],
   satellite: ["دش", "انترنت", "راوتر", "satellite", "internet", "wifi"],
-  locksmith: ["مفاتيح", "كوالين", "locksmith"],
+  locksmith: ["مفاتيح", "كوالين", "سمارت لوك", "قفل ذكي", "اقفال ذكيه", "smart lock", "locksmith"],
   curtains: ["ستاير", "ستائر", "تنجيد", "منجد", "curtain", "upholster"],
   water_filters: ["فلتر", "خزان", "filter", "water tank"],
   building_materials: ["رمل", "اسمنت", "مواد بناء", "طوب", "cement", "sand", "building material"],
