@@ -46,7 +46,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
   if (!worker) notFound();
   if (worker.merged_into) redirect(`/workers/${worker.merged_into}`);
 
-  const [trades, { data: statsData }, { data: elsewhere }, topByTrade, { data: savedRow }, { data: prices }, hdrs] = await Promise.all([
+  const [trades, { data: statsData }, { data: elsewhere }, topByTrade, { data: savedRow }, { data: prices }, hdrs, { data: groupNote }] = await Promise.all([
     getTrades(supabase),
     supabase.from("worker_trade_stats").select("*").eq("worker_id", id),
     // The same provider in other communities that share: a count, and stars once enough people rated them.
@@ -57,6 +57,13 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
     supabase.from("saved_workers").select("worker_id").eq("worker_id", id).maybeSingle(),
     supabase.rpc("trade_price_ranges"),
     headers(),
+    // What neighbors said about them in a WhatsApp group, when the recommendation was imported from one.
+    // Read on its own so a database without these columns yet only loses the note, not the page.
+    supabase
+      .from("workers")
+      .select("group_note, group_source, creator:profiles!workers_created_by_fkey(full_name)")
+      .eq("id", id)
+      .maybeSingle<{ group_note: string | null; group_source: string | null; creator: { full_name: string | null } | null }>(),
   ]);
   const stats = (statsData ?? []) as WorkerStats[];
   const workerTradeIds = worker.worker_trades.map((wt: { trade_id: number }) => wt.trade_id);
@@ -159,6 +166,17 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
                 <span key={c} className="rounded-full bg-violet-100 px-2.5 py-1 text-violet-900 dark:bg-violet-950 dark:text-violet-100">🏫 {t.levels.system[c]}</span>
               ))}
             </div>
+          )}
+          {groupNote?.group_note && (
+            <figure className="mt-3 rounded-2xl border border-border bg-background p-3">
+              <figcaption className="text-xs font-bold text-muted">
+                💬 {t.worker.groupSaid(groupNote.group_source ?? "")}
+              </figcaption>
+              <blockquote className="mt-1 whitespace-pre-line text-sm leading-relaxed">{groupNote.group_note}</blockquote>
+              {groupNote.creator?.full_name && (
+                <p className="mt-1 text-xs text-muted">{t.worker.groupNoteBy(groupNote.creator.full_name)}</p>
+              )}
+            </figure>
           )}
           {elsewhere && elsewhere.community_count > 0 && (
             <p className="mt-1 text-sm font-semibold text-muted">
