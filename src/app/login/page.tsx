@@ -3,6 +3,7 @@ import { getViewer } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { GoogleButton } from "./google-button";
 import { LogoMark } from "@/components/logo";
+import { ForgetOffline } from "@/app/contacts/save-offline";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const [{ t }, viewer, params] = await Promise.all([getDict(), getViewer(), searchParams]);
@@ -11,6 +12,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <div className="mx-auto mt-10 max-w-sm space-y-6 text-center">
+      <ForgetOffline />
       <LogoMark size={96} id="login" className="mx-auto drop-shadow-lg" />
       <div>
         <h1 className="font-brand text-5xl font-extrabold tracking-tight">{t.appName}</h1>

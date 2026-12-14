@@ -84,6 +84,18 @@ export default async function HomePage() {
       .limit(100)
       .returns<{ id: string; author_id: string; answers: { count: number }[] }[]>(),
   ]);
+  // Important numbers: the newest notice from the office, and for leaders how many numbers members reported.
+  // Separate queries that simply return nothing until the important-numbers migration runs.
+  const [{ data: noticeRows }, { data: flagRows }] = await Promise.all([
+    supabase
+      .from("community_notices")
+      .select("id, body")
+      .or(`ends_on.is.null,ends_on.gte.${new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date())}`)
+      .order("created_at", { ascending: false }).limit(1).returns<{ id: string; body: string }[]>(),
+    isLeader ? supabase.from("contact_flags").select("contact_id").returns<{ contact_id: string }[]>() : Promise.resolve({ data: [] as { contact_id: string }[] }),
+  ]);
+  const notice = noticeRows?.[0];
+  const flaggedNumbers = new Set((flagRows ?? []).map((f) => f.contact_id)).size;
   const waiting = (recentQuestions ?? []).filter((q) => (q.answers[0]?.count ?? 0) === 0).length;
   const questions = questionData ?? [];
   const listings = listingData ?? [];
@@ -101,6 +113,7 @@ export default async function HomePage() {
     { href: "/ask/new", icon: "💬", label: t.home.short.ask, tint: "from-sky-400 to-blue-500" },
     { href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "from-amber-400 to-orange-500" },
     { href: "/workers", icon: "⭐", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
+    { href: "/contacts", icon: "📞", label: t.contacts.short, tint: "from-red-400 to-rose-600" },
   ];
   const pulse = [
     { n: members.count ?? 0, label: t.home.pulse.members, icon: "👥", href: "/neighbors" },
@@ -172,13 +185,28 @@ export default async function HomePage() {
 
       <NewsTicker items={ticker} label={t.home.ticker} />
 
+      {notice && (
+        <Link href="/contacts" className="card flex items-start gap-2 border-amber-300 bg-amber-50 text-sm dark:border-amber-800 dark:bg-amber-950/40">
+          <span aria-hidden>📢</span>
+          <span className="min-w-0">
+            <span className="font-bold">{t.contacts.notices}: </span>
+            <span className="line-clamp-2 whitespace-pre-line" dir="auto">{notice.body}</span>
+          </span>
+        </Link>
+      )}
+      {flaggedNumbers > 0 && (
+        <Link href="/contacts" className="card flex items-center gap-2 border-danger/40 text-sm font-semibold text-danger">
+          ⚠️ {t.contacts.flagsTotal(flaggedNumbers)} →
+        </Link>
+      )}
+
       {/* Shortcuts */}
-      <nav aria-label={t.home.actions} className="grid grid-cols-4 gap-2 sm:gap-4">
+      <nav aria-label={t.home.actions} className="grid grid-cols-5 gap-2 sm:gap-4">
         {actions.map((a) => (
           <Link key={a.href} href={a.href} className="group flex flex-col items-center gap-1.5 text-center">
             <span
               aria-hidden
-              className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br text-2xl shadow-md ring-4 ring-surface transition group-hover:-translate-y-0.5 group-hover:shadow-lg sm:h-16 sm:w-16 ${a.tint}`}
+              className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-xl shadow-md ring-4 ring-surface transition group-hover:-translate-y-0.5 group-hover:shadow-lg sm:h-16 sm:w-16 ${a.tint}`}
             >
               {a.icon}
             </span>
