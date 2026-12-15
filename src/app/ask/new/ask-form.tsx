@@ -12,21 +12,24 @@ type Labels = {
   questionTitlePlaceholder: string;
   details: string;
   topic: string;
+  category: string;
+  allCategories: string;
   trade: string;
   noTrade: string;
   post: string;
 };
 
 type Option = { id: number; label: string };
+type TradeOption = Option & { category: string };
 
-export function AskForm({ t, suggestT, topics, homeTopicId, trades, defaultTopic, defaultTitle, defaultTrade }: {
+export function AskForm({ t, suggestT, topics, categories, trades, defaultTopic, defaultTitle, defaultTrade }: {
   suggestT: SuggestionLabels;
   defaultTitle?: string;
   defaultTrade?: number;
   t: Labels;
   topics: Option[];
-  homeTopicId: number | undefined;
-  trades: Option[];
+  categories: { value: string; label: string }[];
+  trades: TradeOption[];
   defaultTopic: number | undefined;
 }) {
   const [state, action, pending] = useActionState(askQuestion, undefined);
@@ -34,20 +37,21 @@ export function AskForm({ t, suggestT, topics, homeTopicId, trades, defaultTopic
   const [title, setTitle] = useState(defaultTitle ?? "");
   const [body, setBody] = useState("");
   const [trade, setTrade] = useState(String(defaultTrade ?? ""));
+  const [category, setCategory] = useState(trades.find((tr) => tr.id === defaultTrade)?.category ?? "");
   const [suggestions, setSuggestions] = useState<Suggestions | null>(null);
-  const showTrade = homeTopicId !== undefined && topic === String(homeTopicId);
+  const subOptions = trades.filter((tr) => tr.category === category);
 
   // Suggest providers and answered questions while the neighbor types, once they pause.
   useEffect(() => {
     if (title.trim().length < 4) return;
     let stale = false;
     const timer = setTimeout(() => {
-      suggestForQuestion(title, body, showTrade ? Number(trade) || null : null, Number(topic) || null)
+      suggestForQuestion(title, body, Number(trade) || null, Number(topic) || null)
         .then((s) => { if (!stale) setSuggestions(s); })
         .catch(() => {});
     }, 700);
     return () => { stale = true; clearTimeout(timer); };
-  }, [title, body, trade, topic, showTrade]);
+  }, [title, body, trade, topic]);
   return (
     <form onSubmit={keepFormOnSubmit(action)} className="card space-y-4">
       <div>
@@ -69,15 +73,23 @@ export function AskForm({ t, suggestT, topics, homeTopicId, trades, defaultTopic
           ))}
         </div>
       </fieldset>
-      {showTrade && (
+      {/* Optional: which kind of recommendation the question is about, so the right people are suggested */}
+      <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="label" htmlFor="trade_id">{t.trade}</label>
-          <select className="field" id="trade_id" name="trade_id" value={trade} onChange={(e) => setTrade(e.target.value)}>
-            <option value="">{t.noTrade}</option>
-            {trades.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
+          <label className="label" htmlFor="category">{t.category}</label>
+          <select className="field" id="category" value={category} onChange={(e) => { setCategory(e.target.value); setTrade(""); }}>
+            <option value="">{t.allCategories}</option>
+            {categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
         </div>
-      )}
+        <div>
+          <label className="label" htmlFor="trade_id">{t.trade}</label>
+          <select className="field" id="trade_id" name="trade_id" value={trade} disabled={!category} onChange={(e) => setTrade(e.target.value)}>
+            <option value="">{t.noTrade}</option>
+            {subOptions.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
+          </select>
+        </div>
+      </div>
       {suggestions && title.trim().length >= 4 && <AskSuggestions s={suggestions} t={suggestT} newTab />}
       <FormError message={state?.error} />
       <button className="btn w-full" disabled={pending}>{t.post}</button>
