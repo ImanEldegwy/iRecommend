@@ -6,6 +6,7 @@ import { ListingCard, priceLabel } from "../market/listing-card";
 import { NewsTicker, type TickerItem } from "@/components/news-ticker";
 import { eventBadges, whenLabel } from "../events/event-card";
 import { coverEmoji, coverGradient } from "@/lib/covers";
+import { cairoToday, daysUntil } from "../dates/kinds";
 
 type QuestionRow = {
   id: string;
@@ -86,14 +87,25 @@ export default async function HomePage() {
   ]);
   // Important numbers: the newest notice from the office, and for leaders how many numbers members reported.
   // Separate queries that simply return nothing until the important-numbers migration runs.
-  const [{ data: noticeRows }, { data: flagRows }] = await Promise.all([
+  const today = cairoToday();
+  const [{ data: noticeRows }, { data: flagRows }, { data: dateRows }] = await Promise.all([
     supabase
       .from("community_notices")
       .select("id, body")
       .or(`ends_on.is.null,ends_on.gte.${new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date())}`)
       .order("created_at", { ascending: false }).limit(1).returns<{ id: string; body: string }[]>(),
     isLeader ? supabase.from("contact_flags").select("contact_id").returns<{ contact_id: string }[]>() : Promise.resolve({ data: [] as { contact_id: string }[] }),
+    // Important dates: the next one still running or coming (nothing until the important-dates migration runs).
+    supabase
+      .from("community_dates")
+      .select("id, title, starts_on, ends_on")
+      .or(`ends_on.gte.${today},and(ends_on.is.null,starts_on.gte.${today})`)
+      .order("starts_on")
+      .limit(1)
+      .returns<{ id: string; title: string; starts_on: string; ends_on: string | null }[]>(),
   ]);
+  const nextDate = dateRows?.[0];
+  const nextDateIn = nextDate ? daysUntil(nextDate.starts_on, today) : 0;
   const notice = noticeRows?.[0];
   const flaggedNumbers = new Set((flagRows ?? []).map((f) => f.contact_id)).size;
   const waiting = (recentQuestions ?? []).filter((q) => (q.answers[0]?.count ?? 0) === 0).length;
@@ -114,6 +126,7 @@ export default async function HomePage() {
     { href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "from-amber-400 to-orange-500" },
     { href: "/workers", icon: "⭐", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
     { href: "/contacts", icon: "📞", label: t.contacts.short, tint: "from-red-400 to-rose-600" },
+    ...(community.kind === "school" || nextDate ? [{ href: "/dates", icon: "📅", label: t.dates.short, tint: "from-violet-400 to-indigo-600" }] : []),
   ];
   const pulse = [
     { n: members.count ?? 0, label: t.home.pulse.members, icon: "👥", href: "/neighbors" },
@@ -194,6 +207,14 @@ export default async function HomePage() {
           </span>
         </Link>
       )}
+      {nextDate && (
+        <Link href="/dates" className="card flex items-center gap-2 border-violet-300 bg-violet-50 text-sm dark:border-violet-800 dark:bg-violet-950/40">
+          <span className="min-w-0 truncate font-semibold" dir="auto">
+            {t.dates.homeNext(nextDate.title, nextDateIn <= 0 ? t.dates.now : nextDateIn === 1 ? t.dates.tomorrow : t.dates.inDays(nextDateIn))}
+          </span>
+          <span className="ms-auto shrink-0 text-accent">→</span>
+        </Link>
+      )}
       {flaggedNumbers > 0 && (
         <Link href="/contacts" className="card flex items-center gap-2 border-danger/40 text-sm font-semibold text-danger">
           ⚠️ {t.contacts.flagsTotal(flaggedNumbers)} →
@@ -201,7 +222,7 @@ export default async function HomePage() {
       )}
 
       {/* Shortcuts */}
-      <nav aria-label={t.home.actions} className="grid grid-cols-5 gap-2 sm:gap-4">
+      <nav aria-label={t.home.actions} className={`grid gap-2 sm:gap-4 ${actions.length > 5 ? "grid-cols-3 sm:grid-cols-6" : "grid-cols-5"}`}>
         {actions.map((a) => (
           <Link key={a.href} href={a.href} className="group flex flex-col items-center gap-1.5 text-center">
             <span
