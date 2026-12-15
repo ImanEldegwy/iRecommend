@@ -17,8 +17,7 @@ export function AskBox({ t, topics, communities }: { t: Labels; topics: { slug: 
   const expanded = open || title.length > 0;
 
   return (
-    <form action={action} className="card space-y-3" id="ask">
-      <h2 className="font-bold">💬 {t.title}</h2>
+    <form action={action} className="space-y-3" id="ask">
       <input
         className="field" name="title" required minLength={5} maxLength={200} dir="auto"
         placeholder={t.placeholder} aria-label={t.title} value={title}
