@@ -245,7 +245,6 @@ const en = {
     call: "Call",
     whatsapp: "WhatsApp",
     addedOn: (d: string) => `Added ${d}`,
-    groupSaid: (group: string) => (group ? `What neighbors said in the "${group}" group` : "What neighbors said in the group"),
     groupNoteBy: (name: string) => `Added by ${name}`,
     quality: "Quality",
     priceFair: "Fair price",
@@ -1220,7 +1219,6 @@ const ar: Dict = {
     call: "اتصال",
     whatsapp: "واتساب",
     addedOn: (d: string) => `أضيف في ${d}`,
-    groupSaid: (group: string) => (group ? `الجيران قالوا في جروب «${group}»` : "الجيران قالوا في الجروب"),
     groupNoteBy: (name: string) => `أضافه: ${name}`,
     quality: "الجودة",
     priceFair: "السعر المناسب",
@@ -2003,7 +2001,6 @@ const schoolEn: Overrides<Dict> = {
     reviewers: (n: number) => `${n} ${n === 1 ? "parent" : "parents"}`,
     starsAfter: "Stars show after 3 parents review",
     neighborsSay: "What parents say",
-    groupSaid: (group: string) => (group ? `What parents said in the "${group}" group` : "What parents said in the group"),
   },
   review: {
     photosHint: "Photos help other parents most. Location data is removed.",
@@ -2078,7 +2075,6 @@ const schoolAr: Overrides<Dict> = {
     reviewers: (n: number) => `${n} ${n === 1 ? "ولي أمر" : "أولياء أمور"}`,
     starsAfter: "تظهر النجوم بعد تقييم 3 أولياء أمور",
     neighborsSay: "رأي أولياء الأمور",
-    groupSaid: (group: string) => (group ? `أولياء الأمور قالوا في جروب «${group}»` : "أولياء الأمور قالوا في الجروب"),
   },
   review: {
     photosHint: "الصور تفيد باقي أولياء الأمور أكثر. يتم حذف بيانات الموقع.",
