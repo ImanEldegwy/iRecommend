@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireVerified } from "@/lib/auth";
 import { COMMUNITY_TZ, communityHour, formatTime, getDict, timeAgo, type Dict, type Lang } from "@/lib/i18n";
-import { getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, type Trade } from "@/lib/data";
+import { CATEGORIES, CATEGORY_ICON, getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, type Category, type Trade } from "@/lib/data";
 import { guessTrades } from "@/lib/trade-hints";
 import { latinDigits } from "@/lib/validation";
 import type { CommunityKind } from "@/lib/places";
@@ -10,6 +10,7 @@ import { Stars } from "@/components/stars";
 import { openInCommunity } from "./my/actions";
 import { AskBox } from "./my/ask-box";
 import { HomeTabs } from "./my/home-tabs";
+import { CategorySelects } from "./my/category-selects";
 
 type Summary = {
   id: string;
@@ -94,16 +95,27 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
     .filter((tp) => tp.kinds.some((k) => kinds.has(k as CommunityKind)))
     .map((tp) => ({ slug: tp.slug, label: `${tp.icon} ${lang === "ar" ? tp.name_ar : tp.name_en}` }));
 
+  // Optional category and sub-category from the two dropdowns.
+  const catParam = one(params.cat) ?? "";
+  const cat = (CATEGORIES as readonly string[]).includes(catParam) ? (catParam as Category) : "";
+  const subTrade = cat ? trades.find((tr) => tr.slug === one(params.sub) && tr.category === cat) : undefined;
+  const filterIds = subTrade ? [subTrade.id] : cat ? trades.filter((tr) => tr.category === cat).map((tr) => tr.id) : [];
+  const searching = Boolean(q || cat);
+
   let hits: Hit[] = [];
-  if (q) {
+  if (searching) {
     // Words that point to a service ("سباك", "dentist") find everyone in it, as on /workers.
-    const slugs = guessTrades(q);
+    const slugs = q ? guessTrades(q) : [];
     const lower = q.toLowerCase();
-    const tradeIds = trades
-      .filter((tr) => slugs.includes(tr.slug) || (q.length >= 3 && (tr.name_ar.includes(q) || tr.name_en.toLowerCase().includes(lower))))
-      .map((tr) => tr.id);
-    const { data } = await supabase.rpc("search_my_communities", { p_query: q, p_trade_ids: tradeIds });
+    const wordIds = q
+      ? trades
+          .filter((tr) => slugs.includes(tr.slug) || (q.length >= 3 && (tr.name_ar.includes(q) || tr.name_en.toLowerCase().includes(lower))))
+          .map((tr) => tr.id)
+      : [];
+    // Without words, the dropdowns alone list everyone in that category; with words, they narrow the matches.
+    const { data } = await supabase.rpc("search_my_communities", { p_query: q, p_trade_ids: q ? wordIds : filterIds });
     hits = (data ?? []) as Hit[];
+    if (filterIds.length > 0) hits = hits.filter((h) => h.trade_ids.some((id) => filterIds.includes(id)));
   }
   const groups = groupByProvider(hits);
 
@@ -113,12 +125,21 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
 
   const searchForm = (
     <div className="space-y-2">
-      <form action="/" role="search" className="flex gap-2">
-        <input
-          className="field flex-1" name="q" defaultValue={q} type="search" dir="auto"
-          placeholder={tm.searchPlaceholder} aria-label={tm.searchPlaceholder}
+      <form action="/" role="search" className="space-y-2">
+        <div className="flex gap-2">
+          <input
+            className="field flex-1" name="q" defaultValue={q} type="search" dir="auto"
+            placeholder={tm.searchPlaceholder} aria-label={tm.searchPlaceholder}
+          />
+          <button className="btn px-4">🔍 <span className="hidden sm:inline">{tm.searchButton}</span></button>
+        </div>
+        <CategorySelects
+          key={`${cat}-${subTrade?.slug ?? ""}`}
+          categories={CATEGORIES.map((c) => ({ value: c, label: `${CATEGORY_ICON[c]} ${t.categories[c]}` }))}
+          subs={trades.filter((tr) => tr.category).map((tr) => ({ value: tr.slug, label: tradeName(tr, lang), cat: tr.category as string }))}
+          cat={cat} sub={subTrade?.slug ?? ""}
+          labels={{ category: tm.filterCategory, sub: tm.filterSub, allCategories: tm.allCategories, allSubs: tm.allSubs }}
         />
-        <button className="btn px-4">🔍 <span className="hidden sm:inline">{tm.searchButton}</span></button>
       </form>
       <p className="text-xs text-muted">{tm.searchHint}</p>
     </div>
@@ -168,13 +189,13 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
         />
       )}
 
-      {q && (
+      {searching && (
         <section className="space-y-3" aria-live="polite">
           {groups.length > 0 && <h2 className="text-lg font-extrabold">{tm.results(groups.length)}</h2>}
           {groups.length === 0 ? (
             <div className="card flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted">{tm.noResults(q)}</p>
-              <Link href={`/ask/new?${new URLSearchParams({ title: t.search.askTitle(q) })}`} className="btn px-3 py-1.5 text-sm">
+              <p className="text-sm text-muted">{tm.noResults(q || (subTrade ? tradeName(subTrade, lang) : cat ? t.categories[cat] : ""))}</p>
+              <Link href={`/ask/new?${new URLSearchParams({ title: t.search.askTitle(q || (subTrade ? tradeName(subTrade, lang) : cat ? t.categories[cat] : "")) })}`} className="btn px-3 py-1.5 text-sm">
                 💬 {tm.askNeighbors}
               </Link>
             </div>

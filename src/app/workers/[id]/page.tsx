@@ -61,9 +61,9 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
     // Read on its own so a database without these columns yet only loses the note, not the page.
     supabase
       .from("workers")
-      .select("group_note, group_source, creator:profiles!workers_created_by_fkey(full_name)")
+      .select("group_note, creator:profiles!workers_created_by_fkey(full_name)")
       .eq("id", id)
-      .maybeSingle<{ group_note: string | null; group_source: string | null; creator: { full_name: string | null } | null }>(),
+      .maybeSingle<{ group_note: string | null; creator: { full_name: string | null } | null }>(),
   ]);
   const stats = (statsData ?? []) as WorkerStats[];
   const workerTradeIds = worker.worker_trades.map((wt: { trade_id: number }) => wt.trade_id);
@@ -169,10 +169,7 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
           )}
           {groupNote?.group_note && (
             <figure className="mt-3 rounded-2xl border border-border bg-background p-3">
-              <figcaption className="text-xs font-bold text-muted">
-                💬 {t.worker.groupSaid(groupNote.group_source ?? "")}
-              </figcaption>
-              <blockquote className="mt-1 whitespace-pre-line text-sm leading-relaxed">{groupNote.group_note}</blockquote>
+              <blockquote className="whitespace-pre-line text-sm leading-relaxed">{groupNote.group_note}</blockquote>
               {groupNote.creator?.full_name && (
                 <p className="mt-1 text-xs text-muted">{t.worker.groupNoteBy(groupNote.creator.full_name)}</p>
               )}
