@@ -32,7 +32,7 @@ type PendingReview = {
   rating_price: number | null;
   rating_punctuality: number | null;
   rating_cleanliness: number | null;
-  price_level: "budget" | "mid" | "premium";
+  price_level: "budget" | "mid" | "premium" | null;
   amount_egp: number | null;
   description: string;
   would_hire_again: boolean;
@@ -287,7 +287,7 @@ export default async function AdminPage() {
           </div>
           <div className="flex items-center gap-2">
             <Stars value={r.rating_overall} size="text-xl" />
-            <span className="text-sm text-muted">{t.price[r.price_level]}</span>
+            {r.price_level && <span className="text-sm text-muted">{t.price[r.price_level]}</span>}
           </div>
           <div className="space-y-1">
             <RatingBar label={t.worker.quality} value={r.rating_quality} />

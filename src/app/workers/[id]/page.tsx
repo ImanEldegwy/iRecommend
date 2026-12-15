@@ -21,7 +21,7 @@ type ReviewRow = {
   rating_price: number;
   rating_punctuality: number;
   rating_cleanliness: number;
-  price_level: "budget" | "mid" | "premium";
+  price_level: "budget" | "mid" | "premium" | null;
   description: string;
   would_hire_again: boolean;
   status: string;
@@ -342,7 +342,9 @@ export default async function WorkerPage({ params, searchParams }: PageProps<"/w
               </header>
               <div className="flex flex-wrap items-center gap-2">
                 <Stars value={r.rating_overall} size="text-lg" />
-                <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold">💵 {t.worker.priceLevel(t.price[r.price_level])}</span>
+                {r.price_level && (
+                  <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold">💵 {t.worker.priceLevel(t.price[r.price_level])}</span>
+                )}
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                     r.would_hire_again ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
