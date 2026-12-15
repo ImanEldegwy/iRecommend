@@ -35,7 +35,6 @@ export async function askEverywhere(_prev: AskEverywhereState, form: FormData): 
   if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
   if (error || !data?.length) return { error: t.errors.generic };
   revalidatePath("/");
-  // Back home with a note listing where it went, each linking to its copy.
-  const posted = (data as { community_id: string; question_id: string }[]).map((r) => `${r.community_id}:${r.question_id}`).join(",");
-  redirect(`/?asked=${posted}`);
+  // Back home, at "My questions", where each community's answers show up.
+  redirect("/#my-questions");
 }

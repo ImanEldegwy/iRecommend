@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireVerified } from "@/lib/auth";
-import { COMMUNITY_TZ, communityHour, formatTime, getDict, type Dict, type Lang } from "@/lib/i18n";
+import { COMMUNITY_TZ, communityHour, formatTime, getDict, timeAgo, type Dict, type Lang } from "@/lib/i18n";
 import { getTrades, MIN_REVIEWERS_FOR_STARS, tradeName, type Trade } from "@/lib/data";
 import { guessTrades } from "@/lib/trade-hints";
 import { latinDigits } from "@/lib/validation";
@@ -76,12 +76,14 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
   // Same cleanup as the Trusted search: letters, digits and spaces only.
   const q = latinDigits(one(params.q) ?? "").replace(/[^\p{L}\p{N} ]/gu, "").trim().slice(0, 50);
 
-  const [{ data: summaryData }, { data: eventData }, trades, { data: topicData }] = await Promise.all([
+  const [{ data: summaryData }, { data: eventData }, trades, { data: topicData }, { data: questionData }] = await Promise.all([
     supabase.rpc("my_home_summary"),
     supabase.rpc("my_upcoming_events", { p_limit: 6 }),
     getTrades(supabase),
     supabase.from("topics").select("slug, name_ar, name_en, icon, kinds").order("sort_order"),
+    supabase.rpc("my_questions", { p_limit: 30 }),
   ]);
+  const myQuestions = groupQuestions((questionData ?? []) as MyQuestion[]).slice(0, 6);
   const communities = (summaryData ?? []) as Summary[];
   const events = (eventData ?? []) as UpcomingEvent[];
   const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
@@ -90,13 +92,6 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
   const askTopics = ((topicData ?? []) as { slug: string; name_ar: string; name_en: string; icon: string; kinds: string[] }[])
     .filter((tp) => tp.kinds.some((k) => kinds.has(k as CommunityKind)))
     .map((tp) => ({ slug: tp.slug, label: `${tp.icon} ${lang === "ar" ? tp.name_ar : tp.name_en}` }));
-  // Just asked: where the question went, as "communityId:questionId" pairs.
-  const asked = (one(params.asked) ?? "")
-    .split(",")
-    .map((pair) => pair.split(":"))
-    .filter(([c, qid]) => /^[0-9a-f-]{36}$/.test(c ?? "") && /^[0-9a-f-]{36}$/.test(qid ?? ""))
-    .map(([c, qid]) => ({ communityId: c, questionId: qid, community: communities.find((x) => x.id === c) }))
-    .filter((a) => a.community);
 
   let hits: Hit[] = [];
   if (q) {
@@ -145,28 +140,47 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
         )}
       </section>
 
-      {asked.length > 0 && (
-        <section className="card space-y-2 border-accent bg-accent-soft/50" aria-live="polite">
-          <p className="font-bold">✓ {tm.askPosted}</p>
-          <ul className="flex flex-wrap gap-2">
-            {asked.map((a) => (
-              <li key={a.questionId}>
-                <OpenIn communityId={a.communityId} current={community.id} href={`/ask/${a.questionId}`} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold ring-1 ring-border transition hover:ring-accent">
-                  <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: THEME_ACCENT[a.community!.theme] }} />
-                  <bdi>{a.community!.name}</bdi> · {tm.askOpen}
-                </OpenIn>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       {communities.length > 0 && askTopics.length > 0 && (
         <AskBox
           t={{ title: tm.askTitle, placeholder: tm.askPlaceholder, details: tm.askDetails, topic: tm.askTopic, askIn: tm.askIn, button: tm.askButton }}
           topics={askTopics}
           communities={communities.map((c) => ({ id: c.id, name: c.name, color: THEME_ACCENT[c.theme] }))}
         />
+      )}
+
+      {myQuestions.length > 0 && (
+        <section id="my-questions" className="scroll-mt-20 space-y-3">
+          <h2 className="text-lg font-extrabold">💬 {tm.myQuestions}</h2>
+          <ul className="card divide-y divide-border p-0">
+            {myQuestions.map((g) => (
+              <li key={g.key} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 font-semibold"><bdi>{g.title}</bdi></p>
+                  <span className="shrink-0 text-xs text-muted">{timeAgo(g.lastActivity, lang)}</span>
+                </div>
+                <ul className="flex flex-wrap gap-1.5">
+                  {g.rows.map((r) => {
+                    const theme = communities.find((c) => c.id === r.community_id)?.theme ?? "classic";
+                    return (
+                      <li key={r.id}>
+                        <OpenIn
+                          communityId={r.community_id} current={community.id} href={`/ask/${r.id}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition hover:ring-accent ${r.new_answers > 0 ? "bg-accent-soft ring-accent" : "bg-background ring-border"}`}
+                        >
+                          <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: THEME_ACCENT[theme] }} />
+                          <bdi>{r.community_name}</bdi>
+                          <span className="text-muted">·</span>
+                          {r.solved ? <span className="text-accent">✓ {tm.solved}</span> : <span>{tm.answers(r.answers)}</span>}
+                          {r.new_answers > 0 && <span className="rounded-full bg-accent px-1.5 text-[10px] font-bold text-white dark:text-black">{tm.newAnswers(r.new_answers)}</span>}
+                        </OpenIn>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {q && (
@@ -311,6 +325,34 @@ function CommunityCard({ c, t, lang }: { c: Summary; t: Dict; lang: Lang }) {
       </OpenIn>
     </article>
   );
+}
+
+type MyQuestion = {
+  id: string;
+  community_id: string;
+  community_name: string;
+  title: string;
+  created_at: string;
+  last_activity_at: string;
+  answers: number;
+  new_answers: number;
+  solved: boolean;
+};
+
+type QuestionGroup = { key: string; title: string; lastActivity: string; rows: MyQuestion[] };
+
+/** A question asked in several communities at once shows as one line, with each community's answers. */
+function groupQuestions(rows: MyQuestion[]): QuestionGroup[] {
+  const groups = new Map<string, QuestionGroup>();
+  for (const r of rows) {
+    // Same words asked within the same hour = one question sent to several communities.
+    const key = `${r.title.trim()}|${r.created_at.slice(0, 13)}`;
+    const g = groups.get(key) ?? { key, title: r.title, lastActivity: r.last_activity_at, rows: [] };
+    g.rows.push(r);
+    if (r.last_activity_at > g.lastActivity) g.lastActivity = r.last_activity_at;
+    groups.set(key, g);
+  }
+  return [...groups.values()].sort((a, b) => b.lastActivity.localeCompare(a.lastActivity));
 }
 
 type Group = { key: string; name: string; tradeIds: number[]; rows: Hit[] };

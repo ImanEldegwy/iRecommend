@@ -54,3 +54,28 @@ revoke execute on function public.ask_in_communities(text, text, text, uuid[]) f
 grant execute on function public.ask_in_communities(text, text, text, uuid[]) to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- The caller's own recent questions in all their communities, for "My questions" on the home page.
+-- The same question asked in several communities comes back once per community; the app groups them.
+create or replace function public.my_questions(p_limit int default 30)
+returns table (id uuid, community_id uuid, community_name text, title text, created_at timestamptz,
+               last_activity_at timestamptz, answers int, new_answers int, solved boolean)
+language sql stable security definer set search_path = public as $$
+  select q.id, q.community_id, c.name, q.title, q.created_at, q.last_activity_at,
+         (select count(*) from public.answers a where a.question_id = q.id and a.status = 'visible')::int,
+         -- Answers the asker hasn't opened yet (their unread notifications for this question).
+         (select count(*) from public.notifications n
+           where n.user_id = auth.uid() and n.question_id = q.id and n.read_at is null)::int,
+         q.best_answer_id is not null
+  from public.questions q
+  join public.communities c on c.id = q.community_id
+  where q.author_id = auth.uid() and q.status = 'visible'
+    and q.community_id in (select public.my_verified_communities())
+  order by q.last_activity_at desc
+  limit least(greatest(coalesce(p_limit, 30), 1), 60);
+$$;
+
+revoke execute on function public.my_questions(int) from anon, public;
+grant execute on function public.my_questions(int) to authenticated;
+
+notify pgrst, 'reload schema';
