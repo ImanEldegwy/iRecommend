@@ -58,21 +58,6 @@ export function AskForm({ t, suggestT, topics, categories, trades, defaultTopic,
         <label className="label" htmlFor="title">{t.questionTitle}</label>
         <input className="field" id="title" name="title" required minLength={5} maxLength={200} dir="auto" placeholder={t.questionTitlePlaceholder} value={title} onChange={(e) => setTitle(e.target.value)} />
       </div>
-      <div>
-        <label className="label" htmlFor="body">{t.details}</label>
-        <textarea className="field min-h-24" id="body" name="body" maxLength={4000} dir="auto" value={body} onChange={(e) => setBody(e.target.value)} />
-      </div>
-      <fieldset>
-        <legend className="label">{t.topic}</legend>
-        <div className="flex flex-wrap gap-2">
-          {topics.map((tp) => (
-            <label key={tp.id} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm font-semibold ${topic === String(tp.id) ? "border-accent bg-accent-soft text-accent" : "border-border"}`}>
-              <input type="radio" name="topic_id" value={tp.id} required checked={topic === String(tp.id)} onChange={() => setTopic(String(tp.id))} className="sr-only" />
-              {tp.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
       {/* Optional: which kind of recommendation the question is about, so the right people are suggested */}
       <div className="grid grid-cols-2 gap-2">
         <div>
@@ -90,6 +75,21 @@ export function AskForm({ t, suggestT, topics, categories, trades, defaultTopic,
           </select>
         </div>
       </div>
+      <div>
+        <label className="label" htmlFor="body">{t.details}</label>
+        <textarea className="field min-h-24" id="body" name="body" maxLength={4000} dir="auto" value={body} onChange={(e) => setBody(e.target.value)} />
+      </div>
+      <fieldset>
+        <legend className="label">{t.topic}</legend>
+        <div className="flex flex-wrap gap-2">
+          {topics.map((tp) => (
+            <label key={tp.id} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm font-semibold ${topic === String(tp.id) ? "border-accent bg-accent-soft text-accent" : "border-border"}`}>
+              <input type="radio" name="topic_id" value={tp.id} required checked={topic === String(tp.id)} onChange={() => setTopic(String(tp.id))} className="sr-only" />
+              {tp.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {suggestions && title.trim().length >= 4 && <AskSuggestions s={suggestions} t={suggestT} newTab />}
       <FormError message={state?.error} />
       <button className="btn w-full" disabled={pending}>{t.post}</button>
