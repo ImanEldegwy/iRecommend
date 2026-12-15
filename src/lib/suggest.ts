@@ -67,6 +67,7 @@ const KEYWORDS: Record<string, string[]> = {
   home_food: ["اكل بيتي", "بيتي", "طبيخ", "home food", "homemade", "home cooked", "catering"],
   laundry: ["مغسله", "مكوجي", "كي", "غسيل هدوم", "دراي", "laundry", "ironing", "dry clean"],
   driver: ["سواق", "سائق", "توصيله", "مشوار", "اوبر", "driver", "chauffeur", "ride", "carpool"],
+  school_transport: ["توصيل مدارس", "باص", "باصات", "مدرسه", "school bus", "school run", "carpool"],
   delivery: ["توصيل", "دليفري", "delivery", "courier"],
   mechanic: ["ميكانيكي", "عربيه", "عربيتي", "سياره", "توكيل", "كهربائي عربيات", "mechanic", "car", "garage", "service center"],
   car_wash: ["غسيل عربيات", "غسيل سيارات", "تلميع", "car wash", "detailing"],
@@ -88,7 +89,7 @@ const TOPIC_TRADES: Record<string, string[]> = {
   pets: ["vet"],
   sports: ["sport_football", "sport_swimming", "sport_racket", "sports_coach"],
   school_tutors: ["tutor", "languages", "quran"],
-  school_transport: ["driver"],
+  school_transport: ["school_transport", "driver"],
   school_activities: ["sport_swimming", "art_drawing", "art_music", "sports_coach"],
   school_health: ["pediatrician", "doctor"],
 };
