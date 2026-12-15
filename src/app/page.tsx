@@ -8,6 +8,7 @@ import { latinDigits } from "@/lib/validation";
 import type { CommunityKind } from "@/lib/places";
 import { Stars } from "@/components/stars";
 import { openInCommunity } from "./my/actions";
+import { AskBox } from "./my/ask-box";
 
 type Summary = {
   id: string;
@@ -75,14 +76,27 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
   // Same cleanup as the Trusted search: letters, digits and spaces only.
   const q = latinDigits(one(params.q) ?? "").replace(/[^\p{L}\p{N} ]/gu, "").trim().slice(0, 50);
 
-  const [{ data: summaryData }, { data: eventData }, trades] = await Promise.all([
+  const [{ data: summaryData }, { data: eventData }, trades, { data: topicData }] = await Promise.all([
     supabase.rpc("my_home_summary"),
     supabase.rpc("my_upcoming_events", { p_limit: 6 }),
     getTrades(supabase),
+    supabase.from("topics").select("slug, name_ar, name_en, icon, kinds").order("sort_order"),
   ]);
   const communities = (summaryData ?? []) as Summary[];
   const events = (eventData ?? []) as UpcomingEvent[];
   const tradeById = new Map(trades.map((tr) => [tr.id, tr]));
+  // Topics offered in any of the member's kinds of community (a school's own topics only reach schools).
+  const kinds = new Set(communities.map((c) => c.kind));
+  const askTopics = ((topicData ?? []) as { slug: string; name_ar: string; name_en: string; icon: string; kinds: string[] }[])
+    .filter((tp) => tp.kinds.some((k) => kinds.has(k as CommunityKind)))
+    .map((tp) => ({ slug: tp.slug, label: `${tp.icon} ${lang === "ar" ? tp.name_ar : tp.name_en}` }));
+  // Just asked: where the question went, as "communityId:questionId" pairs.
+  const asked = (one(params.asked) ?? "")
+    .split(",")
+    .map((pair) => pair.split(":"))
+    .filter(([c, qid]) => /^[0-9a-f-]{36}$/.test(c ?? "") && /^[0-9a-f-]{36}$/.test(qid ?? ""))
+    .map(([c, qid]) => ({ communityId: c, questionId: qid, community: communities.find((x) => x.id === c) }))
+    .filter((a) => a.community);
 
   let hits: Hit[] = [];
   if (q) {
@@ -104,7 +118,7 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
   return (
     <div className="space-y-8">
       <section className="space-y-1">
-        <p className="text-sm font-semibold text-muted">{greet}, {firstName}</p>
+        <p className="text-sm font-semibold text-muted">{greet}{lang === "ar" ? "،" : ","} {firstName}</p>
         <h1 className="text-3xl font-extrabold leading-tight">{tm.title}</h1>
         <p className="text-sm text-muted">{tm.intro(communities.length)}</p>
       </section>
@@ -130,6 +144,30 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
           </p>
         )}
       </section>
+
+      {asked.length > 0 && (
+        <section className="card space-y-2 border-accent bg-accent-soft/50" aria-live="polite">
+          <p className="font-bold">✓ {tm.askPosted}</p>
+          <ul className="flex flex-wrap gap-2">
+            {asked.map((a) => (
+              <li key={a.questionId}>
+                <OpenIn communityId={a.communityId} current={community.id} href={`/ask/${a.questionId}`} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold ring-1 ring-border transition hover:ring-accent">
+                  <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: THEME_ACCENT[a.community!.theme] }} />
+                  <bdi>{a.community!.name}</bdi> · {tm.askOpen}
+                </OpenIn>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {communities.length > 0 && askTopics.length > 0 && (
+        <AskBox
+          t={{ title: tm.askTitle, placeholder: tm.askPlaceholder, details: tm.askDetails, topic: tm.askTopic, askIn: tm.askIn, button: tm.askButton }}
+          topics={askTopics}
+          communities={communities.map((c) => ({ id: c.id, name: c.name, color: THEME_ACCENT[c.theme] }))}
+        />
+      )}
 
       {q && (
         <section className="space-y-3" aria-live="polite">
