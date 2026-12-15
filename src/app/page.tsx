@@ -9,6 +9,7 @@ import type { CommunityKind } from "@/lib/places";
 import { Stars } from "@/components/stars";
 import { openInCommunity } from "./my/actions";
 import { AskBox } from "./my/ask-box";
+import { HomeTabs } from "./my/home-tabs";
 
 type Summary = {
   id: string;
@@ -110,42 +111,83 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
   const greet = hour < 12 ? t.home.greet.morning : hour < 17 ? t.home.greet.afternoon : t.home.greet.evening;
   const firstName = profile.full_name.split(" ")[0];
 
+  const searchForm = (
+    <div className="space-y-2">
+      <form action="/" role="search" className="flex gap-2">
+        <input
+          className="field flex-1" name="q" defaultValue={q} type="search" dir="auto"
+          placeholder={tm.searchPlaceholder} aria-label={tm.searchPlaceholder}
+        />
+        <button className="btn px-4">🔍 <span className="hidden sm:inline">{tm.searchButton}</span></button>
+      </form>
+      <p className="text-xs text-muted">{tm.searchHint}</p>
+    </div>
+  );
+
   return (
     <div className="space-y-8">
       <section className="space-y-1">
         <p className="text-sm font-semibold text-muted">{greet}{lang === "ar" ? "،" : ","} {firstName}</p>
         <h1 className="text-3xl font-extrabold leading-tight">{tm.title}</h1>
-        <p className="text-sm text-muted">{tm.intro(communities.length)}</p>
       </section>
 
-      {/* One search across every community */}
-      <section className="card space-y-3 border-accent/40 bg-accent-soft/40">
-        <h2 className="font-bold">⭐ {tm.searchTitle}</h2>
-        <form action="/" role="search" className="flex gap-2">
-          <input
-            className="field flex-1" name="q" defaultValue={q} type="search" dir="auto"
-            placeholder={tm.searchPlaceholder} aria-label={tm.searchPlaceholder}
-          />
-          <button className="btn px-4">🔍 <span className="hidden sm:inline">{tm.searchButton}</span></button>
-        </form>
-        {communities.length > 0 && (
-          <p className="flex flex-wrap gap-1.5 text-xs text-muted">
-            {communities.map((c) => (
-              <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 ring-1 ring-border">
-                <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: THEME_ACCENT[c.theme] }} />
-                <bdi>{c.name}</bdi>
-              </span>
-            ))}
-          </p>
-        )}
+      {/* The member's communities first: tap one to go in */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-extrabold">🏘️ {tm.yourCommunities(communities.length)}</h2>
+          <Link href="/communities" className="shrink-0 rounded-full px-3 py-1 text-sm font-semibold text-accent hover:bg-accent-soft">{tm.manageShort}</Link>
+        </div>
+        <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+          {communities.map((c) => (
+            <li key={c.id} className={`shrink-0 snap-start sm:w-auto ${communities.length > 1 ? "w-[85%]" : "w-full"}`}>
+              <CommunityCard c={c} t={t} lang={lang} />
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {communities.length > 0 && askTopics.length > 0 && (
-        <AskBox
-          t={{ title: tm.askTitle, placeholder: tm.askPlaceholder, details: tm.askDetails, topic: tm.askTopic, askIn: tm.askIn, button: tm.askButton }}
-          topics={askTopics}
-          communities={communities.map((c) => ({ id: c.id, name: c.name, color: THEME_ACCENT[c.theme] }))}
+      {/* One box, two jobs: find someone trusted, or ask the neighbors */}
+      {communities.length > 0 && (
+        <HomeTabs
+          tabs={[
+            { key: "search", label: `🔍 ${tm.tabSearch}`, content: searchForm },
+            ...(askTopics.length > 0
+              ? [{
+                  key: "ask",
+                  label: `💬 ${tm.tabAsk}`,
+                  content: (
+                    <AskBox
+                      t={{ title: tm.askTitle, placeholder: tm.askPlaceholder, details: tm.askDetails, topic: tm.askTopic, askIn: tm.askIn, button: tm.askButton }}
+                      topics={askTopics}
+                      communities={communities.map((c) => ({ id: c.id, name: c.name, color: THEME_ACCENT[c.theme] }))}
+                    />
+                  ),
+                }]
+              : []),
+          ]}
         />
+      )}
+
+      {q && (
+        <section className="space-y-3" aria-live="polite">
+          {groups.length > 0 && <h2 className="text-lg font-extrabold">{tm.results(groups.length)}</h2>}
+          {groups.length === 0 ? (
+            <div className="card flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">{tm.noResults(q)}</p>
+              <Link href={`/ask/new?${new URLSearchParams({ title: t.search.askTitle(q) })}`} className="btn px-3 py-1.5 text-sm">
+                💬 {tm.askNeighbors}
+              </Link>
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {groups.map((g) => (
+                <li key={g.key}>
+                  <ResultCard group={g} tradeById={tradeById} current={community.id} themes={communities} t={t} lang={lang} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       {myQuestions.length > 0 && (
@@ -182,38 +224,6 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
           </ul>
         </section>
       )}
-
-      {q && (
-        <section className="space-y-3" aria-live="polite">
-          {groups.length > 0 && <h2 className="text-lg font-extrabold">{tm.results(groups.length)}</h2>}
-          {groups.length === 0 ? (
-            <div className="card flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted">{tm.noResults(q)}</p>
-              <Link href={`/ask/new?${new URLSearchParams({ title: t.search.askTitle(q) })}`} className="btn px-3 py-1.5 text-sm">
-                💬 {tm.askNeighbors}
-              </Link>
-            </div>
-          ) : (
-            <ul className="space-y-3">
-              {groups.map((g) => (
-                <li key={g.key}>
-                  <ResultCard group={g} tradeById={tradeById} current={community.id} themes={communities} t={t} lang={lang} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {/* A card for each community */}
-      <section className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {communities.map((c) => (
-            <CommunityCard key={c.id} c={c} t={t} lang={lang} />
-          ))}
-        </div>
-        <Link href="/communities" className="btn-ghost block w-full text-center text-sm">{tm.manage}</Link>
-      </section>
 
       {/* Events from every community, soonest first */}
       <section className="space-y-3">
@@ -265,64 +275,61 @@ function OpenIn({ communityId, current, href, className, children }: { community
 function CommunityCard({ c, t, lang }: { c: Summary; t: Dict; lang: Lang }) {
   const tm = t.my;
   const num = (n: number) => n.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB");
-  const news = [
-    c.new_members > 0 && { icon: "👋", text: tm.stat.newMembers(c.new_members), href: "/neighbors" },
-    c.new_questions > 0 && { icon: "💬", text: tm.stat.questions(c.new_questions), href: "/ask" },
-    c.unanswered > 0 && { icon: "⏳", text: tm.stat.unanswered(c.unanswered), href: "/ask?filter=open" },
-    c.upcoming_events > 0 && { icon: "🎪", text: tm.stat.events(c.upcoming_events), href: "/events" },
-    c.active_campaigns > 0 && { icon: "🤝", text: tm.stat.campaigns(c.active_campaigns), href: "/events" },
-    c.new_listings > 0 && { icon: "🛍️", text: tm.stat.listings(c.new_listings), href: "/market" },
-  ].filter(Boolean) as { icon: string; text: string; href: string }[];
   const accent = THEME_ACCENT[c.theme];
+  const current = c.is_current ? c.id : "";
+  // Four numbers people check most, each opening that section of the community.
+  const tiles = [
+    { icon: "🎪", n: c.upcoming_events + c.active_campaigns, label: tm.tiles.events, href: "/events" },
+    { icon: "💬", n: c.new_questions, label: tm.tiles.questions, href: c.unanswered > 0 ? "/ask?filter=open" : "/ask", hint: c.unanswered > 0 ? tm.tiles.waiting(c.unanswered) : undefined },
+    { icon: "🛍️", n: c.new_listings, label: tm.tiles.listings, href: "/market" },
+    { icon: "⭐", n: c.recommendations, label: tm.tiles.recommendations, href: "/workers", hint: c.new_recommendations > 0 ? tm.stat.newRecommendations(c.new_recommendations) : undefined },
+  ];
 
   return (
-    <article className={`card relative space-y-3 overflow-hidden ${c.is_current ? "ring-2 ring-accent/40" : ""}`}>
-      <span aria-hidden className="absolute inset-y-0 start-0 w-1.5" style={{ background: accent }} />
-      <div className="flex items-start justify-between gap-3">
+    <article className={`card flex h-full flex-col overflow-hidden p-0 ${c.is_current ? "ring-2 ring-accent/40" : ""}`}>
+      {/* The community's own color, name and a big Open button */}
+      <div className="flex items-center justify-between gap-3 px-4 py-3 text-white" style={{ background: accent }}>
         <div className="min-w-0">
-          <p className="truncate text-lg font-extrabold">
+          <p className="truncate text-lg font-extrabold leading-tight">
             {t.kinds[c.kind]?.icon} <bdi>{c.name}</bdi>
           </p>
-          <p className="text-xs text-muted">
+          <p className="truncate text-xs text-white/85">
             {c.city && <><bdi>{c.city}</bdi> · </>}
             {num(c.members)} {tm.members}
-            {c.role === "leader" && (
-              <span className="ms-2 rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: accent }}>{tm.leader}</span>
-            )}
+            {c.role === "leader" && <> · {tm.leader}</>}
           </p>
         </div>
-        <OpenIn communityId={c.id} current={c.is_current ? c.id : ""} href="/community" className="btn shrink-0 px-3 py-1.5 text-sm">
-          {c.is_current ? tm.openNow : tm.open}
+        <OpenIn communityId={c.id} current={current} href="/community" className="shrink-0 rounded-full bg-white px-4 py-1.5 text-sm font-bold shadow-sm transition hover:opacity-90" >
+          <span style={{ color: accent }}>{c.is_current ? tm.openNow : tm.open}</span>
         </OpenIn>
       </div>
 
-      {c.pending != null && c.pending > 0 && (
-        <OpenIn communityId={c.id} current={c.is_current ? c.id : ""} href="/admin" className="inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-3 py-1 text-sm font-bold text-danger">
-          🛡️ {tm.pending(c.pending)}
-        </OpenIn>
-      )}
-
-      <div className="space-y-1.5">
-        <p className="text-xs font-bold uppercase tracking-wide text-muted">{tm.week}</p>
-        {news.length === 0 ? (
-          <p className="text-sm text-muted">{tm.quiet}</p>
-        ) : (
-          <ul className="flex flex-wrap gap-1.5">
-            {news.map((n) => (
-              <li key={n.text}>
-                <OpenIn communityId={c.id} current={c.is_current ? c.id : ""} href={n.href} className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 text-xs font-semibold ring-1 ring-border transition hover:ring-accent">
-                  <span aria-hidden>{n.icon}</span> {n.text}
-                </OpenIn>
-              </li>
-            ))}
-          </ul>
+      <div className="flex flex-1 flex-col gap-3 p-3">
+        {c.pending != null && c.pending > 0 && (
+          <OpenIn communityId={c.id} current={current} href="/admin" className="flex w-full items-center gap-1.5 rounded-xl bg-danger/10 px-3 py-2 text-sm font-bold text-danger">
+            🛡️ {tm.pending(c.pending)}
+          </OpenIn>
+        )}
+        <ul className="grid grid-cols-2 gap-2">
+          {tiles.map((tile) => (
+            <li key={tile.label}>
+              <OpenIn communityId={c.id} current={current} href={tile.href} className="flex h-full w-full flex-col items-start gap-0.5 rounded-xl bg-background px-3 py-2 text-start transition hover:bg-accent-soft">
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden>{tile.icon}</span>
+                  <span className="text-lg font-extrabold leading-none">{num(tile.n)}</span>
+                </span>
+                <span className="text-xs text-muted">{tile.label}</span>
+                {tile.hint && <span className="text-[11px] font-bold text-accent">{tile.hint}</span>}
+              </OpenIn>
+            </li>
+          ))}
+        </ul>
+        {c.new_members > 0 && (
+          <OpenIn communityId={c.id} current={current} href="/neighbors" className="text-start text-xs font-semibold text-muted hover:text-accent">
+            👋 {tm.stat.newMembers(c.new_members)}
+          </OpenIn>
         )}
       </div>
-
-      <OpenIn communityId={c.id} current={c.is_current ? c.id : ""} href="/workers" className="flex w-full items-center justify-between gap-2 rounded-xl bg-background px-3 py-2 text-sm font-semibold transition hover:bg-accent-soft">
-        <span>⭐ {tm.stat.recommendations(c.recommendations)}</span>
-        {c.new_recommendations > 0 && <span className="text-xs font-bold text-accent">{tm.stat.newRecommendations(c.new_recommendations)}</span>}
-      </OpenIn>
     </article>
   );
 }
