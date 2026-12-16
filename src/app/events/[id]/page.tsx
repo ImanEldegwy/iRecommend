@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { placeLabel } from "@/lib/places";
 import { notFound } from "next/navigation";
+import { FEATURES } from "@/lib/features";
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { EVENT_FIELDS, getEventCounts, signPhotos, type CommunityEvent } from "@/lib/data";
@@ -35,7 +36,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
   const shared = Math.min(Number(sp.shared) || 0, 20);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { data: ev } = await supabase.from("events").select(EVENT_FIELDS).eq("id", id).maybeSingle<CommunityEvent>();
-  if (!ev) notFound();
+  if (!ev || (!FEATURES.campaigns && ev.kind === "campaign")) notFound();
   const mine = ev.author_id === userId;
   const e = t.events;
   const isEvent = ev.kind === "event";

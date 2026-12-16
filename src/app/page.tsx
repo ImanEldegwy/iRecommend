@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FEATURES } from "@/lib/features";
 import type { ReactNode } from "react";
 import { requireVerified } from "@/lib/auth";
 import { COMMUNITY_TZ, communityHour, formatTime, getDict, timeAgo, type Dict, type Lang } from "@/lib/i18n";
@@ -300,9 +301,9 @@ function CommunityCard({ c, t, lang }: { c: Summary; t: Dict; lang: Lang }) {
   const current = c.is_current ? c.id : "";
   // Four numbers people check most, each opening that section of the community.
   const tiles = [
-    { icon: "🎪", n: c.upcoming_events + c.active_campaigns, label: tm.tiles.events, href: "/events" },
+    { icon: "🎪", n: c.upcoming_events + (FEATURES.campaigns ? c.active_campaigns : 0), label: tm.tiles.events, href: "/events" },
     { icon: "💬", n: c.new_questions, label: tm.tiles.questions, href: c.unanswered > 0 ? "/ask?filter=open" : "/ask", hint: c.unanswered > 0 ? tm.tiles.waiting(c.unanswered) : undefined },
-    { icon: "🛍️", n: c.new_listings, label: tm.tiles.listings, href: "/market" },
+    ...(FEATURES.market ? [{ icon: "🛍️", n: c.new_listings, label: tm.tiles.listings, href: "/market" }] : []),
     { icon: "⭐", n: c.recommendations, label: tm.tiles.recommendations, href: "/workers", hint: c.new_recommendations > 0 ? tm.stat.newRecommendations(c.new_recommendations) : undefined },
   ];
 

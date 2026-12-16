@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/features";
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
@@ -25,7 +26,7 @@ export default async function NotificationsPage() {
     .order("created_at", { ascending: false })
     .limit(50)
     .returns<Row[]>();
-  const rows = (data ?? []).filter((n) => n.question || n.event || n.listing);
+  const rows = (data ?? []).filter((n) => n.question || n.event || (FEATURES.market && n.listing));
   const unread = (data ?? []).filter((n) => !n.read_at).length;
 
   return (

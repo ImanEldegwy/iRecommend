@@ -1,6 +1,7 @@
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { displayPhone } from "@/lib/validation";
+import { FEATURES } from "@/lib/features";
 import { EventForm } from "./event-form";
 import { otherCommunities } from "@/lib/share";
 
@@ -15,7 +16,7 @@ export default async function NewEventPage({ searchParams }: PageProps<"/events/
       <EventForm
         userId={userId}
         phone={profile?.phone ? displayPhone(profile.phone) : ""}
-        defaultKind={sp.kind === "campaign" ? "campaign" : "event"}
+        defaultKind={FEATURES.campaigns && sp.kind === "campaign" ? "campaign" : "event"}
         share={{ others, title: t.share.title, hint: t.share.hintEvent }}
         t={{
           kind: e.kind, kindEvent: e.kindEvent, kindCampaign: e.kindCampaign, itemTitle: e.itemTitle,
