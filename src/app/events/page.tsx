@@ -44,8 +44,8 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
     <div className="space-y-4">
       <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent to-accent/70 p-5 text-white shadow-sm dark:text-black sm:p-6">
         <span aria-hidden className="pointer-events-none absolute -end-4 -top-6 text-8xl opacity-20">{isCampaigns ? "🤝" : "🎪"}</span>
-        <h1 className="text-2xl font-extrabold sm:text-3xl">{t.events.title}</h1>
-        <p className="mt-1 max-w-xl text-sm opacity-90">{t.events.intro}</p>
+        <h1 className="text-2xl font-extrabold sm:text-3xl">{FEATURES.campaigns ? t.events.title : t.events.titleOnly}</h1>
+        <p className="mt-1 max-w-xl text-sm opacity-90">{FEATURES.campaigns ? t.events.intro : t.events.introOnly}</p>
         <Link
           href={`/events/new?kind=${isCampaigns ? "campaign" : "event"}`}
           className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-extrabold text-gray-900 shadow-sm transition hover:brightness-95"
