@@ -1,5 +1,6 @@
 "use server";
 
+import { FEATURES } from "@/lib/features";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireVerified } from "@/lib/auth";
@@ -19,7 +20,7 @@ function refresh(id?: string) {
 
 export async function createEvent(_prev: EventState, form: FormData): Promise<EventState> {
   const [{ supabase, userId }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
-  const kind = text(form, "kind") === "campaign" ? "campaign" : "event";
+  const kind = FEATURES.campaigns && text(form, "kind") === "campaign" ? "campaign" : "event";
   const title = text(form, "title").slice(0, 120);
   const startsAt = text(form, "starts_at") ? communityLocalToIso(text(form, "starts_at")) : null;
   const endsAt = text(form, "ends_at") ? communityLocalToIso(text(form, "ends_at")) : null;

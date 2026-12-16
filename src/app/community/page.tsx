@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FEATURES } from "@/lib/features";
 import { requireVerified } from "@/lib/auth";
 import { communityHour, dateParts, getDict, formatDate, type Dict, type Lang } from "@/lib/i18n";
 import { getActiveEvents, getEventCounts, getTopics, LISTING_FIELDS, signPhotos, tradeName, type CommunityEvent, type Listing } from "@/lib/data";
@@ -110,9 +111,9 @@ export default async function HomePage() {
   const flaggedNumbers = new Set((flagRows ?? []).map((f) => f.contact_id)).size;
   const waiting = (recentQuestions ?? []).filter((q) => (q.answers[0]?.count ?? 0) === 0).length;
   const questions = questionData ?? [];
-  const listings = listingData ?? [];
+  const listings = FEATURES.market ? listingData ?? [] : [];
   const upcoming = active.events.filter((e) => e.status === "visible");
-  const campaigns = active.campaigns.filter((e) => e.status === "visible");
+  const campaigns = FEATURES.campaigns ? active.campaigns.filter((e) => e.status === "visible") : [];
   const happening = [...upcoming.slice(0, 6), ...campaigns.slice(0, 3)];
   const [listingPhotos, eventPhotos, eventCounts] = await Promise.all([
     signPhotos(supabase, listings.flatMap((l) => l.photo_paths.slice(0, 1)), "listing-photos"),
@@ -123,7 +124,7 @@ export default async function HomePage() {
   const actions = [
     { href: "/events/new", icon: "🎪", label: t.home.short.event, tint: "from-rose-400 to-pink-500" },
     { href: "/ask/new", icon: "💬", label: t.home.short.ask, tint: "from-sky-400 to-blue-500" },
-    { href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "from-amber-400 to-orange-500" },
+    ...(FEATURES.market ? [{ href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "from-amber-400 to-orange-500" }] : []),
     { href: "/workers", icon: "⭐", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
     { href: "/contacts", icon: "📞", label: t.contacts.short, tint: "from-red-400 to-rose-600" },
     ...(community.kind === "school" || nextDate ? [{ href: "/dates", icon: "📅", label: t.dates.short, tint: "from-violet-400 to-indigo-600" }] : []),
@@ -131,7 +132,7 @@ export default async function HomePage() {
   const pulse = [
     { n: members.count ?? 0, label: t.home.pulse.members, icon: "👥", href: "/neighbors" },
     { n: upcoming.length, label: t.home.pulse.events, icon: "🎪", href: "/events" },
-    { n: listings.length, label: t.home.pulse.listings, icon: "🛍️", href: "/market" },
+    ...(FEATURES.market ? [{ n: listings.length, label: t.home.pulse.listings, icon: "🛍️", href: "/market" }] : []),
     { n: weekQuestions.count ?? 0, label: t.home.pulse.questions, icon: "💬", href: "/ask" },
   ];
   const hour = communityHour();
@@ -245,7 +246,7 @@ export default async function HomePage() {
             <p className="relative max-w-md text-sm text-muted">{t.home.noEvents}</p>
             <div className="relative mt-3 flex flex-wrap gap-2">
               <Link href="/events/new" className="btn px-3 py-1.5 text-sm">＋ {t.home.postEvent}</Link>
-              <Link href="/events/new?kind=campaign" className="btn-ghost px-3 py-1.5 text-sm">🤝 {t.home.startCampaign}</Link>
+              {FEATURES.campaigns && <Link href="/events/new?kind=campaign" className="btn-ghost px-3 py-1.5 text-sm">🤝 {t.home.startCampaign}</Link>}
             </div>
           </div>
         ) : (
@@ -260,7 +261,7 @@ export default async function HomePage() {
       </section>
 
       {/* Marketplace */}
-      <section className="space-y-3">
+      {FEATURES.market && <section className="space-y-3">
         <SectionHeader title={`🛍️ ${t.home.latestListings}`} href="/market" more={t.home.seeAll} />
         {listings.length === 0 ? (
           <EmptyCard text={t.home.noListings} href="/market/new" action={t.home.sell} />
@@ -273,7 +274,7 @@ export default async function HomePage() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {/* Questions, with topics to start from */}
       <section className="space-y-3">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FEATURES } from "@/lib/features";
 import { canUseApp, isLeader, type getViewer } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { setLanguage } from "@/app/actions";
@@ -20,7 +21,7 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
     { href: "/", icon: "🏠", label: t.nav.home },
     { href: "/community", icon: viewer.community ? t.kinds[viewer.community.kind]?.icon ?? "🏘️" : "🏘️", label: t.nav.community },
     { href: "/ask", icon: "💬", label: t.nav.ask },
-    { href: "/market", icon: "🛍️", label: t.nav.market },
+    ...(FEATURES.market ? [{ href: "/market", icon: "🛍️", label: t.nav.market }] : []),
     { href: "/events", icon: "🎪", label: t.nav.events },
     { href: "/workers", icon: "⭐", label: t.nav.workers },
   ];

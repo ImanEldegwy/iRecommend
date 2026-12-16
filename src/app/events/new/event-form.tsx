@@ -1,5 +1,6 @@
 "use client";
 
+import { FEATURES } from "@/lib/features";
 import { ShareChoice, type ShareProps } from "@/components/share-choice";
 import { useActionState, useState } from "react";
 import { keepFormOnSubmit } from "@/lib/use-keep-form";
@@ -42,7 +43,8 @@ export function EventForm({ t, userId, phone, defaultKind, share }: { t: EventFo
       <fieldset className="card">
         {section(++n, t.stepWhat)}
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.kind}>
+          {!FEATURES.campaigns && <input type="hidden" name="kind" value="event" />}
+          {FEATURES.campaigns && <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.kind}>
             {kinds.map(({ k, icon, label, hint }) => (
               <label key={k} className={`cursor-pointer rounded-2xl border-2 p-3 text-center transition ${kind === k ? "border-accent bg-accent-soft" : "border-border hover:border-accent/50"}`}>
                 <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
@@ -51,7 +53,7 @@ export function EventForm({ t, userId, phone, defaultKind, share }: { t: EventFo
                 <span className="block text-xs text-muted">{hint}</span>
               </label>
             ))}
-          </div>
+          </div>}
           <div>
             <label className="label" htmlFor="title">{t.itemTitle}</label>
             <input className="field" id="title" name="title" required minLength={3} maxLength={120} dir="auto"
