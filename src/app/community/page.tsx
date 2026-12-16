@@ -89,7 +89,7 @@ export default async function HomePage() {
   // Important numbers: the newest notice from the office, and for leaders how many numbers members reported.
   // Separate queries that simply return nothing until the important-numbers migration runs.
   const today = cairoToday();
-  const [{ data: noticeRows }, { data: flagRows }, { data: dateRows }] = await Promise.all([
+  const [{ data: noticeRows }, { data: flagRows }, { data: dateRows }, { count: guideCount }] = await Promise.all([
     supabase
       .from("community_notices")
       .select("id, body")
@@ -104,6 +104,8 @@ export default async function HomePage() {
       .order("starts_on")
       .limit(1)
       .returns<{ id: string; title: string; starts_on: string; ends_on: string | null }[]>(),
+    // The guide (handbook questions): shown as a tile once there is something in it.
+    supabase.from("community_guide").select("id", { count: "exact", head: true }),
   ]);
   const nextDate = dateRows?.[0];
   const nextDateIn = nextDate ? daysUntil(nextDate.starts_on, today) : 0;
@@ -128,6 +130,7 @@ export default async function HomePage() {
     { href: "/workers", icon: "⭐", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
     { href: "/contacts", icon: "📞", label: t.contacts.short, tint: "from-red-400 to-rose-600" },
     ...(community.kind === "school" || nextDate ? [{ href: "/dates", icon: "📅", label: t.dates.short, tint: "from-violet-400 to-indigo-600" }] : []),
+    ...((guideCount ?? 0) > 0 || (isLeader && community.kind === "school") ? [{ href: "/guide", icon: "📖", label: t.guide.short, tint: "from-teal-400 to-emerald-600" }] : []),
   ];
   const pulse = [
     { n: members.count ?? 0, label: t.home.pulse.members, icon: "👥", href: "/neighbors" },

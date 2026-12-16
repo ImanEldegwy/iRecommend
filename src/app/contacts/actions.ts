@@ -15,6 +15,12 @@ function cleanPhone(raw: string): string | null {
   return normalizeEgyptPhone(digits) ?? (/^\+?\d{7,15}$/.test(digits) ? digits : null);
 }
 
+/** A plain address check; the database checks the same shape. */
+function cleanEmail(raw: string): string | null {
+  const v = raw.trim().slice(0, 120);
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v : null;
+}
+
 function readForm(form: FormData) {
   const section = text(form, "section") as Section;
   return {
@@ -22,7 +28,10 @@ function readForm(form: FormData) {
     name: text(form, "name").slice(0, 80),
     note: text(form, "note").slice(0, 200) || null,
     hours: text(form, "hours").slice(0, 80) || null,
-    phone: cleanPhone(text(form, "phone")),
+    phone: text(form, "phone") ? cleanPhone(text(form, "phone")) : null,
+    phoneTyped: text(form, "phone") !== "",
+    email: cleanEmail(text(form, "email")),
+    emailTyped: text(form, "email") !== "",
     pinned: form.get("pinned") === "on",
   };
 }
@@ -30,10 +39,11 @@ function readForm(form: FormData) {
 export async function saveContact(_prev: ContactState, form: FormData): Promise<ContactState> {
   const [{ supabase }, { t }] = await Promise.all([requireAdmin(), getBaseDict()]);
   const id = text(form, "id");
-  const v = readForm(form);
-  if (v.name.length < 2) return { error: t.contacts.errorName };
-  if (!v.phone) return { error: t.contacts.errorPhone };
-  const row = { ...v, phone: v.phone };
+  const { phoneTyped, emailTyped, ...row } = readForm(form);
+  if (row.name.length < 2) return { error: t.contacts.errorName };
+  if (phoneTyped && !row.phone) return { error: t.contacts.errorPhone };
+  if (emailTyped && !row.email) return { error: t.contacts.errorEmail };
+  if (!row.phone && !row.email) return { error: t.contacts.errorPhoneOrEmail };
   const { error } = id ? await supabase.from("community_contacts").update(row).eq("id", id) : await supabase.from("community_contacts").insert(row);
   if (error) return { error: t.errors.generic };
   revalidatePath("/contacts");

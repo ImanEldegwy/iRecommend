@@ -15,7 +15,8 @@ type Contact = {
   section: Section;
   name: string;
   note: string | null;
-  phone: string;
+  phone: string | null;
+  email: string | null;
   hours: string | null;
   pinned: boolean;
   sort: number;
@@ -41,7 +42,7 @@ export default async function ContactsPage() {
   const [{ data }, { data: noticeData }, { data: flagData }] = await Promise.all([
     supabase
       .from("community_contacts")
-      .select("id, section, name, note, phone, hours, pinned, sort, updated_at")
+      .select("id, section, name, note, phone, email, hours, pinned, sort, updated_at")
       .order("sort")
       .order("name")
       .returns<Contact[]>(),
@@ -73,18 +74,19 @@ export default async function ContactsPage() {
   }
   const sectionOptions = order.map((s) => ({ value: s, label: `${SECTION_ICONS[s]} ${tc.sections[s]}` }));
   const labels: ContactFormLabels = {
-    fSection: tc.fSection, fName: tc.fName, fNamePlaceholder: tc.fNamePlaceholder, fPhone: tc.fPhone, fPhoneHint: tc.fPhoneHint,
+    fSection: tc.fSection, fName: tc.fName, fNamePlaceholder: tc.fNamePlaceholder, fPhone: tc.fPhone, fPhoneHint: tc.fPhoneHint, fEmail: tc.fEmail,
     fNote: tc.fNote, fNotePlaceholder: tc.fNotePlaceholder, fHours: tc.fHours, fHoursPlaceholder: tc.fHoursPlaceholder,
     fPinned: tc.fPinned, save: tc.save,
   };
   const btn = "flex items-center justify-center gap-1 rounded-xl border px-3 py-2 text-sm font-bold transition";
 
   const card = (c: Contact) => (
-    <li key={c.id} className="py-3 first:pt-0 last:pb-0" data-search={`${c.name} ${c.note ?? ""} ${c.hours ?? ""} ${c.phone} ${tc.sections[c.section]} ${SECTION_WORDS[c.section]}`}>
+    <li key={c.id} className="py-3 first:pt-0 last:pb-0" data-search={`${c.name} ${c.note ?? ""} ${c.hours ?? ""} ${c.phone ?? ""} ${c.email ?? ""} ${tc.sections[c.section]} ${SECTION_WORDS[c.section]}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-bold" dir="auto">{c.name}</p>
-          <p className="text-sm text-muted" dir="ltr">{showPhone(c.phone)}</p>
+          {c.phone && <p className="text-sm text-muted" dir="ltr">{showPhone(c.phone)}</p>}
+          {c.email && <p className="break-all text-sm text-muted" dir="ltr">{c.email}</p>}
           {c.note && <p className="mt-0.5 text-sm" dir="auto">{c.note}</p>}
           {c.hours && <p className="mt-0.5 text-xs text-muted" dir="auto">🕘 {tc.hours}: {c.hours}</p>}
           <p className="mt-0.5 text-xs text-muted">{tc.updated(formatDate(c.updated_at, lang, true))}</p>
@@ -101,13 +103,16 @@ export default async function ContactsPage() {
             ) : (
               <form action={flagContact} className="mt-1">
                 <input type="hidden" name="id" value={c.id} />
-                <button className="text-xs font-semibold text-muted underline-offset-2 hover:underline">⚠️ {tc.flag}</button>
+                <button className="text-xs font-semibold text-muted underline-offset-2 hover:underline">⚠️ {c.phone ? tc.flag : tc.flagEmail}</button>
               </form>
             ))}
         </div>
         <div className="flex shrink-0 gap-2">
-          <a href={`tel:${c.phone}`} className={`${btn} border-accent bg-accent text-white hover:opacity-90 dark:text-black`}>📞 {tc.call}</a>
-          {isMobile(c.phone) && (
+          {c.phone && <a href={`tel:${c.phone}`} className={`${btn} border-accent bg-accent text-white hover:opacity-90 dark:text-black`}>📞 {tc.call}</a>}
+          {c.email && (
+            <a href={`mailto:${c.email}`} className={`${btn} ${c.phone ? "border-border hover:bg-background" : "border-accent bg-accent text-white hover:opacity-90 dark:text-black"}`}>✉️ {tc.email}</a>
+          )}
+          {c.phone && isMobile(c.phone) && (
             <a href={whatsappLink(c.phone)} target="_blank" rel="noopener noreferrer" className={`${btn} border-border hover:bg-background`}>💬 {tc.whatsapp}</a>
           )}
         </div>
@@ -200,7 +205,7 @@ export default async function ContactsPage() {
           <details>
             <summary className="cursor-pointer font-bold text-accent">＋ {tc.add}</summary>
             <p className="hint mt-1">{tc.leaderHint}</p>
-            <ContactForm sections={sectionOptions} labels={labels} initial={{ section: order[1] ?? "other", name: "", phone: "", note: null, hours: null, pinned: false }} />
+            <ContactForm sections={sectionOptions} labels={labels} initial={{ section: order[1] ?? "other", name: "", phone: null, email: null, note: null, hours: null, pinned: false }} />
           </details>
         </section>
       )}

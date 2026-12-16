@@ -6,10 +6,10 @@ import { FormError } from "@/components/form-error";
 import { saveContact } from "./actions";
 
 export type ContactFormLabels = {
-  fSection: string; fName: string; fNamePlaceholder: string; fPhone: string; fPhoneHint: string; fNote: string;
+  fSection: string; fName: string; fNamePlaceholder: string; fPhone: string; fPhoneHint: string; fEmail: string; fNote: string;
   fNotePlaceholder: string; fHours: string; fHoursPlaceholder: string; fPinned: string; save: string;
 };
-export type ContactValues = { id?: string; section: string; name: string; phone: string; note: string | null; hours: string | null; pinned: boolean };
+export type ContactValues = { id?: string; section: string; name: string; phone: string | null; email: string | null; note: string | null; hours: string | null; pinned: boolean };
 
 /** Add or edit one official number. Leaders only; the server checks again. */
 export function ContactForm({ sections, labels, initial }: { sections: { value: string; label: string }[]; labels: ContactFormLabels; initial: ContactValues }) {
@@ -36,8 +36,12 @@ export function ContactForm({ sections, labels, initial }: { sections: { value: 
         </div>
         <div>
           <label className="label" htmlFor={f("phone")}>{labels.fPhone}</label>
-          <input className="field" id={f("phone")} name="phone" required inputMode="tel" dir="ltr" defaultValue={initial.phone} />
+          <input className="field" id={f("phone")} name="phone" inputMode="tel" dir="ltr" defaultValue={initial.phone ?? ""} />
           <p className="hint">{labels.fPhoneHint}</p>
+        </div>
+        <div>
+          <label className="label" htmlFor={f("email")}>{labels.fEmail}</label>
+          <input className="field" id={f("email")} name="email" type="email" maxLength={120} dir="ltr" defaultValue={initial.email ?? ""} />
         </div>
         <div>
           <label className="label" htmlFor={f("hours")}>{labels.fHours}</label>
