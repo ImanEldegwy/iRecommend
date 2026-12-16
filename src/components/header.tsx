@@ -22,7 +22,7 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
     { href: "/community", icon: viewer.community ? t.kinds[viewer.community.kind]?.icon ?? "🏘️" : "🏘️", label: t.nav.community },
     { href: "/ask", icon: "💬", label: t.nav.ask },
     ...(FEATURES.market ? [{ href: "/market", icon: "🛍️", label: t.nav.market }] : []),
-    { href: "/events", icon: "🎪", label: t.nav.events },
+    ...(FEATURES.events ? [{ href: "/events", icon: "🎪", label: t.nav.events }] : []),
     { href: "/workers", icon: "⭐", label: t.nav.workers },
   ];
   const adminSection = { href: "/admin", icon: "🛡️", label: t.nav.admin };
