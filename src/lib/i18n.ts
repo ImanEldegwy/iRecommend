@@ -485,6 +485,8 @@ const en = {
   events: {
     title: "Events & campaigns",
     intro: "Bazaars, exhibitions and offers from neighbors' businesses, plus community campaigns and donations.",
+    titleOnly: "Events",
+    introOnly: "Bazaars, exhibitions and offers from neighbors' businesses.",
     tabEvents: "Events",
     tabCampaigns: "Campaigns",
     addButton: "Add",
@@ -813,6 +815,7 @@ const en = {
     tabAsk: "Ask",
     tiles: {
       events: "events & campaigns",
+      eventsOnly: "events",
       questions: "new questions",
       listings: "new for sale",
       recommendations: "recommendations",
@@ -1526,6 +1529,8 @@ const ar: Dict = {
   events: {
     title: "فعاليات وحملات",
     intro: "بازارات ومعارض وعروض من مشاريع الجيران، وكمان حملات وتبرعات للمجتمع.",
+    titleOnly: "فعاليات",
+    introOnly: "بازارات ومعارض وعروض من مشاريع الجيران.",
     tabEvents: "فعاليات",
     tabCampaigns: "حملات",
     addButton: "أضف",
@@ -1854,6 +1859,7 @@ const ar: Dict = {
     tabAsk: "اسأل",
     tiles: {
       events: "فعاليات وحملات",
+      eventsOnly: "فعاليات",
       questions: "أسئلة جديدة",
       listings: "جديد للبيع",
       recommendations: "ترشيحات",
@@ -2174,6 +2180,7 @@ const schoolEn: Overrides<Dict> = {
     stepContact: "How parents reach you",
     contactHint: "Parents see a WhatsApp button. Your number isn't shown on the page.",
     intro: "School events, trips, bazaars and parents' businesses, plus campaigns and donations.",
+    introOnly: "School events, trips, bazaars and parents' businesses.",
     howToHelp: "How can parents help or donate? (optional)",
     noGuests: "No answers yet. Share the event with the other parents!",
   },
@@ -2247,6 +2254,7 @@ const schoolAr: Overrides<Dict> = {
     stepContact: "أولياء الأمور يوصلولك إزاي",
     contactHint: "أولياء الأمور بيشوفوا زرار واتساب. رقمك مش بيظهر في الصفحة.",
     intro: "فعاليات ورحلات وبازارات المدرسة ومشاريع أولياء الأمور، وكمان حملات وتبرعات.",
+    introOnly: "فعاليات ورحلات وبازارات المدرسة ومشاريع أولياء الأمور.",
     howToHelp: "أولياء الأمور يساعدوا أو يتبرعوا إزاي؟ (اختياري)",
     noGuests: "لسه محدش رد. شارك الفعالية مع باقي أولياء الأمور!",
   },
