@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/features";
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { formatDate, getDict } from "@/lib/i18n";
@@ -62,10 +63,12 @@ export default async function ContactsPage() {
   // A section used once but no longer offered for this kind still shows, at the end.
   const used = [...new Set(contacts.map((c) => c.section))];
   const sections = [...order, ...used.filter((s) => !order.includes(s))];
-  const top = contacts.filter((c) => c.pinned || c.section === "emergency");
+  // With the emergency box hidden, pinned and emergency numbers show in their own sections like any other.
+  const inTop = (c: Contact) => FEATURES.emergencyBox && (c.pinned || c.section === "emergency");
+  const top = contacts.filter(inTop);
   const bySection = new Map<Section, Contact[]>();
   for (const c of contacts) {
-    if (c.pinned || c.section === "emergency") continue;
+    if (inTop(c)) continue;
     bySection.set(c.section, [...(bySection.get(c.section) ?? []), c]);
   }
   const sectionOptions = order.map((s) => ({ value: s, label: `${SECTION_ICONS[s]} ${tc.sections[s]}` }));
@@ -138,7 +141,7 @@ export default async function ContactsPage() {
 
       {isLeader && flaggedTotal > 0 && <p className="card border-danger/40 text-sm font-semibold text-danger">⚠️ {tc.flagsTotal(flaggedTotal)}</p>}
 
-      {(notices.length > 0 || isLeader) && (
+      {FEATURES.notices && (notices.length > 0 || isLeader) && (
         <section className="card border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40" aria-labelledby="notices">
           <h2 id="notices" className="text-lg font-extrabold">📢 {tc.notices}</h2>
           {notices.length > 0 && (
@@ -175,7 +178,7 @@ export default async function ContactsPage() {
       {contacts.length > 0 && <ContactSearch label={tc.search} placeholder={tc.searchPlaceholder} noMatch={tc.noMatch} />}
 
       {/* Emergency first: the community's own emergency and pinned numbers, then the national ones. */}
-      <section className="card border-danger/40 bg-danger/5" aria-labelledby="emergency" data-block>
+      {FEATURES.emergencyBox && <section className="card border-danger/40 bg-danger/5" aria-labelledby="emergency" data-block>
         <h2 id="emergency" className="text-lg font-extrabold text-danger">🚨 {tc.emergency}</h2>
         {top.length > 0 && <ul className="mt-3 divide-y divide-border">{top.map(card)}</ul>}
         <h3 className="mt-4 text-sm font-bold text-muted">{tc.national}</h3>
@@ -190,7 +193,7 @@ export default async function ContactsPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       {isLeader && (
         <section className="card border-dashed">
@@ -205,7 +208,7 @@ export default async function ContactsPage() {
       {contacts.length === 0 && !isLeader && <p className="card text-sm text-muted">{tc.empty}</p>}
 
       {sections
-        .filter((s) => s !== "emergency")
+        .filter((s) => !FEATURES.emergencyBox || s !== "emergency")
         .map((s) => {
           const list = bySection.get(s) ?? [];
           // Empty sections stay hidden for everyone; leaders add numbers from the one "Add a number" box above.

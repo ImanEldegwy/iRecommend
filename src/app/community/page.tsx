@@ -199,7 +199,7 @@ export default async function HomePage() {
 
       <NewsTicker items={ticker} label={t.home.ticker} />
 
-      {notice && (
+      {FEATURES.notices && notice && (
         <Link href="/contacts" className="card flex items-start gap-2 border-amber-300 bg-amber-50 text-sm dark:border-amber-800 dark:bg-amber-950/40">
           <span aria-hidden>📢</span>
           <span className="min-w-0">
