@@ -3,6 +3,7 @@ import { COMMUNITY_KINDS, placeLabel } from "@/lib/places";
 import { getDict, formatDate } from "@/lib/i18n";
 import { displayPhone, whatsappLink } from "@/lib/validation";
 import Link from "next/link";
+import { FEATURES } from "@/lib/features";
 import { getPendingEvents, getTrades, signPhotos, tradeName } from "@/lib/data";
 import { decideEvent } from "@/app/events/actions";
 import { whenLabel } from "@/app/events/event-card";
@@ -241,6 +242,7 @@ export default async function AdminPage() {
         </article>
       ))}
 
+      {FEATURES.events && <>
       <h2 id="events" className="pt-4 text-2xl font-extrabold">🎪 {t.admin.eventsTitle}</h2>
       {pendingEvents.length === 0 && <p className="card text-muted">{t.admin.noEvents}</p>}
       {pendingEvents.map((ev) => (
@@ -264,6 +266,7 @@ export default async function AdminPage() {
           </form>
         </article>
       ))}
+      </>}
 
       <h1 className="pt-4 text-2xl font-extrabold">{t.admin.reviewsTitle}</h1>
       {reviews.length === 0 && <p className="card text-muted">{t.admin.noReviews}</p>}

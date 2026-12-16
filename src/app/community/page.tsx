@@ -114,8 +114,8 @@ export default async function HomePage() {
   const waiting = (recentQuestions ?? []).filter((q) => (q.answers[0]?.count ?? 0) === 0).length;
   const questions = questionData ?? [];
   const listings = FEATURES.market ? listingData ?? [] : [];
-  const upcoming = active.events.filter((e) => e.status === "visible");
-  const campaigns = FEATURES.campaigns ? active.campaigns.filter((e) => e.status === "visible") : [];
+  const upcoming = !FEATURES.events ? [] : active.events.filter((e) => e.status === "visible");
+  const campaigns = FEATURES.events && FEATURES.campaigns ? active.campaigns.filter((e) => e.status === "visible") : [];
   const happening = [...upcoming.slice(0, 6), ...campaigns.slice(0, 3)];
   const [listingPhotos, eventPhotos, eventCounts] = await Promise.all([
     signPhotos(supabase, listings.flatMap((l) => l.photo_paths.slice(0, 1)), "listing-photos"),
@@ -124,7 +124,7 @@ export default async function HomePage() {
   ]);
 
   const actions = [
-    { href: "/events/new", icon: "🎪", label: t.home.short.event, tint: "from-rose-400 to-pink-500" },
+    ...(FEATURES.events ? [{ href: "/events/new", icon: "🎪", label: t.home.short.event, tint: "from-rose-400 to-pink-500" }] : []),
     { href: "/ask/new", icon: "💬", label: t.home.short.ask, tint: "from-sky-400 to-blue-500" },
     ...(FEATURES.market ? [{ href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "from-amber-400 to-orange-500" }] : []),
     { href: "/workers", icon: "⭐", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
@@ -134,7 +134,7 @@ export default async function HomePage() {
   ];
   const pulse = [
     { n: members.count ?? 0, label: t.home.pulse.members, icon: "👥", href: "/neighbors" },
-    { n: upcoming.length, label: t.home.pulse.events, icon: "🎪", href: "/events" },
+    ...(FEATURES.events ? [{ n: upcoming.length, label: t.home.pulse.events, icon: "🎪", href: "/events" }] : []),
     ...(FEATURES.market ? [{ n: listings.length, label: t.home.pulse.listings, icon: "🛍️", href: "/market" }] : []),
     { n: weekQuestions.count ?? 0, label: t.home.pulse.questions, icon: "💬", href: "/ask" },
   ];
@@ -241,7 +241,7 @@ export default async function HomePage() {
       </nav>
 
       {/* Events and campaigns */}
-      <section className="space-y-3">
+      {FEATURES.events && <section className="space-y-3">
         <SectionHeader title={`🎪 ${t.home.happening}`} href="/events" more={t.home.seeAll} />
         {happening.length === 0 ? (
           <div className="card relative overflow-hidden border-dashed">
@@ -261,7 +261,7 @@ export default async function HomePage() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {/* Marketplace */}
       {FEATURES.market && <section className="space-y-3">

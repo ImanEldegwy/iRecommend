@@ -4,10 +4,12 @@
  * - notices: the "من الإدارة" announcements box on Important numbers and its banner on the community home.
  * - emergencyBox: the red "طوارئ" box on Important numbers (pinned numbers + national emergency numbers).
  *   Pinned and emergency numbers then show in their own sections.
+ * - events: events (فعاليات) — the Events tab, home tiles and lists, admin approvals, event notifications and every /events page.
  * - campaigns: donation and help campaigns — the Events tab, the "start a campaign" choice and campaign pages.
  */
 export const FEATURES = {
   market: false,
+  events: false,
   campaigns: false,
   notices: false,
   emergencyBox: false,

@@ -248,7 +248,7 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
       )}
 
       {/* Events from every community, soonest first */}
-      <section className="space-y-3">
+      {FEATURES.events && <section className="space-y-3">
         <h2 className="text-lg font-extrabold">🎪 {tm.comingUp}</h2>
         {events.length === 0 ? (
           <p className="card text-sm text-muted">{tm.noEvents}</p>
@@ -277,7 +277,7 @@ export default async function MyHomePage({ searchParams }: PageProps<"/">) {
             })}
           </ul>
         )}
-      </section>
+      </section>}
     </div>
   );
 }
@@ -301,7 +301,7 @@ function CommunityCard({ c, t, lang }: { c: Summary; t: Dict; lang: Lang }) {
   const current = c.is_current ? c.id : "";
   // Four numbers people check most, each opening that section of the community.
   const tiles = [
-    { icon: "🎪", n: c.upcoming_events + (FEATURES.campaigns ? c.active_campaigns : 0), label: tm.tiles.events, href: "/events" },
+    ...(FEATURES.events ? [{ icon: "🎪", n: c.upcoming_events + (FEATURES.campaigns ? c.active_campaigns : 0), label: tm.tiles.events, href: "/events" }] : []),
     { icon: "💬", n: c.new_questions, label: tm.tiles.questions, href: c.unanswered > 0 ? "/ask?filter=open" : "/ask", hint: c.unanswered > 0 ? tm.tiles.waiting(c.unanswered) : undefined },
     ...(FEATURES.market ? [{ icon: "🛍️", n: c.new_listings, label: tm.tiles.listings, href: "/market" }] : []),
     { icon: "⭐", n: c.recommendations, label: tm.tiles.recommendations, href: "/workers", hint: c.new_recommendations > 0 ? tm.stat.newRecommendations(c.new_recommendations) : undefined },
