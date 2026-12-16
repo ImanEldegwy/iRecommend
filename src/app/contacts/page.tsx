@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/features";
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { formatDate, getDict } from "@/lib/i18n";
@@ -138,7 +139,7 @@ export default async function ContactsPage() {
 
       {isLeader && flaggedTotal > 0 && <p className="card border-danger/40 text-sm font-semibold text-danger">⚠️ {tc.flagsTotal(flaggedTotal)}</p>}
 
-      {(notices.length > 0 || isLeader) && (
+      {FEATURES.notices && (notices.length > 0 || isLeader) && (
         <section className="card border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40" aria-labelledby="notices">
           <h2 id="notices" className="text-lg font-extrabold">📢 {tc.notices}</h2>
           {notices.length > 0 && (
