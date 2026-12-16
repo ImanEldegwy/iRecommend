@@ -24,6 +24,9 @@ function daysAgoIso(days: number) {
 }
 
 /** Soft colors for the topic chips. */
+// One column per stat so the tiles always fill the row (some stats are behind feature flags).
+const PULSE_COLS: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" };
+
 const CHIP_TINTS = [
   "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100",
   "bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-100",
@@ -161,42 +164,50 @@ export default async function HomePage() {
           🧰 {t.communities.providerRequests(openProviderRequests)} →
         </Link>
       )}
-      {/* Welcome banner with the community's pulse */}
-      <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] p-5 text-white shadow-lg sm:p-7">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.14)_1px,transparent_1px)] [background-size:16px_16px]" />
-        <div aria-hidden className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-20 start-1/3 h-48 w-48 rounded-full bg-black/10 blur-2xl" />
-        <div className="relative">
-          <p className="text-sm font-semibold text-white/85">
-            <span aria-hidden>{greetIcon}</span> {greet}, {firstName} <span aria-hidden className="wave">👋</span>
-          </p>
-          <h1 className="mt-1 text-3xl font-extrabold leading-tight sm:text-4xl" dir="auto">{details?.name ?? community.name}</h1>
-          {details?.city && <p className="mt-0.5 text-sm text-white/85" dir="auto">📍 {details.city}</p>}
-          <p className="mt-2 line-clamp-2 max-w-xl whitespace-pre-line text-sm text-white/90" dir="auto">
-            {details?.description || t.home.welcome}
-          </p>
-          <ul className="mt-5 grid grid-cols-4 gap-2">
+      {/* Welcome banner: who you are and where (start side), the community's pulse (end side on desktop, a strip below on phones) */}
+      <section className="overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--hero-from),var(--hero-to))] text-white shadow-md">
+        <div className="flex flex-col gap-5 p-5 sm:p-7 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          {/* Text runs keep their own direction (dir=auto on inline spans), but the blocks
+              follow the page direction so everything lines up on one edge. */}
+          <div className="min-w-0">
+            <p className="text-sm text-white/80">
+              <span aria-hidden>{greetIcon}</span> {greet}{lang === "ar" ? "،" : ","} <span dir="auto" className="font-semibold text-white">{firstName}</span>
+            </p>
+            <h1 className="mt-1.5 text-3xl font-extrabold leading-tight sm:text-4xl">
+              <span dir="auto">{details?.name ?? community.name}</span>
+            </h1>
+            {(details?.description || details?.city) && (
+              <p className="mt-1.5 line-clamp-2 max-w-xl text-sm text-white/85">
+                {details?.description && <span dir="auto">{details.description}</span>}
+                {details?.description && details?.city && <span aria-hidden> · </span>}
+                {details?.city && <span dir="auto">📍 {details.city}</span>}
+              </p>
+            )}
+            {pending > 0 && (
+              <Link href="/admin" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-accent shadow-sm">
+                🛡️ {t.home.waiting(pending)}
+              </Link>
+            )}
+          </div>
+          <ul className={`grid shrink-0 overflow-hidden [&>li+li]:border-s [&>li+li]:border-white/20 rounded-2xl bg-black/15 ring-1 ring-white/15 lg:w-auto ${PULSE_COLS[pulse.length] ?? "grid-cols-4"}`}>
             {pulse.map((p) => {
               const inner = (
                 <>
-                  <span aria-hidden className="text-base leading-none">{p.icon}</span>
-                  <span className="text-xl font-extrabold leading-tight sm:text-2xl">{num(p.n)}</span>
-                  <span className="text-[11px] leading-tight text-white/85 sm:text-xs">{p.label}</span>
+                  <span className="text-2xl font-extrabold leading-none tabular-nums sm:text-3xl">{num(p.n)}</span>
+                  <span className="mt-1.5 flex items-center gap-1 text-xs text-white/80">
+                    <span aria-hidden className="text-[0.8rem] leading-none">{p.icon}</span>
+                    {p.label}
+                  </span>
                 </>
               );
-              const cls = "flex h-full flex-col items-center gap-0.5 rounded-2xl bg-white/15 px-1 py-2.5 text-center backdrop-blur-sm transition";
+              const cls = "flex h-full flex-col items-center justify-center px-3 py-3 text-center transition sm:px-6 sm:py-4";
               return (
                 <li key={p.label}>
-                  {p.href ? <Link href={p.href} className={`${cls} hover:bg-white/25`}>{inner}</Link> : <div className={cls}>{inner}</div>}
+                  {p.href ? <Link href={p.href} className={`${cls} hover:bg-white/10`}>{inner}</Link> : <div className={cls}>{inner}</div>}
                 </li>
               );
             })}
           </ul>
-          {pending > 0 && (
-            <Link href="/admin" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-accent shadow-sm">
-              🛡️ {t.home.waiting(pending)}
-            </Link>
-          )}
         </div>
       </section>
 
