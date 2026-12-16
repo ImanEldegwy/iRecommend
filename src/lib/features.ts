@@ -9,7 +9,7 @@
  */
 export const FEATURES = {
   market: false,
-  events: false,
+  events: true,
   campaigns: false,
   notices: false,
   emergencyBox: false,
