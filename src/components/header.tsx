@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FEATURES } from "@/lib/features";
 import { canUseApp, isLeader, type getViewer } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { setLanguage } from "@/app/actions";
@@ -18,8 +19,9 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
   // The main sections, shown in the top bar on desktop and as bottom tabs on phones.
   const sections = [
     { href: "/", icon: "🏠", label: t.nav.home },
+    { href: "/community", icon: viewer.community ? t.kinds[viewer.community.kind]?.icon ?? "🏘️" : "🏘️", label: t.nav.community },
     { href: "/ask", icon: "💬", label: t.nav.ask },
-    { href: "/market", icon: "🛍️", label: t.nav.market },
+    ...(FEATURES.market ? [{ href: "/market", icon: "🛍️", label: t.nav.market }] : []),
     { href: "/events", icon: "🎪", label: t.nav.events },
     { href: "/workers", icon: "⭐", label: t.nav.workers },
   ];
@@ -52,9 +54,9 @@ export async function Header({ viewer }: { viewer: Awaited<ReturnType<typeof get
           </Link>
           {member && viewer.community && (
             <Link
-              href="/communities"
-              title={t.communities.switch}
-              aria-label={t.communities.switch}
+              href="/"
+              title={t.my.navLabel}
+              aria-label={t.my.navLabel}
               className="-ms-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-background hover:text-foreground"
             >
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden><path d="M5.2 7.7a.9.9 0 0 1 1.3 0L10 11.2l3.5-3.5a.9.9 0 1 1 1.3 1.3l-4.2 4.2a.9.9 0 0 1-1.2 0L5.2 9a.9.9 0 0 1 0-1.3z" /></svg>

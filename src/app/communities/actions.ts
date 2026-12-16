@@ -27,7 +27,7 @@ export async function switchCommunity(form: FormData) {
   const { supabase, userId } = await requireLogin();
   await supabase.from("profiles").update({ current_community_id: text(form, "community_id") }).eq("id", userId);
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/community");
 }
 
 /** Join with an invite code, or ask for a new community. Creates the profile first if needed. */

@@ -127,7 +127,10 @@ export async function getPendingEvents(supabase: SupabaseClient, userId: string,
 
 /** Upcoming events (soonest first) and running campaigns (newest first) in the open community. */
 export async function getActiveEvents(supabase: SupabaseClient, includeHidden: boolean) {
-  const startOfToday = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  // Past events drop off the list as soon as they are over: at their end time, or 3 hours after the start
+  // when no end time was given. Campaigns stay until their end date passes.
+  const now = new Date().toISOString();
+  const startedRecently = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
   const statuses = ["visible", "cancelled", ...(includeHidden ? ["hidden"] : [])];
   const [{ data: events }, { data: campaigns }] = await Promise.all([
     supabase
@@ -135,7 +138,7 @@ export async function getActiveEvents(supabase: SupabaseClient, includeHidden: b
       .select(EVENT_FIELDS)
       .eq("kind", "event")
       .in("status", statuses)
-      .or(`ends_at.gte.${startOfToday},and(ends_at.is.null,starts_at.gte.${startOfToday})`)
+      .or(`ends_at.gte.${now},and(ends_at.is.null,starts_at.gte.${startedRecently})`)
       .order("starts_at", { ascending: true })
       .limit(50)
       .returns<CommunityEvent[]>(),
@@ -144,7 +147,7 @@ export async function getActiveEvents(supabase: SupabaseClient, includeHidden: b
       .select(EVENT_FIELDS)
       .eq("kind", "campaign")
       .in("status", statuses)
-      .or(`ends_at.is.null,ends_at.gte.${startOfToday}`)
+      .or(`ends_at.is.null,ends_at.gte.${now}`)
       .order("created_at", { ascending: false })
       .limit(50)
       .returns<CommunityEvent[]>(),

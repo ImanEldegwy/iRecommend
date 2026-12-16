@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
     if (!error) {
       // An invite link the person opened before signing in.
       const next = decodeURIComponent(request.cookies.get("next")?.value ?? "");
+      // Otherwise the person's own home, with all their communities.
       const target = /^\/join\/[a-z0-9]+$/.test(next) ? next : "/";
       const response = NextResponse.redirect(`${origin}${target}`);
       response.cookies.delete("next");

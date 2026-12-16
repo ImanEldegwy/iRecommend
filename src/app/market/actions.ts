@@ -45,6 +45,7 @@ export async function createListing(_prev: ListingState, form: FormData): Promis
   const shared = await shareListing(supabase, userId, data.id, photos, await chosenCommunities(supabase, form));
   revalidatePath("/market");
   revalidatePath("/");
+  revalidatePath("/community");
   await removeMyOrphanFiles(supabase);
   redirect(`/market/${data.id}${shared ? `?shared=${shared}` : ""}`);
 }
@@ -61,6 +62,7 @@ export async function setListingStatus(form: FormData) {
   revalidatePath("/market");
   revalidatePath(`/market/${id}`);
   revalidatePath("/");
+  revalidatePath("/community");
 }
 
 export async function deleteListing(form: FormData) {
@@ -72,6 +74,7 @@ export async function deleteListing(form: FormData) {
   if (data?.photo_paths.length) await supabase.storage.from("listing-photos").remove(data.photo_paths);
   revalidatePath("/market");
   revalidatePath("/");
+  revalidatePath("/community");
   redirect("/market");
 }
 
@@ -85,4 +88,47 @@ export async function setListingHidden(form: FormData) {
   revalidatePath("/market");
   revalidatePath(`/market/${id}`);
   revalidatePath("/");
+  revalidatePath("/community");
+}
+
+export type BookingState = { error?: string; done?: boolean } | undefined;
+
+function revalidateListing(id: string) {
+  revalidatePath("/market");
+  revalidatePath(`/market/${id}`);
+  revalidatePath("/");
+  revalidatePath("/community");
+}
+
+export async function bookListing(_prev: BookingState, form: FormData): Promise<BookingState> {
+  const [{ supabase }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
+  const id = text(form, "id");
+  const note = text(form, "note").slice(0, 300);
+  const phone = normalizeEgyptMobile(text(form, "phone"));
+  if (!phone) return { error: t.market.errorPhone };
+  const { error } = await supabase.rpc("book_listing", { p_listing_id: id, p_note: note, p_phone: phone });
+  if (error?.message.includes("Daily limit")) return { error: t.errors.dailyLimit };
+  if (error?.message.includes("no longer available")) return { error: t.market.book.gone };
+  if (error) return { error: t.errors.generic };
+  revalidateListing(id);
+  return { done: true };
+}
+
+export async function cancelBooking(form: FormData) {
+  const { supabase } = await requireVerified();
+  const id = text(form, "id");
+  const { error } = await supabase.rpc("cancel_listing_booking", { p_listing_id: id });
+  if (error) throw new Error(error.message);
+  revalidateListing(id);
+}
+
+export async function answerBooking(form: FormData) {
+  const { supabase } = await requireVerified();
+  const id = text(form, "listing_id");
+  const { error } = await supabase.rpc("answer_listing_booking", {
+    p_booking_id: text(form, "booking_id"),
+    p_accept: text(form, "accept") === "1",
+  });
+  if (error) throw new Error(error.message);
+  revalidateListing(id);
 }

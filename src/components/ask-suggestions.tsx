@@ -10,56 +10,52 @@ export type SuggestionLabels = {
   solved: string;
 };
 
-/** The "Suggested from your community" card, on the Ask form and on a question's page. */
+/**
+ * "Suggested from your community", on the Ask form and on a question's page: a slim list, one line per
+ * suggestion, so it reads like a short answer rather than a big box.
+ */
 export function AskSuggestions({ s, t, newTab = false }: { s: Suggestions; t: SuggestionLabels; newTab?: boolean }) {
   if (s.providers.length === 0 && s.questions.length === 0) return null;
   const target = newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+  const title = t.title.replace(/^✨\s*/, "");
+  const row = "flex items-center gap-2 px-3 py-2 text-sm transition hover:bg-white/70 dark:hover:bg-white/5";
+
   return (
-    <section className="card space-y-3 border-accent bg-accent-soft" aria-label={t.title}>
-      <div>
-        <h2 className="font-bold">{t.title}</h2>
-        <p className="text-xs text-muted">{t.note}</p>
-      </div>
-      {s.providers.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold">⭐ {t.providers}</h3>
-          <ul className="space-y-2">
-            {s.providers.map((p) => (
-              <li key={p.worker_id}>
-                <Link href={`/workers/${p.worker_id}?trade=${p.trade_id}`} {...target}
-                  className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 transition hover:border-accent">
-                  <span aria-hidden className="text-xl">{p.icon}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-bold" dir="auto">{p.name}</span>
-                    <span className="block text-xs text-muted">{p.trade}</span>
-                  </span>
-                  <span className="shrink-0 text-sm font-bold">
-                    {p.rating != null ? <>★ {p.rating.toFixed(1)} <span className="font-normal text-muted">({p.reviewers})</span></> : <span className="text-xs font-normal text-muted">{t.starsSoon}</span>}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {s.questions.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold">💬 {t.questions}</h3>
-          <ul className="space-y-2">
-            {s.questions.map((q) => (
-              <li key={q.id}>
-                <Link href={`/ask/${q.id}`} {...target}
-                  className="block rounded-xl border border-border bg-surface px-3 py-2 transition hover:border-accent">
-                  <span className="block font-semibold" dir="auto">{q.title}</span>
-                  <span className="block text-xs text-muted">
-                    💬 {q.answers}{q.solved && <> · <span className="font-semibold text-accent">{t.solved}</span></>}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+    <section
+      className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 shadow-sm dark:border-amber-900/60 dark:from-amber-950/40 dark:to-orange-950/30"
+      aria-label={title}
+      title={t.note}
+    >
+      <h2 className="flex items-center gap-1.5 px-3 pt-2.5 pb-1.5 text-xs font-bold text-amber-800 dark:text-amber-200">
+        <span aria-hidden>✨</span> {title}
+      </h2>
+      <ul className="divide-y divide-amber-200/70 dark:divide-amber-900/50">
+        {s.providers.map((p) => (
+          <li key={p.worker_id}>
+            <Link href={`/workers/${p.worker_id}?trade=${p.trade_id}`} {...target} className={row}>
+              <span aria-hidden className="w-6 shrink-0 text-center">{p.icon}</span>
+              <span className="min-w-0 flex-1 truncate">
+                <span className="font-bold" dir="auto">{p.name}</span>
+                <span className="text-muted"> · {p.trade}</span>
+              </span>
+              {p.rating != null && (
+                <span className="shrink-0 text-xs font-bold text-amber-600">★ {p.rating.toFixed(1)}</span>
+              )}
+            </Link>
+          </li>
+        ))}
+        {s.questions.map((q) => (
+          <li key={q.id}>
+            <Link href={`/ask/${q.id}`} {...target} className={row}>
+              <span aria-hidden className="w-6 shrink-0 text-center">💬</span>
+              <span className="min-w-0 flex-1 truncate font-semibold" dir="auto">{q.title}</span>
+              <span className="shrink-0 text-xs text-muted">
+                {q.solved ? <span className="font-bold text-accent">✓ {t.solved}</span> : q.answers}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

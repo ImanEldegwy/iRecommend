@@ -19,7 +19,7 @@ export function AnswerForm({ questionId, workers, t, showWorker = true }: { ques
     <form ref={formRef} onSubmit={keepFormOnSubmit(action)} className="card space-y-3">
       <div>
         <label className="label" htmlFor="body">{t.yourAnswer}</label>
-        <textarea className="field min-h-24" id="body" name="body" required minLength={2} maxLength={4000} dir="auto" />
+        <textarea className="field min-h-20" id="body" name="body" required minLength={2} maxLength={4000} dir="auto" />
       </div>
       {showWorker && (
       <div>
@@ -32,7 +32,7 @@ export function AnswerForm({ questionId, workers, t, showWorker = true }: { ques
       </div>
       )}
       <FormError message={state?.error} />
-      <button className="btn w-full" disabled={pending}>{t.postAnswer}</button>
+      <button className="btn w-full sm:w-auto sm:px-6" disabled={pending}>{t.postAnswer}</button>
     </form>
   );
 }

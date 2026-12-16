@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { getActiveEvents, getEventCounts, getPendingEvents, signPhotos } from "@/lib/data";
+import { FEATURES } from "@/lib/features";
 import { CampaignTile, EventTile } from "./event-card";
 
 /** Now, read outside render so the page stays pure. */
@@ -11,7 +12,7 @@ function nowMs() {
 
 export default async function EventsPage({ searchParams }: PageProps<"/events">) {
   const [{ supabase, isLeader, userId }, { t, lang }, sp] = await Promise.all([requireVerified(), getDict(), searchParams]);
-  const tab = sp.tab === "campaigns" ? "campaigns" : "events";
+  const tab = FEATURES.campaigns && sp.tab === "campaigns" ? "campaigns" : "events";
   const [{ events, campaigns }, waiting] = await Promise.all([
     getActiveEvents(supabase, isLeader),
     getPendingEvents(supabase, userId, isLeader),
@@ -75,10 +76,10 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
         </section>
       )}
 
-      <nav className="flex gap-1 rounded-2xl bg-border/50 p-1">
+      {FEATURES.campaigns && <nav className="flex gap-1 rounded-2xl bg-border/50 p-1">
         <Link href="/events" className={tabClass(tab === "events")}>🎪 {t.events.tabEvents} ({events.length})</Link>
         <Link href="/events?tab=campaigns" className={tabClass(tab === "campaigns")}>🤝 {t.events.tabCampaigns} ({campaigns.length})</Link>
-      </nav>
+      </nav>}
 
       {items.length === 0 && (
         <div className="card space-y-3 py-8 text-center">

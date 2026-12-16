@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/features";
 import Link from "next/link";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
@@ -5,25 +6,27 @@ import { MarkRead } from "./mark-read";
 
 type Row = {
   id: string;
-  kind: "new_question" | "new_answer" | "event_invite" | "best_answer";
+  kind: "new_question" | "new_answer" | "event_invite" | "best_answer" | "listing_booking" | "booking_accepted" | "booking_declined" | "booking_cancelled";
   question_id: string | null;
   event_id: string | null;
+  listing_id: string | null;
   created_at: string;
   read_at: string | null;
   actor: { full_name: string } | null;
   question: { title: string } | null;
   event: { title: string } | null;
+  listing: { title: string } | null;
 };
 
 export default async function NotificationsPage() {
   const [{ supabase }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
   const { data } = await supabase
     .from("notifications")
-    .select("id, kind, question_id, event_id, created_at, read_at, actor:profiles!notifications_actor_id_fkey(full_name), question:questions(title), event:events(title)")
+    .select("id, kind, question_id, event_id, listing_id, created_at, read_at, actor:profiles!notifications_actor_id_fkey(full_name), question:questions(title), event:events(title), listing:listings(title)")
     .order("created_at", { ascending: false })
     .limit(50)
     .returns<Row[]>();
-  const rows = (data ?? []).filter((n) => n.question || n.event);
+  const rows = (data ?? []).filter((n) => n.question || n.event || (FEATURES.market && n.listing));
   const unread = (data ?? []).filter((n) => !n.read_at).length;
 
   return (
@@ -34,13 +37,23 @@ export default async function NotificationsPage() {
       <ul className="space-y-2">
         {rows.map((n) => {
           const name = n.actor?.full_name.split(" ")[0] ?? "";
+          const nt = t.notifications;
+          const label =
+            n.kind === "listing_booking" ? `🛒 ${nt.listingBooking(name)}`
+            : n.kind === "booking_accepted" ? `✅ ${nt.bookingAccepted(name)}`
+            : n.kind === "booking_declined" ? `✕ ${nt.bookingDeclined(name)}`
+            : n.kind === "booking_cancelled" ? `↩️ ${nt.bookingCancelled(name)}`
+            : n.kind === "best_answer" ? `✅ ${nt.bestAnswer(name)}`
+            : n.kind === "event_invite" ? `📨 ${nt.eventInvite(name)}`
+            : n.kind === "new_question" ? `💬 ${nt.newQuestion(name)}`
+            : `↩️ ${nt.newAnswer(name)}`;
           return (
             <li key={n.id}>
-              <Link href={n.event_id ? `/events/${n.event_id}` : `/ask/${n.question_id}`} className={`card block space-y-1 hover:border-accent ${n.read_at ? "" : "border-accent bg-accent-soft"}`}>
+              <Link href={n.listing_id ? `/market/${n.listing_id}` : n.event_id ? `/events/${n.event_id}` : `/ask/${n.question_id}`} className={`card block space-y-1 hover:border-accent ${n.read_at ? "" : "border-accent bg-accent-soft"}`}>
                 <p className="text-sm font-semibold">
-                  {n.kind === "best_answer" ? `✅ ${t.notifications.bestAnswer(name)}` : n.kind === "event_invite" ? `📨 ${t.notifications.eventInvite(name)}` : n.kind === "new_question" ? `💬 ${t.notifications.newQuestion(name)}` : `↩️ ${t.notifications.newAnswer(name)}`}
+                  {label}
                 </p>
-                <p className="font-bold" dir="auto">{n.event?.title ?? n.question?.title}</p>
+                <p className="font-bold" dir="auto">{n.listing?.title ?? n.event?.title ?? n.question?.title}</p>
                 <p className="text-xs text-muted">{formatDate(n.created_at, lang, true)}</p>
               </Link>
             </li>

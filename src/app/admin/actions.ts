@@ -31,6 +31,7 @@ export async function decideReview(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/admin");
   revalidatePath("/");
+  revalidatePath("/community");
   revalidatePath("/workers");
   if (review) revalidatePath(`/workers/${review.worker_id}`);
 }
