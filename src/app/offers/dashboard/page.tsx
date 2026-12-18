@@ -4,10 +4,12 @@ import { getDict, formatDate } from "@/lib/i18n";
 import { formatEgp } from "@/lib/money";
 import { requirePlatformAdmin } from "./admin";
 import { cairoMonth, inPeriod, loadOffersData, totals, type Claim } from "./data";
-import { markCollected, resetVendorLink, setOfferStatus, undoUse } from "./actions";
+import { decideMerchant, markCollected, newVendorJoinCode, setOfferStatus, undoUse } from "./actions";
 import { ConfirmCode, CopyButton, OfferEditor, VendorEditor, type OfferLabels, type VendorLabels } from "./forms";
 
 const STATUS_STYLE = {
+  pending: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
+  rejected: "bg-danger/10 text-danger",
   active: "bg-accent-soft text-accent",
   paused: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
   ended: "bg-background text-muted",
@@ -17,7 +19,7 @@ const STATUS_STYLE = {
 export default async function OffersDashboard({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const [{ supabase }, { t, lang }, h, sp] = await Promise.all([requirePlatformAdmin(), getDict(), headers(), searchParams]);
   const td = t.offers.dash;
-  const { vendors, offers, claims, communities } = await loadOffersData(supabase);
+  const { vendors, offers, claims, communities, members, requests } = await loadOffersData(supabase);
 
   const thisMonth = cairoMonth(new Date().toISOString());
   const period = sp.m === "all" || /^\d{4}-\d{2}$/.test(sp.m ?? "") ? sp.m! : thisMonth;
@@ -154,18 +156,62 @@ export default async function OffersDashboard({ searchParams }: { searchParams: 
         <ConfirmCode labels={{ ...confirmLabels, confirm: td.confirmWith }} />
       </section>
 
-      {/* Vendors: what each owes, their link, and collecting */}
+      {/* Merchants who registered on the portal and wait for Iman */}
+      {requests.length > 0 && (
+        <section className="card space-y-3 border-amber-300 dark:border-amber-800">
+          <h2 className="text-lg font-extrabold">🏪 {td.requests} ({num(requests.length)})</h2>
+          <ul className="divide-y divide-border">
+            {requests.map((r) => (
+              <li key={`${r.vendor_id}-${r.user_id}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2 text-sm">
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold" dir="auto">
+                    {r.vendor_name}
+                    <span className="ms-2 rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-muted">
+                      {r.vendor_status === "pending" ? td.requestNew : td.requestJoin}
+                    </span>
+                  </p>
+                  <p className="text-muted">
+                    {[r.category, r.address].filter(Boolean).map((x) => <span key={x}><span dir="auto">{x}</span> · </span>)}
+                    {r.phone && <><span dir="ltr">{r.phone}</span> · </>}
+                    <span dir="auto">{r.person_name}</span>
+                    {r.person_phone && <> · <span dir="ltr">{r.person_phone}</span></>}
+                    {" "}· {formatDate(r.created_at, lang, true)}
+                  </p>
+                </div>
+                {(["yes", "no"] as const).map((a) => (
+                  <form key={a} action={decideMerchant}>
+                    <input type="hidden" name="vendor_id" value={r.vendor_id} />
+                    <input type="hidden" name="user_id" value={r.user_id} />
+                    <input type="hidden" name="approve" value={a} />
+                    <button className={a === "yes" ? "btn px-3 py-1.5 text-sm" : "btn-ghost px-3 py-1.5 text-sm text-danger"}>
+                      {a === "yes" ? td.approve : td.reject}
+                    </button>
+                  </form>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Vendors: what each owes, their merchant accounts, and collecting */}
       <section className="card space-y-3">
         <h2 className="text-lg font-extrabold">🏪 {td.vendors}</h2>
         {vendors.length === 0 && <p className="text-sm text-muted">{td.noVendors}</p>}
         <ul className="divide-y divide-border">
           {vendors.map((v) => {
             const s = stat(claimsOf((c) => offerById.get(c.offer_id)?.vendor_id === v.id));
-            const link = `${proto}://${host}/v/${v.token}`;
+            const onPortal = members.filter((m) => m.vendor_id === v.id && m.status === "active").length;
+            const invite = td.inviteMessage(v.name, `${proto}://${host}/merchant/register`, v.join_code);
             return (
               <li key={v.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className={`font-bold ${v.active ? "" : "text-muted line-through"}`} dir="auto">{v.name}</span>
+                  {v.status !== "approved" && (
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_STYLE[v.status === "pending" ? "pending" : "rejected"]}`}>
+                      {v.status === "pending" ? td.businessPending : td.businessRejected}
+                    </span>
+                  )}
                   <span className="text-sm text-muted">{formatEgp(v.commission_pct, lang)}%</span>
                   {v.phone && <span className="text-sm text-muted" dir="ltr">{v.phone}</span>}
                   <span className="ms-auto text-sm">
@@ -181,23 +227,26 @@ export default async function OffersDashboard({ searchParams }: { searchParams: 
                   ) : (
                     <span className="text-sm text-muted">{td.nothingToCollect}</span>
                   )}
-                  <CopyButton value={link} label={`🔗 ${td.link}: ${td.copy}`} done={td.copied} />
+                  <span className="text-sm text-muted">{onPortal > 0 ? td.accounts(onPortal) : td.noAccount}</span>
+                  <span className="text-sm">
+                    {td.joinCode}: <span className="font-mono font-bold tracking-widest" dir="ltr">{v.join_code}</span>
+                  </span>
+                  <CopyButton value={invite} label={`📋 ${td.copy}`} done={td.copied} />
                   {v.phone && (
                     <a
                       className="btn-ghost px-3 py-1.5 text-sm" target="_blank" rel="noopener noreferrer"
-                      href={`https://wa.me/${v.phone.replace(/\D/g, "")}?text=${encodeURIComponent(td.vendorMessage(v.name, link))}`}
+                      href={`https://wa.me/${v.phone.replace(/\D/g, "")}?text=${encodeURIComponent(invite)}`}
                     >
-                      💬 {td.sendWhatsApp}
+                      💬 {td.inviteWhatsApp}
                     </a>
                   )}
                 </div>
                 <details className="text-sm">
                   <summary className="cursor-pointer font-semibold text-accent">✏️ {td.edit}</summary>
-                  <p className="hint">{td.linkHint}</p>
                   <VendorEditor initial={v} labels={vendorLabels} />
-                  <form action={resetVendorLink} className="mt-2">
+                  <form action={newVendorJoinCode} className="mt-2">
                     <input type="hidden" name="vendor_id" value={v.id} />
-                    <button className="text-sm font-semibold text-danger hover:underline">↻ {td.resetLink}</button>
+                    <button className="text-sm font-semibold text-danger hover:underline">↻ {t.offers.merchant.newCode}</button>
                   </form>
                 </details>
               </li>
@@ -225,6 +274,7 @@ export default async function OffersDashboard({ searchParams }: { searchParams: 
                   <span className="font-bold" dir="auto">{o.title}</span>
                   <span className="text-sm text-muted" dir="auto">· {v?.name}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_STYLE[o.status]}`}>{td.status[o.status]}</span>
+                  {o.proposed_by && <span className="text-xs text-muted">· {td.proposedTag}</span>}
                 </div>
                 <p className="text-xs text-muted">
                   <span dir="auto">{where}</span> · {formatDate(`${o.starts_on}T12:00:00Z`, lang, true)}
@@ -235,7 +285,7 @@ export default async function OffersDashboard({ searchParams }: { searchParams: 
                   {td.colCodes} {num(s.codes)} · {td.colUsed} {num(s.used)} · {td.colSales} {egp(s.sales)} · {td.colCommission} <b>{egp(s.commission)}</b>
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
-                  {(["active", "paused", "ended"] as const).filter((st) => st !== o.status).map((st) => (
+                  {(o.status === "pending" ? (["active", "rejected"] as const) : (["active", "paused", "ended"] as const)).filter((st) => st !== o.status).map((st) => (
                     <form key={st} action={setOfferStatus}>
                       <input type="hidden" name="id" value={o.id} />
                       <input type="hidden" name="status" value={st} />

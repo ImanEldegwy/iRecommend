@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import QRCode from "qrcode";
 import { FEATURES } from "@/lib/features";
 import { requireVerified } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
@@ -23,13 +25,22 @@ const digits = (phone: string) => phone.replace(/\D/g, "");
 /** Offers from vendors for the open community. A member takes a code and shows it at the shop. */
 export default async function OffersPage() {
   if (!FEATURES.offers) notFound();
-  const [{ supabase, profile }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
+  const [{ supabase, profile }, { t, lang }, h] = await Promise.all([requireVerified(), getDict(), headers()]);
   const to = t.offers;
   const [{ data: offerData }, { data: codeData }] = await Promise.all([
     supabase.rpc("offers_for_me"),
     supabase.rpc("my_offer_codes"),
   ]);
   const offers = (offerData ?? []) as Offer[];
+  // The QR opens the merchant portal with the code filled in, so the cashier scans instead of typing.
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const origin = `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
+  const qr = new Map(await Promise.all(
+    offers.filter((o) => o.my_open_code).map(async (o) => [
+      o.my_open_code!,
+      await QRCode.toString(`${origin}/merchant?code=${o.my_open_code}`, { type: "svg", margin: 1, errorCorrectionLevel: "M" }),
+    ] as const),
+  ));
   const codes = (codeData ?? []) as MyCode[];
   const day = (d: string) => formatDate(`${d}T12:00:00Z`, lang, true);
   const labels: ReportLabels = {
@@ -79,6 +90,12 @@ export default async function OffersPage() {
                 <div className="rounded-2xl border-2 border-dashed border-accent bg-accent-soft p-4 text-center">
                   <p className="text-xs font-semibold text-muted">{to.yourCode}</p>
                   <p className="my-1 font-mono text-3xl font-extrabold tracking-widest" dir="ltr">{o.my_open_code}</p>
+                  {qr.get(o.my_open_code) && (
+                    <div
+                      className="mx-auto my-2 size-40 rounded-xl bg-white p-1 [&>svg]:size-full" role="img" aria-label={to.qrLabel}
+                      dangerouslySetInnerHTML={{ __html: qr.get(o.my_open_code)! }}
+                    />
+                  )}
                   <p className="text-sm">{to.showCode(o.vendor_name)}</p>
                 </div>
               ) : done ? (
