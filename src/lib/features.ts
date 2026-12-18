@@ -14,5 +14,5 @@ export const FEATURES = {
   campaigns: false,
   notices: false,
   emergencyBox: false,
-  offers: true,
+  offers: false,
 } as const;
