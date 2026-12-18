@@ -6,6 +6,7 @@
  *   Pinned and emergency numbers then show in their own sections.
  * - events: events (فعاليات) — the Events tab, home tiles and lists, admin approvals, event notifications and every /events page.
  * - campaigns: donation and help campaigns — the Events tab, the "start a campaign" choice and campaign pages.
+ * - offers: vendor offers (عروض) — the community tile, /offers and the offers dashboard. Vendor links (/v/...) keep working.
  */
 export const FEATURES = {
   market: false,
@@ -13,4 +14,5 @@ export const FEATURES = {
   campaigns: false,
   notices: false,
   emergencyBox: false,
+  offers: true,
 } as const;

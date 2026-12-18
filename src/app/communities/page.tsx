@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/features";
 import Link from "next/link";
 import { requireLogin } from "@/lib/auth";
 import { getDict, formatDate } from "@/lib/i18n";
@@ -88,6 +89,12 @@ export default async function CommunitiesPage({ searchParams }: PageProps<"/comm
       </div>
 
       {errorMessage && <p className="card border-danger/40 text-sm font-semibold text-danger" role="alert">{errorMessage}</p>}
+
+      {isPlatformAdmin && FEATURES.offers && (
+        <Link href="/offers/dashboard" className="card flex items-center justify-between font-semibold text-accent hover:border-accent">
+          📊 {t.offers.dashboardLink} <span aria-hidden>→</span>
+        </Link>
+      )}
 
       {isPlatformAdmin && pending.length > 0 && (
         <section className="space-y-2">

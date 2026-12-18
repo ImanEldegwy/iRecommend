@@ -132,6 +132,7 @@ export default async function HomePage() {
     ...(FEATURES.market ? [{ href: "/market/new", icon: "🛍️", label: t.home.short.sell, tint: "from-amber-400 to-orange-500" }] : []),
     { href: "/workers", icon: "⭐", label: t.home.short.find, tint: "from-emerald-400 to-teal-500" },
     { href: "/contacts", icon: "📞", label: t.contacts.short, tint: "from-red-400 to-rose-600" },
+    ...(FEATURES.offers ? [{ href: "/offers", icon: "🏷️", label: t.offers.short, tint: "from-fuchsia-400 to-purple-600" }] : []),
     ...(community.kind === "school" || nextDate ? [{ href: "/dates", icon: "📅", label: t.dates.short, tint: "from-violet-400 to-indigo-600" }] : []),
     ...((guideCount ?? 0) > 0 || (isLeader && community.kind === "school") ? [{ href: "/guide", icon: "📖", label: t.guide.short, tint: "from-teal-400 to-emerald-600" }] : []),
   ];
