@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/terms", "/beta", "/providers"];
+const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/terms", "/beta", "/providers", "/v"];
 /** App files that must load without signing in: install manifest, offline page, Android app link. */
 const PUBLIC_FILES = ["/manifest.webmanifest", "/sw.js", "/offline.html", "/.well-known/assetlinks.json"];
 
