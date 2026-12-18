@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/next-path";
 
 /** Google sends the user back here with a one-time code, which we swap for a session. */
 export async function GET(request: NextRequest) {
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
       // An invite link the person opened before signing in.
       const next = decodeURIComponent(request.cookies.get("next")?.value ?? "");
       // Otherwise the person's own home, with all their communities.
-      const target = /^\/join\/[a-z0-9]+$/.test(next) ? next : "/";
+      const target = safeNext(next) ?? "/";
       const response = NextResponse.redirect(`${origin}${target}`);
       response.cookies.delete("next");
       return response;

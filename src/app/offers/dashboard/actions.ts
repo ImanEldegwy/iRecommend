@@ -9,7 +9,7 @@ import { requirePlatformAdmin } from "./admin";
 export type DashState = { error?: string; ok?: boolean; message?: string } | undefined;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const STATUSES = ["active", "paused", "ended"];
+const STATUSES = ["pending", "active", "paused", "ended", "rejected"];
 
 function refresh() {
   revalidatePath("/offers/dashboard");
@@ -106,8 +106,19 @@ export async function markCollected(form: FormData) {
   refresh();
 }
 
-export async function resetVendorLink(form: FormData) {
+/** A new merchant join code: the old one stops working, people already on the portal stay. */
+export async function newVendorJoinCode(form: FormData) {
   const { supabase } = await requirePlatformAdmin();
-  await supabase.rpc("reset_vendor_link", { p_vendor_id: text(form, "vendor_id") });
+  await supabase.rpc("merchant_new_join_code", { p_vendor_id: text(form, "vendor_id") });
   refresh();
+}
+
+/** Approve or turn down a merchant who registered (and their business, if it's new). */
+export async function decideMerchant(form: FormData) {
+  const { supabase } = await requirePlatformAdmin();
+  await supabase.rpc("admin_decide_merchant", {
+    p_vendor_id: text(form, "vendor_id"), p_user_id: text(form, "user_id"), p_approve: text(form, "approve") === "yes",
+  });
+  refresh();
+  revalidatePath("/merchant");
 }
