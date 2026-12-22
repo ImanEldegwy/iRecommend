@@ -38,10 +38,11 @@ export async function createEvent(_prev: EventState, form: FormData): Promise<Ev
 
   // Who can come, places and tickets (events only).
   const isEvent = kind === "event";
+  const booking = isEvent && FEATURES.eventBooking;
   const capacityRaw = text(form, "capacity");
-  const capacity = isEvent && capacityRaw ? Number(capacityRaw) : null;
+  const capacity = booking && capacityRaw ? Number(capacityRaw) : null;
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000)) return { error: t.events.errorCapacity };
-  const requiresTicket = isEvent && text(form, "requires_ticket") === "1";
+  const requiresTicket = booking && text(form, "requires_ticket") === "1";
   const priceRaw = text(form, "ticket_price");
   const price = requiresTicket ? (priceRaw ? Number(priceRaw) : 0) : null;
   if (price !== null && (!Number.isInteger(price) || price < 0 || price > 1000000)) return { error: t.events.errorPrice };
@@ -109,6 +110,7 @@ export async function setEventHidden(form: FormData) {
 /** Going, not going, or take the answer back ("none"). For ticketed events "going" books the tickets. */
 export async function rsvpEvent(_prev: EventState, form: FormData): Promise<EventState> {
   const [{ supabase }, { t }] = await Promise.all([requireVerified(), getBaseDict()]);
+  if (!FEATURES.eventBooking) return { error: t.errors.notAllowed };
   const id = text(form, "id");
   const status = text(form, "status");
   const adults = Math.max(0, Math.min(20, Number(text(form, "adults") || 1)));

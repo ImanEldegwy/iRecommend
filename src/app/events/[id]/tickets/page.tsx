@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireVerified } from "@/lib/auth";
+import { FEATURES } from "@/lib/features";
 import { formatNumber, getDict } from "@/lib/i18n";
 import { placeLabel } from "@/lib/places";
 import { removeTeamMember } from "../../actions";
@@ -32,6 +33,7 @@ export default async function TicketsPage({ params }: PageProps<"/events/[id]/ti
   const invites = (inviteData ?? []) as InviteRow[];
   if (!ev || error) notFound();
   const isEvent = ev.kind === "event";
+  if (isEvent && !FEATURES.eventBooking) notFound();
   const canManage = ev.author_id === userId || isLeader;
   const guests = (guestData ?? []) as Guest[];
   const team = (teamData ?? []) as TeamRow[];

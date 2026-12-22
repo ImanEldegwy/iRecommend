@@ -362,7 +362,7 @@ function tickerItems(p: {
   const lanes: TickerItem[][] = [
     p.events.map(({ e, going }) => ({
       icon: "🎪",
-      text: t.home.tickerEvent(e.title, [whenLabel(e, t, lang), going ? t.events.goingCount(going) : ""].filter(Boolean).join(" · ")),
+      text: t.home.tickerEvent(e.title, [whenLabel(e, t, lang), FEATURES.eventBooking && going ? t.events.goingCount(going) : ""].filter(Boolean).join(" · ")),
       href: `/events/${e.id}`,
     })),
     p.listings.map((l) => ({ icon: "🛍️", text: t.home.tickerSale(l.title, priceLabel(l.price_egp, t, lang)), href: `/market/${l.id}` })),

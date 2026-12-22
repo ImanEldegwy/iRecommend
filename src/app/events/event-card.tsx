@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CommunityEvent } from "@/lib/data";
+import { FEATURES } from "@/lib/features";
 import { dateParts, formatDate, formatDateTime, formatNumber, formatTime, type Dict, type Lang } from "@/lib/i18n";
 import { coverEmoji, coverGradient } from "@/lib/covers";
 
@@ -11,12 +12,12 @@ export function whenLabel(e: CommunityEvent, t: Dict, lang: Lang) {
   return e.ends_at ? t.events.until(formatDate(e.ends_at, lang, true)) : t.events.ongoing;
 }
 
-/** Short badges for an event: how many are going, tickets, adults only. */
+/** Short badges for an event: how many are going and tickets (while booking is on), adults only. */
 export function eventBadges(e: CommunityEvent, going: number | undefined, t: Dict, lang: Lang) {
   if (e.kind !== "event") return [];
   const out: string[] = [];
-  if (going) out.push(t.events.goingCount(going));
-  if (e.requires_ticket) out.push(e.ticket_price_egp ? t.events.ticketBadge(formatNumber(e.ticket_price_egp, lang)) : t.events.freeTickets);
+  if (FEATURES.eventBooking && going) out.push(t.events.goingCount(going));
+  if (FEATURES.eventBooking && e.requires_ticket) out.push(e.ticket_price_egp ? t.events.ticketBadge(formatNumber(e.ticket_price_egp, lang)) : t.events.freeTickets);
   if (!e.children_allowed) out.push(t.events.kidsNo);
   return out;
 }
@@ -92,7 +93,7 @@ export function EventTile({ event, photo, going, t, lang }: { event: CommunityEv
           </span>
         )}
         <OffBadge event={event} t={t} />
-        {event.requires_ticket && (
+        {FEATURES.eventBooking && event.requires_ticket && (
           <span className="absolute bottom-2 end-2 rounded-full bg-white/95 px-2.5 py-1 text-xs font-extrabold text-gray-900 shadow-sm">
             {price > 0 ? t.events.ticketBadge(formatNumber(price, lang)) : t.events.freeTickets}
           </span>
@@ -105,7 +106,7 @@ export function EventTile({ event, photo, going, t, lang }: { event: CommunityEv
         )}
         {event.location && <span className="truncate text-xs text-muted" dir="auto">📍 {event.location}</span>}
         <span className="mt-auto flex flex-wrap gap-1.5 pt-1.5 text-[11px] font-bold">
-          {!!going && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">{t.events.goingCount(going)}</span>}
+          {FEATURES.eventBooking && !!going && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">{t.events.goingCount(going)}</span>}
           {!event.children_allowed && <span className="rounded-full bg-background px-2 py-0.5">{t.events.kidsNo}</span>}
         </span>
       </div>

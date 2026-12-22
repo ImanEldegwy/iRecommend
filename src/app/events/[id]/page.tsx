@@ -57,7 +57,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
   const onTeam = !!teamRow;
   const link = `https://${hdrs.get("host")}/events/${ev.id}`;
   const shareText = e.shareEventText(ev.title, isEvent && ev.starts_at ? formatDateTime(ev.starts_at, lang) : "", link);
-  const canSeeGuests = mine || isLeader || onTeam;
+  const booking = isEvent && FEATURES.eventBooking;
+  // The guest list and invitations: always for campaigns (helpers), for events only while booking is on.
+  const canSeeGuests = (!isEvent || booking) && (mine || isLeader || onTeam);
   const photo = ev.photo_path ? photos.get(ev.photo_path) : undefined;
   const count = counts.get(ev.id) ?? { people: 0, households: 0, not_going: 0 };
   const placesLeft = ev.capacity === null ? null : Math.max(0, ev.capacity - count.people);
@@ -67,7 +69,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
 
   return (
     <div className="space-y-4">
-      <Link href={isEvent ? "/events" : "/events?tab=campaigns"} className="text-sm font-semibold text-accent">← {e.title}</Link>
+      <Link href={isEvent ? "/events" : "/events?tab=campaigns"} className="text-sm font-semibold text-accent">← {FEATURES.campaigns ? e.title : e.titleOnly}</Link>
       {invite && !myAnswer && ev.status === "visible" && (
         <p role="status" className="card border-accent bg-accent-soft font-bold">{e.invitedYou(invite.inviter?.full_name.split(" ")[0] ?? "")}</p>
       )}
@@ -152,16 +154,16 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
           )}
           {isEvent && (
             <div className="flex flex-wrap gap-2 text-xs font-bold">
-              <span className="rounded-full bg-accent-soft px-3 py-1.5 text-accent">{e.goingCount(count.people)}</span>
+              {booking && <span className="rounded-full bg-accent-soft px-3 py-1.5 text-accent">{e.goingCount(count.people)}</span>}
               <span className="rounded-full bg-background px-3 py-1.5">{ev.children_allowed ? e.kidsYes : e.kidsNo}</span>
-              {ev.requires_ticket ? (
+              {booking && (ev.requires_ticket ? (
                 <span className="rounded-full bg-amber-100 px-3 py-1.5 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
                   {price > 0 ? e.ticketBadge(formatNumber(price, lang)) : e.freeTickets}
                 </span>
               ) : (
                 <span className="rounded-full bg-background px-3 py-1.5">{e.free}</span>
-              )}
-              {placesLeft !== null && (
+              ))}
+              {booking && placesLeft !== null && (
                 <span className={`rounded-full px-3 py-1.5 ${placesLeft === 0 ? "bg-danger text-white" : "bg-background"}`}>
                   {placesLeft === 0 ? e.full : e.placesLeft(placesLeft)}
                 </span>
@@ -216,7 +218,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
             )}
             {mine && ev.status === "visible" && (
               <p className="w-full rounded-xl bg-background px-3 py-2 text-xs text-muted">
-                💡 {ev.contact_phone ? e.repliesTo(displayPhone(ev.contact_phone)) : e.noContactNote}
+                💡 {isEvent
+                  ? ev.contact_phone ? e.eventRepliesTo(displayPhone(ev.contact_phone)) : e.eventNoContactNote
+                  : ev.contact_phone ? e.repliesTo(displayPhone(ev.contact_phone)) : e.noContactNote}
               </p>
             )}
           </div>
@@ -235,7 +239,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
         />
       )}
 
-      {isEvent && ev.status === "visible" && (
+      {booking && ev.status === "visible" && (
         <RsvpPanel
           eventId={ev.id}
           mine={myAnswer ?? null}
