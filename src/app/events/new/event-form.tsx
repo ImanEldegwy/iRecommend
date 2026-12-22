@@ -107,6 +107,7 @@ export function EventForm({ t, userId, phone, defaultKind, share }: { t: EventFo
                 ))}
               </div>
             </div>
+            {FEATURES.eventBooking && <>
             <div>
               <label className="label" htmlFor="capacity">{t.capacity}</label>
               <input className="field" id="capacity" name="capacity" type="number" min={1} max={100000} inputMode="numeric" />
@@ -128,6 +129,7 @@ export function EventForm({ t, userId, phone, defaultKind, share }: { t: EventFo
                 </div>
               </div>
             )}
+            </>}
           </div>
         </fieldset>
       ) : (
