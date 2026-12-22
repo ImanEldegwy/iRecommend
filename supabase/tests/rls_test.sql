@@ -540,11 +540,14 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select public.join_community(current_setting('test.school_code'), 'Science', null, null, 'teacher');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
 select pg_temp.check((select child_name from public.list_pending_owners() where full_name = 'Owner B') = 'Ali', 'leader sees the child''s name');
-select public.decide_owner(id, true) from public.list_pending_owners();
+select pg_temp.check(public.approve_owners(array(select id from public.list_pending_owners()) || '00000000-0000-0000-0000-0000000000ff'::uuid) = 3,
+  'leader approves everyone waiting at once; an unknown person is skipped');
 select pg_temp.check((select count(*) from public.memberships m join public.communities c on c.id = m.community_id
   where c.name = 'Kingdom School' and m.status = 'verified') = 4, 'many parents of one class and a teacher with no class are all approved');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
 update public.profiles set current_community_id = (select id from public.communities where name = 'Kingdom School') where id = auth.uid();
+select pg_temp.check((select count(*) from public.notifications where kind = 'member_approved') = 1, 'an approved parent is told once');
+select pg_temp.expect_error($$select public.approve_owners(array[auth.uid()])$$, 'a member cannot approve people');
 insert into public.questions (topic_id, title) values ((select id from public.topics where slug = 'school_exams'), 'When are the mid-year exams?');
 select pg_temp.check((select c.name from public.questions q join public.communities c on c.id = q.community_id
   where q.title = 'When are the mid-year exams?') = 'Kingdom School', 'a parent asks with a school topic');

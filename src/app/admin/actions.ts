@@ -17,6 +17,19 @@ export async function decideOwner(form: FormData) {
   revalidatePath("/admin");
 }
 
+/** Approve several people waiting to join. Anyone who can't be approved (their unit is full) stays in the list. */
+export async function approveOwners(ids: string[]): Promise<{ done?: string; error?: string }> {
+  const [{ supabase }, { t }] = await Promise.all([requireAdmin(), getDict()]);
+  const { data, error } = await supabase.rpc("approve_owners", { p_profile_ids: ids });
+  if (error) return { error: t.errors.generic };
+  const approved = Number(data ?? 0);
+  revalidatePath("/admin");
+  return {
+    done: approved > 0 ? t.admin.approvedMany(approved) : undefined,
+    error: approved < ids.length ? t.admin.approveSkipped(ids.length - approved) : undefined,
+  };
+}
+
 export async function decideReview(form: FormData) {
   const { supabase } = await requireAdmin();
   const reviewId = text(form, "review_id");

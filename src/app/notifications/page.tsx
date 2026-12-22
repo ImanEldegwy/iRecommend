@@ -7,7 +7,7 @@ import { formatEgp } from "@/lib/money";
 
 type Row = {
   id: string;
-  kind: "new_question" | "new_answer" | "event_invite" | "best_answer" | "listing_booking" | "booking_accepted" | "booking_declined" | "booking_cancelled" | "offer_redeemed";
+  kind: "new_question" | "new_answer" | "event_invite" | "best_answer" | "listing_booking" | "booking_accepted" | "booking_declined" | "booking_cancelled" | "offer_redeemed" | "member_approved";
   question_id: string | null;
   event_id: string | null;
   listing_id: string | null;
@@ -17,6 +17,7 @@ type Row = {
   question: { title: string } | null;
   event: { title: string } | null;
   listing: { title: string } | null;
+  community: { name: string } | null;
   offer_claim: { amount_egp: number | null; offer: { title: string } | null } | null;
 };
 
@@ -24,11 +25,11 @@ export default async function NotificationsPage() {
   const [{ supabase }, { t, lang }] = await Promise.all([requireVerified(), getDict()]);
   const { data } = await supabase
     .from("notifications")
-    .select("id, kind, question_id, event_id, listing_id, created_at, read_at, actor:profiles!notifications_actor_id_fkey(full_name), question:questions(title), event:events(title), listing:listings(title), offer_claim:offer_claims(amount_egp, offer:offers(title))")
+    .select("id, kind, question_id, event_id, listing_id, created_at, read_at, actor:profiles!notifications_actor_id_fkey(full_name), question:questions(title), event:events(title), listing:listings(title), community:communities(name), offer_claim:offer_claims(amount_egp, offer:offers(title))")
     .order("created_at", { ascending: false })
     .limit(50)
     .returns<Row[]>();
-  const rows = (data ?? []).filter((n) => n.question || (FEATURES.events && n.event) || (FEATURES.market && n.listing) || n.offer_claim);
+  const rows = (data ?? []).filter((n) => n.question || (FEATURES.events && n.event) || (FEATURES.market && n.listing) || n.offer_claim || n.kind === "member_approved");
   const unread = (data ?? []).filter((n) => !n.read_at).length;
 
   return (
@@ -41,7 +42,8 @@ export default async function NotificationsPage() {
           const name = n.actor?.full_name.split(" ")[0] ?? "";
           const nt = t.notifications;
           const label =
-            n.kind === "offer_redeemed" ? `🏷️ ${nt.offerRedeemed(n.offer_claim?.offer?.title ?? "", formatEgp(n.offer_claim?.amount_egp, lang))}`
+            n.kind === "member_approved" ? `🎉 ${nt.memberApproved}`
+            : n.kind === "offer_redeemed" ? `🏷️ ${nt.offerRedeemed(n.offer_claim?.offer?.title ?? "", formatEgp(n.offer_claim?.amount_egp, lang))}`
             : n.kind === "listing_booking" ? `🛒 ${nt.listingBooking(name)}`
             : n.kind === "booking_accepted" ? `✅ ${nt.bookingAccepted(name)}`
             : n.kind === "booking_declined" ? `✕ ${nt.bookingDeclined(name)}`
@@ -52,11 +54,11 @@ export default async function NotificationsPage() {
             : `↩️ ${nt.newAnswer(name)}`;
           return (
             <li key={n.id}>
-              <Link href={n.offer_claim ? "/offers" : n.listing_id ? `/market/${n.listing_id}` : n.event_id ? `/events/${n.event_id}` : `/ask/${n.question_id}`} className={`card block space-y-1 hover:border-accent ${n.read_at ? "" : "border-accent bg-accent-soft"}`}>
+              <Link href={n.kind === "member_approved" ? "/community" : n.offer_claim ? "/offers" : n.listing_id ? `/market/${n.listing_id}` : n.event_id ? `/events/${n.event_id}` : `/ask/${n.question_id}`} className={`card block space-y-1 hover:border-accent ${n.read_at ? "" : "border-accent bg-accent-soft"}`}>
                 <p className="text-sm font-semibold">
                   {label}
                 </p>
-                <p className="font-bold" dir="auto">{n.offer_claim?.offer?.title ?? n.listing?.title ?? n.event?.title ?? n.question?.title}</p>
+                <p className="font-bold"><span dir="auto">{(n.kind === "member_approved" ? n.community?.name : null) ?? n.offer_claim?.offer?.title ?? n.listing?.title ?? n.event?.title ?? n.question?.title}</span></p>
                 <p className="text-xs text-muted">{formatDate(n.created_at, lang, true)}</p>
               </Link>
             </li>

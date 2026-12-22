@@ -11,6 +11,7 @@ import { formatNumber } from "@/lib/i18n";
 import { RatingBar, Stars } from "@/components/stars";
 import { headers } from "next/headers";
 import { changeMember, decideOwner, decideReview, newInviteLink, resolveReport, updateCommunity } from "./actions";
+import { PendingPicker } from "./pending-picker";
 
 /** Preview colors for each theme: hero, accent, soft accent, background. */
 const THEME_SWATCHES: Record<Theme, string[]> = {
@@ -332,37 +333,45 @@ export default async function AdminPage() {
 
       <h2 className="pt-4 text-2xl font-extrabold">{t.admin.approvalsTitle}</h2>
       {pending.length === 0 && <p className="card text-muted">{t.admin.none}</p>}
-      {pending.map((p) => (
-        <article key={p.id} className="card space-y-3">
-          <div>
-            <p className="text-lg font-bold">{p.full_name}</p>
-            <p className="text-sm">{placeLabel(t, community.kind, p, true)}</p>
-            {community.kind === "compound" && p.unit_verified_count > 0 && (
-              <p className="text-sm font-semibold text-danger">
-                ⚠️ {p.unit_verified_count} {lang === "ar" ? "حساب موثق بالفعل لهذه الوحدة" : "verified account(s) already on this unit"}
+      <PendingPicker
+        total={pending.length}
+        t={{ selectAll: t.admin.selectAll, clear: t.admin.clearAll, approve: t.admin.approveSelected, failed: t.errors.generic }}
+      >
+        {pending.map((p) => (
+          <article key={p.id} className="card space-y-3">
+            <div>
+              <label className="flex cursor-pointer items-center justify-between gap-3 text-lg font-bold">
+                {p.full_name}
+                {pending.length > 1 && <input type="checkbox" name="pick" value={p.id} className="size-6 shrink-0 accent-accent" />}
+              </label>
+              <p className="text-sm">{placeLabel(t, community.kind, p, true)}</p>
+              {community.kind === "compound" && p.unit_verified_count > 0 && (
+                <p className="text-sm font-semibold text-danger">
+                  ⚠️ {p.unit_verified_count} {lang === "ar" ? "حساب موثق بالفعل لهذه الوحدة" : "verified account(s) already on this unit"}
+                </p>
+              )}
+              <p className="text-sm text-muted">{p.email}</p>
+              <p className="text-sm text-muted" dir="ltr">
+                <a href={whatsappLink(p.phone)} target="_blank" rel="noopener noreferrer" className="underline">{displayPhone(p.phone)}</a>
               </p>
-            )}
-            <p className="text-sm text-muted">{p.email}</p>
-            <p className="text-sm text-muted" dir="ltr">
-              <a href={whatsappLink(p.phone)} target="_blank" rel="noopener noreferrer" className="underline">{displayPhone(p.phone)}</a>
-            </p>
-            {p.requested_at && <p className="text-xs text-muted">{t.admin.requested(formatDate(p.requested_at, lang, true))}</p>}
-          </div>
-          {p.proof_path && proofUrl.get(p.proof_path) ? (
-            <a href={proofUrl.get(p.proof_path)!} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full">📄 {t.admin.viewProof}</a>
-          ) : (
-            <p className="text-sm text-muted">{t.admin.noProof}</p>
-          )}
-          <form action={decideOwner} className="space-y-2">
-            <input type="hidden" name="profile_id" value={p.id} />
-            <input className="field" name="note" placeholder={t.admin.notePlaceholder} />
-            <div className="grid grid-cols-2 gap-2">
-              <button name="decision" value="approve" className="btn">✓ {t.admin.approve}</button>
-              <button name="decision" value="reject" className="btn-ghost text-danger">✕ {t.admin.reject}</button>
+              {p.requested_at && <p className="text-xs text-muted">{t.admin.requested(formatDate(p.requested_at, lang, true))}</p>}
             </div>
-          </form>
-        </article>
-      ))}
+            {p.proof_path && proofUrl.get(p.proof_path) ? (
+              <a href={proofUrl.get(p.proof_path)!} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full">📄 {t.admin.viewProof}</a>
+            ) : (
+              <p className="text-sm text-muted">{t.admin.noProof}</p>
+            )}
+            <form action={decideOwner} className="space-y-2">
+              <input type="hidden" name="profile_id" value={p.id} />
+              <input className="field" name="note" placeholder={t.admin.notePlaceholder} />
+              <div className="grid grid-cols-2 gap-2">
+                <button name="decision" value="approve" className="btn">✓ {t.admin.approve}</button>
+                <button name="decision" value="reject" className="btn-ghost text-danger">✕ {t.admin.reject}</button>
+              </div>
+            </form>
+          </article>
+        ))}
+      </PendingPicker>
 
       <h2 className="pt-4 text-2xl font-extrabold">👥 {t.privacy.membersTitle}</h2>
       <p className="text-sm text-muted">{t.privacy.membersIntro}</p>
